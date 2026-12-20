@@ -6,9 +6,7 @@ Application d'échecs **100 % locale** : parties contre des bots, puzzles, créa
 
 **macOS** : double-cliquez sur `Jouer aux Échecs.command` — il installe, construit, ouvre http://localhost:4173.
 
-**Linux (paquet .deb)** : `sudo apt install ./release/chess-studio_0.8.1_all.deb` puis **Chess Studio** dans le menu ou `/opt/chess-studio/lancer.sh --browser` — voir [`docs/LINUX.md`](docs/LINUX.md).
-
-**Linux (sources)** : `./scripts/install-ubuntu.sh` (Ubuntu/Debian, installation en une commande) ou `./scripts/install-linux.sh` (entrée de menu seule) puis **`./lancer-linux.sh`**.
+**Linux (sources)** : `./scripts/install-linux.sh` (entrée de menu seule) puis **`./lancer-linux.sh`**.
 
 **Windows** : double-cliquez sur `lancer-windows.bat`. Alternativement : `./lancer.sh`.
 
@@ -19,7 +17,6 @@ npm install
 npm run dev        # http://localhost:5173 (Stockfish actif)
 npm run build      # build de production dans dist/
 npm run preview    # sert dist/ sur http://localhost:4173
-./scripts/build-deb.sh  # paquet release/chess-studio_<version>_all.deb (dist/ requis)
 ```
 
 `dist/` doit être **servi par un serveur statique** (`npm run preview`, `./lancer.sh`, nginx, GitHub Pages…) : le build est en modules ES et le routeur utilise le hash, donc ouvrir `dist/index.html` par double-clic (`file://`) ne lance pas l'application.
@@ -54,7 +51,7 @@ npm run preview    # sert dist/ sur http://localhost:4173
 
 Option **Paramètres → Apparence → Style d'interface → Luxe** applique le design system Apple : typographie SF, fond noir/gris clair, **Apple Blue `#0071e3`**, surfaces solides sans bordure, **squircles** (`corner-shape: superellipse(5)`), verre translucide réservé à la navigation (blanc en clair, noir en sombre), hero centré, titres 40–56 px et boutons en pilule. Elle fonctionne en thème clair et sombre. Détails : [`docs/UI-LUXE.md`](docs/UI-LUXE.md).
 
-La veille fonctionnelle (mode zen, mode aveugle, matériel, copie FEN/PGN, premoves non retenus) et ses sources sont documentées dans [`docs/WEB-FEATURES.md`](docs/WEB-FEATURES.md).
+La veille fonctionnelle (mode zen, mode aveugle, matériel, copie FEN/PGN, premoves non retenus) et ses sources sont documentées dans [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Données
 
