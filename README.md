@@ -72,3 +72,15 @@ Coque, découpage par route et service du build : [`docs/ARCHITECTURE.md`](docs/
 ## Sécurité
 
 Aucune clé API n'est durecodée dans le code. Le projet n'utilise pas de variables d'environnement côté client — tout le traitement IA s'effectue localement dans le navigateur. Voir `.env.example` et `.gitignore` à la racine du projet pour la configuration sûre des dépendances.
+
+## Android
+
+Une version Android de Chess Studio est disponible sous forme d'APK généré via Capacitor.
+
+- **Fichier** : `android/app/build/outputs/apk/debug/app-debug.apk` (99,7 Mo)
+- **Construction** : `./gradlew :app:assembleDebug` (nécessite Java 17 + Android SDK)
+- **Interface** : Design "Luxe" Apple préservé — squircles (`corner-shape: superellipse(5)`), typographie Iowan Old Style, palette laiton `#c9a86a`
+- **Fonctionnalités** : Parties, puzzles, création, analyse, 55 bots, moteurs Stockfish + Studio Engine, 11 skins
+- **Installation** : `adb install android/app/build/outputs/apk/debug/app-debug.apk`
+
+> Note : Ce build est debug. Pour un release APK, une configuration de signature (keystore) est nécessaire.

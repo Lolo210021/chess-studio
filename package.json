@@ -15,6 +15,9 @@
     "assets:ort": "node -e \"const fs=require('node:fs');const names=['ort-wasm-simd-threaded.asyncify.mjs','ort-wasm-simd-threaded.asyncify.wasm'];fs.mkdirSync('public/ort',{recursive:true});for(const name of names)fs.copyFileSync('node_modules/onnxruntime-web/dist/'+name,'public/ort/'+name)\""
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
     "@huggingface/transformers": "^4.3.2",
     "@mlc-ai/web-llm": "^0.2.89",
     "chess.js": "^1.0.0-beta.8",

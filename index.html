@@ -18,6 +18,27 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Chess Studio" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <!-- Android adaptive icons and touch targets -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="msapplication-TileColor" content="#0a0a0b" />
+    <meta name="msapplication-TileImage" content="./icons/ms-icon-144x144.png" />
+    <meta name="HandheldFriendly" content="true" />
+    <!-- Touch-friendly focus states (complementary to hover, not replacing) -->
+    <style>
+      /* Focus-visible complementary to hover, preserves artistic direction */
+      .focus-visible\:outline-none:focus-visible {
+        outline: 2px solid var(--accent-contrast);
+        outline-offset: 2px;
+      }
+      .focus-visible\:ring-2:focus-visible {
+        ring: var(--ring);
+      }
+      /* Ensure touch targets have minimum 48px effective size */
+      .touch-target {
+        min-height: 48px;
+        min-width: 48px;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
