@@ -1,0 +1,34 @@
+# See https://github.com/github/gitignore for more standard .gitignore patterns
+# Node
+node_modules/
+pnpm-lock.yaml
+yarn.lock
+package-lock.lock
+
+# Production build output
+dist/
+/dist/
+
+# Environment variables with real values (not to be committed)
+.env$
+.local.env$
+!.env.example
+
+# Database and storage
+*.db
+*.sqlite
+*.sqlite3
+
+# TypeScript/.tsbuildinfo
+*.tsbuildinfo
+
+# OS generated files
+.DS_Store
+.App.data/
+
+# Vite PNG cache (Vite may generate PNG data URIs for some dev features)
+# vite.svg
+
+# Chess Studio specific
+bench/
+release/
