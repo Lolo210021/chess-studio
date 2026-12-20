@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Chess Studio">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#20211d"/>
+      <stop offset="1" stop-color="#121310"/>
+    </linearGradient>
+    <linearGradient id="piece" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8cf9a"/>
+      <stop offset="1" stop-color="#c9a86a"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="26" fill="url(#bg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="22" fill="none" stroke="#c9a86a" stroke-opacity=".35"/>
+  <g fill="url(#piece)">
+    <path d="M51 26c-8 2-13 9-13 18 0 7 3 12 8 17-8 3-13 9-13 17v4h46v-4c0-9-5-16-13-19 3-5 5-10 5-15 0-3-1-6-2-8 4 2 7 6 8 11h6c-1-11-8-18-18-20l-2-1-2 1c-2 0-7-1-10-1z"/>
+    <path d="M30 90h58c2 0 4 2 4 4v8H26v-8c0-2 2-4 4-4z"/>
+  </g>
+  <circle cx="96" cy="32" r="5" fill="#6fc3a4"/>
+</svg>

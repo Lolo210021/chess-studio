@@ -1,0 +1,1097 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   Chess Studio — Système « Atelier »
+   Un club d'échecs privé : encre profonde, ivoire, laiton patiné.
+   Typographie éditoriale (serif de titrage) + interface sobre.
+   Aucune bordure décorative gratuite, aucun dégradé criard.
+   ============================================================ */
+
+:root,
+.dark {
+  color-scheme: dark;
+  /* Surfaces — strates chaudes, presque noires */
+  --bg: #0a0a0b;
+  --bg-deep: #070708;
+  --surface: #121213;
+  --surface-2: #19191b;
+  --surface-3: #212124;
+  --border: #262629;
+  --border-strong: #3a3a3f;
+  /* Texte — ivoire */
+  --text: #f1eee7;
+  --text-soft: #b4afa4;
+  --text-dim: #7c786f;
+  /* Accent — laiton patiné */
+  --accent: #c9a86a;
+  --accent-hover: #dcbd87;
+  --accent-soft: rgba(201, 168, 106, 0.12);
+  --accent-line: rgba(201, 168, 106, 0.28);
+  --accent-contrast: #17130b;
+  /* Sémantique */
+  --ok: #8fbf7f;
+  --warn: #d9a441;
+  --danger: #d06a5f;
+  --danger-soft: rgba(208, 106, 95, 0.12);
+  --shadow: rgba(0, 0, 0, 0.5);
+  --ring: rgba(201, 168, 106, 0.35);
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, ui-serif, serif;
+  --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+  --radius: 14px;
+}
+
+html:not(.dark) {
+  color-scheme: light;
+  --bg: #f3f1ec;
+  --bg-deep: #eceae4;
+  --surface: #fbfaf6;
+  --surface-2: #f0ede6;
+  --surface-3: #e6e2d9;
+  --border: #ded9ce;
+  --border-strong: #c5bfb1;
+  --text: #1a1917;
+  --text-soft: #4e4b45;
+  --text-dim: #85817a;
+  --accent: #8a6528;
+  --accent-hover: #6f501d;
+  --accent-soft: rgba(138, 101, 40, 0.1);
+  --accent-line: rgba(138, 101, 40, 0.28);
+  --accent-contrast: #fbfaf6;
+  --ok: #46783a;
+  --warn: #a06a12;
+  --danger: #b03a2e;
+  --danger-soft: rgba(176, 58, 46, 0.1);
+  --shadow: rgba(30, 26, 18, 0.08);
+  --ring: rgba(138, 101, 40, 0.3);
+}
+
+html {
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Transition douce entre les modes */
+html.theme-switching,
+html.theme-switching * {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease !important;
+}
+
+body {
+  @apply antialiased;
+  background-color: var(--bg);
+  color: var(--text);
+  letter-spacing: -0.006em;
+  min-height: 100vh;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* ---------- Typographie ---------- */
+h1, h2, h3, h4 { @apply font-semibold tracking-tight; }
+
+.page-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.9rem, 3.4vw, 2.35rem);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+.page-subtitle {
+  margin-top: 0.4rem;
+  max-width: 62ch;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+.eyebrow {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.section-title {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---------- Surfaces ---------- */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 1.15rem;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.025) inset, 0 10px 30px -24px var(--shadow);
+  transition: background-color 0.2s ease, box-shadow 0.25s ease;
+}
+html:not(.dark) .card {
+  box-shadow: 0 1px 2px var(--shadow);
+}
+.card-hover { cursor: pointer; }
+.card-hover:hover {
+  background: var(--surface-2);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 18px 40px -28px var(--shadow);
+}
+.card-header { @apply mb-4 flex items-center justify-between gap-2; }
+
+.panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: transparent;
+}
+
+.divider { height: 1px; background: var(--border); border: 0; }
+
+/* ---------- Boutons ---------- */
+.btn {
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[10px] px-3.5 py-2 text-[13px] font-medium;
+  letter-spacing: -0.005em;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+}
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { @apply cursor-not-allowed opacity-40; }
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  @apply btn font-semibold;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset;
+}
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-secondary {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid transparent;
+  @apply btn;
+}
+.btn-secondary:hover:not(:disabled) { background: var(--surface-3); }
+.btn-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid transparent;
+  @apply btn;
+}
+.btn-danger:hover:not(:disabled) { border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
+.btn-ghost { color: var(--text-soft); @apply btn; }
+.btn-ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+
+/* Bouton libellé compact de la barre de navigation (annuler le coup) */
+.undo-btn {
+  @apply inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[12px] font-medium;
+  background: var(--surface-2);
+  color: var(--text);
+  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+.undo-btn:hover:not(:disabled) { background: var(--surface-3); }
+.undo-btn:disabled { cursor: not-allowed; opacity: 0.4; }
+
+/* Bouton icône carré */
+.icon-btn {
+  @apply inline-flex h-8 w-8 items-center justify-center rounded-lg;
+  color: var(--text-soft);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.icon-btn:hover { background: var(--surface-2); color: var(--text); }
+.icon-btn[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent); }
+
+/* ---------- Contrôle segmenté ---------- */
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--surface-2);
+}
+.segmented > button {
+  white-space: nowrap;
+  padding: 0.4rem 0.7rem;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-soft);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.segmented > button:hover { color: var(--text); }
+.segmented > button[aria-pressed='true'] {
+  background: var(--surface-3);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 3px var(--shadow), inset 0 0 0 1px var(--border);
+}
+html:not(.dark) .segmented > button[aria-pressed='true'] { background: #fff; box-shadow: 0 1px 3px var(--shadow); }
+
+/* ---------- Champs ---------- */
+.input {
+  width: 100%;
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  color: var(--text);
+  @apply rounded-[10px] px-3 py-2 text-[13px] outline-none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.input::placeholder { color: var(--text-dim); }
+.input:hover { background: var(--surface-3); }
+.input:focus { background: var(--surface); border-color: var(--accent-line); box-shadow: 0 0 0 3px var(--accent-soft); }
+.select { @apply input w-auto cursor-pointer pr-8; }
+textarea.input { line-height: 1.5; }
+
+/* ---------- Puces ---------- */
+.chip {
+  background: var(--surface-2);
+  color: var(--text-soft);
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium;
+}
+.chip-accent { background: var(--accent-soft); color: var(--accent); }
+
+/* ---------- Accessibilité ---------- */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Tooltips ---------- */
+[data-tip] { position: relative; }
+[data-tip]:hover::after {
+  content: attr(data-tip);
+  @apply pointer-events-none absolute -top-2 left-1/2 z-40 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg px-2 py-1 text-[11px];
+  background: var(--surface-3);
+  color: var(--text);
+  box-shadow: 0 8px 24px var(--shadow), 0 0 0 1px var(--border);
+}
+
+/* ---------- Scrollbars ---------- */
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+*::-webkit-scrollbar { width: 7px; height: 7px; }
+*::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- Historique des coups ---------- */
+.san-move {
+  @apply inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[13px];
+  color: var(--text-soft);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.san-move:hover { background: var(--surface-2); color: var(--text); }
+.san-move.active {
+  background: var(--accent);
+  @apply font-semibold;
+  color: var(--accent-contrast);
+}
+.san-move.active .badge { opacity: 1; }
+
+/* ---------- États ---------- */
+.empty {
+  border: 1px dashed var(--border-strong);
+  @apply flex flex-col items-center justify-center gap-2 rounded-[14px] p-6 text-center text-sm;
+  color: var(--text-dim);
+}
+.skeleton {
+  background: var(--surface-2);
+  @apply animate-pulse rounded-lg;
+}
+.pulse-dot {
+  @apply inline-block h-1.5 w-1.5 rounded-full;
+  background: var(--accent);
+  animation: pulse-dot 1.6s ease-in-out infinite;
+}
+@keyframes pulse-dot { 0%, 100% { opacity: .35; transform: scale(.9) } 50% { opacity: 1; transform: scale(1) } }
+
+/* ---------- Navigation ---------- */
+.nav-link {
+  @apply relative flex items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-[13px] font-medium;
+  color: var(--text-soft);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.nav-link:hover { background: var(--surface-2); color: var(--text); }
+.nav-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.nav-link.active::before {
+  content: '';
+  @apply absolute -left-3 top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-full;
+  background: var(--accent);
+}
+
+/* Appel à l'action principal de la barre latérale */
+.side-cta {
+  @apply flex items-center gap-2.5 rounded-xl px-2.5 py-2;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  transition: background-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+.side-cta:hover {
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+  transform: translateY(-1px);
+}
+.side-cta:active { transform: translateY(0); }
+
+/* ---------- Échiquier ---------- */
+.board-frame {
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border), 0 24px 60px -36px rgba(0, 0, 0, 0.75);
+}
+html:not(.dark) .board-frame { box-shadow: 0 0 0 1px var(--border), 0 18px 40px -30px rgba(40, 32, 18, 0.35); }
+/* Historique consulté : liseré accent autour du plateau gelé (aucun coup jouable). */
+.is-reviewing .board-frame {
+  outline: 1.5px solid var(--accent-line);
+  outline-offset: 2px;
+  border-radius: 18px;
+}
+.check-square { box-shadow: inset 0 0 0 999px var(--check-color, rgba(208, 106, 95, .45)); }
+
+/* Barres de joueur intégrées à l’échiquier */
+.player-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 10px;
+  transition: background-color 0.2s ease;
+}
+.player-bar.active { background: var(--surface-2); }
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+/* ---------- Animations ---------- */
+html[data-anim='douce'] { --piece-anim: 0.32s; --move-transition: 0.28s; }
+html[data-anim='normale'] { --piece-anim: 0.19s; --move-transition: 0.15s; }
+html[data-anim='rapide'] { --piece-anim: 0.1s; --move-transition: 0.08s; }
+html[data-anim='aucune'] .piece-slide,
+html[data-anim='aucune'] .animate-move { animation: none !important; transition: none !important; }
+.animate-move { transition: transform var(--move-transition, .15s) ease-out; }
+
+/* Glissement de la pièce jouée : la pièce arrive depuis sa case d'origine. */
+@keyframes piece-slide {
+  from { transform: translate(var(--slide-x, 0), var(--slide-y, 0)); }
+  to { transform: translate(0, 0); }
+}
+.piece-slide {
+  animation: piece-slide var(--piece-anim, 0.19s) cubic-bezier(0.22, 0.8, 0.25, 1);
+  will-change: transform;
+}
+/* Petite pression à l'atterrissage, très discrète. */
+@keyframes piece-settle {
+  0% { transform: scale(1); }
+  60% { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+.piece-settle { animation: piece-settle 0.16s ease-out 0.16s both; }
+
+@keyframes piece-drop {
+  0% { transform: scale(1.4) translateY(-14%); opacity: .6; }
+  60% { transform: scale(.96) translateY(0); opacity: 1; }
+  100% { transform: scale(1) translateY(0); }
+}
+.piece-drop { animation: piece-drop .22s cubic-bezier(.2,.9,.3,1.2); }
+
+@keyframes badge-pop {
+  0% { transform: scale(0); opacity: 0; }
+  70% { transform: scale(1.25); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.badge-pop { animation: badge-pop .35s cubic-bezier(.2,.9,.3,1.3); }
+
+@keyframes check-flash {
+  0%, 100% { box-shadow: inset 0 0 0 0 rgba(208,106,95,0); }
+  50% { box-shadow: inset 0 0 18px 6px rgba(208,106,95,.6); }
+}
+.check-flash { animation: check-flash .8s ease-in-out 2; }
+
+@keyframes slide-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.slide-in { animation: slide-in .45s ease-out both; }
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fade-up .35s ease-out both; }
+
+@keyframes float-soft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.float-soft { animation: float-soft 7s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Écrans éditoriaux ---------- */
+.hero-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  line-height: 1.03;
+  letter-spacing: -0.02em;
+}
+.hero-section { @apply py-8 text-center; }
+.hero-subtitle {
+  @apply mx-auto mt-4 max-w-2xl text-[15px];
+  color: var(--text-soft);
+  line-height: 1.65;
+}
+
+/* ---------- Chiffres clés ---------- */
+.stat-value {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Accueil : modernisation légère ---------- */
+.home-hero {
+  position: relative;
+  isolation: isolate;
+}
+.home-hero::before {
+  content: '';
+  position: absolute;
+  inset: -8% -4% auto -8%;
+  height: 78%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(55% 65% at 18% 18%, var(--accent-soft), transparent 72%);
+  opacity: 0.9;
+}
+.home-hero-badges .chip {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.home-hero-badges .chip-accent {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+.home-coach-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.25s ease;
+}
+/* « The Queen Awakens » retiré : l'accueil garde la scène de partie d'origine,
+   désormais inclinable au survol (pas de particules). */
+.tilt-hero {
+  position: relative;
+  transform: perspective(1200px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(var(--tilt-scale, 1));
+  transition: transform 340ms cubic-bezier(0.22, 0.61, 0.36, 1), filter 340ms ease;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.tilt-hero:hover {
+  --tilt-scale: 1.015;
+  --tilt-x: 1.25deg;
+  --tilt-y: -1.5deg;
+  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.12));
+}
+.tilt-hero:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 8px;
+  border-radius: 18px;
+}
+.tilt-hero .tilt-shine {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 14px;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(220px circle at var(--tilt-shine-x, 50%) var(--tilt-shine-y, 50%), rgba(255, 255, 255, 0.075), transparent 58%);
+  transition: opacity 260ms ease;
+}
+.tilt-hero:hover .tilt-shine { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .tilt-hero { transform: none; transition: none; }
+  .tilt-hero:hover { filter: none; }
+  .tilt-hero .tilt-shine { display: none; }
+}
+/* Halo bleu Apple qui suit le pointeur, uniquement dans les menus Luxe. */
+.pointer-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(460px circle at var(--glow-x, 50%) var(--glow-y, 38%), rgba(0, 113, 227, 0.18), transparent 64%),
+    radial-gradient(900px circle at var(--glow-x, 50%) var(--glow-y, 38%), rgba(120, 170, 255, 0.055), transparent 72%);
+  filter: blur(26px);
+  transition: opacity 400ms ease;
+}
+html[data-ui='luxe'] .pointer-glow { opacity: 0.9; }
+html[data-ui='luxe'][data-theme='light'] .pointer-glow,
+html[data-ui='luxe']:not(.dark) .pointer-glow {
+  background:
+    radial-gradient(460px circle at var(--glow-x, 50%) var(--glow-y, 38%), rgba(0, 102, 204, 0.10), transparent 64%),
+    radial-gradient(900px circle at var(--glow-x, 50%) var(--glow-y, 38%), rgba(90, 150, 240, 0.04), transparent 72%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pointer-glow { filter: none; opacity: 0.55; transition: none; }
+}
+.home-coach-card::after {
+  content: '';
+  position: absolute;
+  inset: -40% -10% auto auto;
+  width: 46%;
+  height: 160%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, var(--accent-line), transparent 72%);
+  opacity: 0.55;
+}
+.home-coach-card:hover {
+  transform: translateY(-2px);
+}
+.home-feature-card {
+  transition: transform 0.2s ease, box-shadow 0.25s ease, background-color 0.2s ease;
+}
+.home-feature-card:hover {
+  transform: translateY(-2px);
+}
+@media (max-width: 640px) {
+  .home-hero::before {
+    inset: -6% -12% auto -12%;
+  }
+}
+
+/* ---------- Paramètres : section Expérimentale ---------- */
+.experimental-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--warn);
+}
+
+/* ---------- Mode focus (expérimental) : masquer la coque de navigation ---------- */
+body.focus-mode aside[aria-label='Navigation principale'],
+body.focus-mode .app-mobile-header,
+body.focus-mode footer {
+  display: none !important;
+}
+
+body.focus-mode main {
+  max-width: 1000px !important;
+  padding-top: 1rem !important;
+}
+
+body.focus-mode nav#mobile-nav {
+  display: none !important;
+}
+
+body.focus-mode .play-layout {
+  max-width: 980px;
+  margin-inline: auto;
+  width: 100%;
+}
+
+/* ---------- Mode zen : ne garder que la partie ---------- */
+body.zen-mode aside[aria-label='Navigation principale'],
+body.zen-mode .app-mobile-header,
+body.zen-mode footer,
+body.zen-mode .play-aside,
+body.zen-mode .play-coach-card {
+  display: none !important;
+}
+
+body.zen-mode main {
+  max-width: 1000px !important;
+  padding-top: 1rem !important;
+}
+
+body.zen-mode .play-layout {
+  grid-template-columns: minmax(0, 1fr) !important;
+  max-width: 620px;
+  margin-inline: auto;
+  width: 100%;
+}
+
+body.zen-mode .play-layout > div:first-child {
+  max-width: 620px;
+  width: 100%;
+}
+
+/* ============================================================
+   Luxe v2 — Apple Design System (template popular-web-designs)
+   Noir ↔ gris clair, SF, Apple Blue, surfaces solides, pas de
+   bordure sur les cartes, verre réservé à la navigation.
+   ============================================================ */
+
+html[data-ui='luxe'] {
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --radius: 20px;
+  --accent: #0071e3;
+  --accent-hover: #0077ed;
+  --accent-soft: rgba(0, 113, 227, 0.1);
+  --accent-line: rgba(0, 113, 227, 0.35);
+  --accent-contrast: #ffffff;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-synthesis: none;
+}
+
+/* Squircles Apple : courbure continue au lieu d'un arc de cercle.
+   `corner-shape` est natif dans Chromium/Safari récents ; le border-radius
+   reste le repli universel. */
+html[data-ui='luxe'] *,
+html[data-ui='luxe'] *::before,
+html[data-ui='luxe'] *::after {
+  corner-shape: superellipse(5);
+}
+
+/* Les pilules restent des capsules : un squircle sur un rayon 980 px
+   dégénère en coin droit dans certains moteurs de rendu. */
+html[data-ui='luxe'] .chip,
+html[data-ui='luxe'] .side-cta,
+html[data-ui='luxe'] .btn-primary,
+html[data-ui='luxe'] .rounded-full {
+  corner-shape: round;
+}
+
+html[data-ui='luxe']:not(.dark) {
+  --bg: #f5f5f7;
+  --bg-deep: #000000;
+  --surface: #ffffff;
+  --surface-2: #f5f5f7;
+  --surface-3: #e8e8ed;
+  --border: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.18);
+  --text: #1d1d1f;
+  --text-soft: rgba(0, 0, 0, 0.8);
+  --text-dim: rgba(0, 0, 0, 0.48);
+  --shadow: rgba(0, 0, 0, 0.22);
+  --ring: #0071e3;
+}
+
+html[data-ui='luxe'].dark {
+  --bg: #000000;
+  --bg-deep: rgba(0, 0, 0, 0.8);
+  --surface: #1d1d1f;
+  --surface-2: #272729;
+  --surface-3: #2a2a2d;
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.24);
+  --text: #f5f5f7;
+  --text-soft: rgba(255, 255, 255, 0.8);
+  --text-dim: rgba(255, 255, 255, 0.48);
+  --shadow: rgba(0, 0, 0, 0.6);
+  --accent: #2997ff;
+  --accent-hover: #5ab0ff;
+  --accent-soft: rgba(41, 151, 255, 0.14);
+  --accent-line: rgba(41, 151, 255, 0.42);
+  --ring: #2997ff;
+  /* Apple Blue #2997ff : du blanc n'y donne que 3,02:1 (illisible en texte
+     actif — `.san-move.active`, boutons primaires). Encre profonde = 6,21:1.
+     `!important` l'emporte sur la valeur inline posée par applyAppleAccent(). */
+  --accent-contrast: #07131f !important;
+}
+
+html[data-ui='luxe'] body {
+  background: var(--bg) !important;
+  background-image: none !important;
+  letter-spacing: -0.01em;
+  font-size: 15px;
+  line-height: 1.47;
+}
+
+/* Même largeur de contenu qu'Apple.com : ~980–1040 px. */
+html[data-ui='luxe'] main {
+  max-width: 1040px !important;
+}
+
+/* La navigation est le SEUL verre du système Apple.
+   Comme sur apple.com : blanc translucide en clair, noir translucide en sombre. */
+html[data-ui='luxe']:not(.dark) aside[aria-label='Navigation principale'] {
+  --bg-deep: rgba(255, 255, 255, 0.8);
+  --surface: rgba(0, 0, 0, 0.04);
+  --surface-2: rgba(0, 0, 0, 0.06);
+  --surface-3: rgba(0, 0, 0, 0.1);
+  --border: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.18);
+  --text: #1d1d1f;
+  --text-soft: rgba(0, 0, 0, 0.8);
+  --text-dim: rgba(0, 0, 0, 0.48);
+  --accent: #0071e3;
+  --accent-hover: #0077ed;
+  --accent-soft: rgba(0, 113, 227, 0.1);
+  --accent-line: rgba(0, 113, 227, 0.35);
+  --accent-contrast: #ffffff;
+  background: var(--bg-deep) !important;
+  border-right: 1px solid rgba(0, 0, 0, 0.08) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+html[data-ui='luxe'].dark aside[aria-label='Navigation principale'] {
+  --bg-deep: rgba(0, 0, 0, 0.8);
+  --surface: rgba(255, 255, 255, 0.08);
+  --surface-2: rgba(255, 255, 255, 0.12);
+  --surface-3: rgba(255, 255, 255, 0.16);
+  --border: rgba(255, 255, 255, 0.14);
+  --border-strong: rgba(255, 255, 255, 0.28);
+  --text: #f5f5f7;
+  --text-soft: rgba(255, 255, 255, 0.8);
+  --text-dim: rgba(255, 255, 255, 0.48);
+  --accent: #2997ff;
+  --accent-hover: #5ab0ff;
+  --accent-soft: rgba(41, 151, 255, 0.16);
+  --accent-line: rgba(41, 151, 255, 0.4);
+  --accent-contrast: #ffffff;
+  background: var(--bg-deep) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.14) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+html[data-ui='luxe']:not(.dark) .app-mobile-header {
+  --text: #1d1d1f;
+  --text-soft: rgba(0, 0, 0, 0.8);
+  --text-dim: rgba(0, 0, 0, 0.48);
+  --surface: rgba(0, 0, 0, 0.04);
+  --surface-2: rgba(0, 0, 0, 0.06);
+  --surface-3: rgba(0, 0, 0, 0.1);
+  --border: rgba(0, 0, 0, 0.08);
+  --accent: #0071e3;
+  --accent-soft: rgba(0, 113, 227, 0.1);
+  --accent-line: rgba(0, 113, 227, 0.35);
+  background: rgba(255, 255, 255, 0.8) !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+html[data-ui='luxe'].dark .app-mobile-header {
+  --text: #f5f5f7;
+  --text-soft: rgba(255, 255, 255, 0.8);
+  --text-dim: rgba(255, 255, 255, 0.48);
+  --surface: rgba(255, 255, 255, 0.08);
+  --surface-2: rgba(255, 255, 255, 0.12);
+  --surface-3: rgba(255, 255, 255, 0.16);
+  --border: rgba(255, 255, 255, 0.14);
+  --accent: #2997ff;
+  --accent-soft: rgba(41, 151, 255, 0.16);
+  --accent-line: rgba(41, 151, 255, 0.4);
+  background: rgba(0, 0, 0, 0.8) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+html[data-ui='luxe'] .nav-link {
+  color: var(--text-soft);
+  border-radius: 10px;
+  font-size: 12px;
+  padding: 6px 9px;
+}
+
+/* Le menu mobile est une surface de navigation à part entière : il ne doit
+   jamais hériter du `--bg-deep` noir du contenu. */
+html[data-ui='luxe']:not(.dark) #mobile-nav {
+  --text: #1d1d1f;
+  --text-soft: rgba(0, 0, 0, 0.8);
+  --text-dim: rgba(0, 0, 0, 0.48);
+  --surface: rgba(0, 0, 0, 0.04);
+  --surface-2: rgba(0, 0, 0, 0.06);
+  --border: rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+html[data-ui='luxe'].dark #mobile-nav {
+  --text: #f5f5f7;
+  --text-soft: rgba(255, 255, 255, 0.8);
+  --text-dim: rgba(255, 255, 255, 0.48);
+  --surface: rgba(255, 255, 255, 0.08);
+  --surface-2: rgba(255, 255, 255, 0.12);
+  --border: rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.92) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+html[data-ui='luxe']:not(.dark) .nav-link:hover { background: rgba(0, 0, 0, 0.05); color: #1d1d1f; }
+html[data-ui='luxe'].dark .nav-link:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+html[data-ui='luxe']:not(.dark) .nav-link.active {
+  background: rgba(0, 0, 0, 0.05);
+  color: #0066cc;
+  box-shadow: none;
+}
+html[data-ui='luxe'].dark .nav-link.active {
+  background: rgba(255, 255, 255, 0.1);
+  color: #2997ff;
+  box-shadow: none;
+}
+html[data-ui='luxe'] .nav-link.active::before { display: none; }
+
+/* Les groupes de la sidebar ressemblent aux libellés de nav Apple : 11 px, sans capitales. */
+html[data-ui='luxe'] aside [class*='uppercase'] {
+  text-transform: none;
+  letter-spacing: -0.12px;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* Le bleu est réservé aux actions : le logo reste monochrome, comme Apple. */
+html[data-ui='luxe'] .brand-mark {
+  background: transparent !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
+
+html[data-ui='luxe'] .side-cta {
+  background: #0071e3;
+  background-image: none !important;
+  color: #ffffff;
+  border-radius: 980px;
+  box-shadow: none;
+  padding: 8px 12px;
+}
+html[data-ui='luxe'] .side-cta:hover {
+  background: #0077ed;
+  box-shadow: none;
+  transform: none;
+}
+html[data-ui='luxe'] .side-cta span { color: #ffffff; }
+html[data-ui='luxe'] .side-cta span span:last-child { color: rgba(255, 255, 255, 0.72); }
+
+/* Cartes : solides, sans bordure ni ombre — les tiles Apple se distinguent
+   par le contraste de fond, pas par une élévation. */
+html[data-ui='luxe'] .card {
+  background: var(--surface) !important;
+  border: 0 !important;
+  border-radius: 20px;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none;
+  padding: 1.5rem;
+}
+html[data-ui='luxe'].dark .card {
+  box-shadow: none;
+}
+html[data-ui='luxe'] .panel {
+  background: var(--surface-2);
+  border: 0;
+  border-radius: 16px;
+}
+
+html[data-ui='luxe'] .segmented {
+  background: var(--surface-3);
+  border: 0;
+  border-radius: 12px;
+  padding: 2px;
+}
+html[data-ui='luxe'] .segmented > button {
+  border-radius: 10px;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+html[data-ui='luxe'] .segmented > button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+html[data-ui='luxe'] .btn {
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 400;
+  padding: 8px 14px;
+  box-shadow: none;
+}
+html[data-ui='luxe'] .btn-primary {
+  background: #0071e3;
+  background-image: none !important;
+  color: #ffffff;
+  box-shadow: none;
+  font-weight: 400;
+  border-radius: 980px;
+  padding: 10px 20px;
+  font-size: 14px;
+}
+html[data-ui='luxe'] .btn-primary:hover:not(:disabled) { background: #0077ed; }
+html[data-ui='luxe'] .btn-secondary {
+  background: var(--surface-3);
+  color: var(--text);
+  border: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-ui='luxe'] .btn-secondary:hover:not(:disabled) { background: var(--border); }
+html[data-ui='luxe'] .btn:active:not(:disabled) { transform: scale(0.98); }
+
+html[data-ui='luxe'] .chip {
+  background: var(--surface-2);
+  border: 0;
+  border-radius: 980px;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+html[data-ui='luxe'] .chip-accent {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+html[data-ui='luxe'] .input {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-ui='luxe'] .input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+html[data-ui='luxe'] .page-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.28px;
+}
+html[data-ui='luxe'] .hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 5vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1.07;
+  letter-spacing: -0.28px;
+}
+html[data-ui='luxe'] .section-title {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 1.14;
+  letter-spacing: 0.196px;
+}
+html[data-ui='luxe'] .page-subtitle {
+  font-size: 17px;
+  line-height: 1.47;
+  letter-spacing: -0.374px;
+  color: var(--text-soft);
+}
+html[data-ui='luxe'] .eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.12px;
+  text-transform: none;
+  color: var(--text-dim);
+}
+html[data-ui='luxe'] .label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.12px;
+  text-transform: none;
+  color: var(--text-dim);
+}
+html[data-ui='luxe'] h1,
+html[data-ui='luxe'] h2,
+html[data-ui='luxe'] h3 {
+  letter-spacing: -0.28px;
+}
+
+html[data-ui='luxe'] .board-frame {
+  background: var(--surface);
+  border-radius: 22px;
+  padding: 8px;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 3px 5px 30px rgba(0, 0, 0, 0.18);
+}
+html[data-ui='luxe'] .board-frame { box-shadow: none; }
+
+/* Hero d'accueil : centré, comme les modules produit d'apple.com. */
+html[data-ui='luxe'] .home-hero {
+  grid-template-columns: 1fr !important;
+  text-align: center;
+  gap: 2.5rem;
+  padding-block: 2rem 3.25rem;
+}
+html[data-ui='luxe'] .home-hero-copy {
+  max-width: 760px;
+  margin-inline: auto;
+}
+html[data-ui='luxe'] .home-hero-copy > p:not(.eyebrow) {
+  margin-inline: auto;
+  font-size: 17px;
+  line-height: 1.47;
+  letter-spacing: -0.374px;
+}
+html[data-ui='luxe'] .home-hero-actions,
+html[data-ui='luxe'] .home-hero-stats {
+  justify-content: center;
+}
+html[data-ui='luxe'] .home-hero-visual {
+  max-width: 380px;
+}
+
+html[data-ui='luxe'] .slide-in {
+  animation: apple-arrive 300ms cubic-bezier(0.25, 0.1, 0.25, 1) both;
+}
+@keyframes apple-arrive {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+html[data-ui='luxe'] :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* L'accent utilisateur est un concept Classique : Luxe reste Apple Blue. */
+html[data-ui='luxe'] .accent-swatch { opacity: 0.35; }
+
+/* Reduced transparency : les surfaces restent lisibles (pas de noir accidentel). */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-ui='luxe'] .card,
+  html[data-ui='luxe'] .panel,
+  html[data-ui='luxe'] .board-frame {
+    background: var(--surface) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html[data-ui='luxe'] aside[aria-label='Navigation principale'],
+  html[data-ui='luxe'] .app-mobile-header {
+    background: rgba(0, 0, 0, 0.94) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}

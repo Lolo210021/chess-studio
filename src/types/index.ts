@@ -1,0 +1,213 @@
+/** Types partagés de l'application. */
+
+import type { Personality } from '../engine/studio/types'
+
+export type Color = 'white' | 'black'
+
+export type Difficulty = 'facile' | 'moyen' | 'difficile' | 'expert'
+
+/** Cadence de jeu. base = secondes, increment = secondes par coup, null = sans horloge. */
+export interface TimeControl {
+  /** Identifiant lisible : 'none' | 'blitz5' | 'rapid10' | 'custom' */
+  id: 'none' | 'blitz5' | 'rapid10' | 'custom'
+  label: string
+  /** Secondes initiales, null = sans horloge */
+  baseSeconds: number | null
+  /** Incrément en secondes */
+  incrementSeconds: number
+}
+
+export interface BotProfile {
+  id: string
+  name: string
+  description: string
+  level: number
+  /** Estimation indicative (non scientifique) */
+  strengthHint: string
+  /** Profondeur du moteur simple utilisée (les bots 4/5 basculent sur Stockfish si dispo). */
+  depth: number
+  /** Temps max de réflexion (ms) */
+  thinkTimeMs: number
+  /** Pour le bot débutant : part d'aléatoire (0 = toujours le meilleur coup) */
+  randomness: number
+  /** Estimation d'Elo indicative pour le système de classement local. */
+  elo: number
+  /** true si le bot préfère Stockfish quand disponible */
+  preferStockfish?: boolean
+  /** Personnalité de jeu (influence réellement l'évaluation et la recherche). */
+  personality?: Personality
+  /** Moteur utilisé : 'studio' | 'stockfish' */
+  engine?: 'studio' | 'stockfish'
+  /** Emoji d'avatar */
+  avatar?: string
+}
+
+export interface GameRecord {
+  id: string
+  /** Timestamp de début */
+  startedAt: number
+  finishedAt: number | null
+  playerColor: Color
+  botId: string
+  botName: string
+  timeControl: TimeControl
+  /** PGN complet de la partie */
+  pgn: string
+  /** FEN final */
+  finalFen: string
+  result: 'white' | 'black' | 'draw' | 'unfinished'
+  /** Cause de fin : mat, pat, abandon, temps, nulle acceptée... */
+  endReason: string
+  /** Mode de jeu : bot, coach ou deux joueurs. */
+  mode?: 'bot' | 'coach' | 'duo'
+  /** Coups SAN */
+  moves: string[]
+  /** FEN de départ si la partie ne commence pas à la position initiale. */
+  startFen?: string
+  /** Bilan de l’analyse (rempli par la page Analyse). */
+  evalSummary?: EvalSummary
+  /** Nombre de coups joués par le joueur */
+  playerMoves: number
+}
+
+export interface Puzzle {
+  id: string
+  title: string
+  fen: string
+  /** Côté qui doit jouer : 'w' | 'b' */
+  turn: 'w' | 'b'
+  /** Solution : coups UCI alternant joueur / réponse adverse. */
+  solution: string[]
+  /** Premiers coups alternatifs acceptés (chaque tableau est une variante complète). */
+  alternatives?: string[][]
+  theme: string
+  difficulty: Difficulty
+  description: string
+  /** Source : 'builtin' | 'custom' */
+  source?: 'builtin' | 'custom'
+}
+
+export interface EngineAnalysis {
+  fen: string
+  /** Score en centipawns du point de vue des blancs, ou mat en N coups. */
+  scoreCp: number | null
+  /** Mat en N coups depuis la position ; > 0 = les blancs matent, < 0 = les noirs. */
+  mateIn: number | null
+  depth: number
+  bestMoveUci: string | null
+  pvSan: string[]
+  engineName: string
+}
+
+export type MoveClassification =
+  | 'brillant'
+  | 'excellent'
+  | 'meilleur'
+  | 'bon'
+  | 'theorie'
+  | 'imprecision'
+  | 'erreur'
+  | 'gaffe'
+  | 'coupManque'
+  | 'inconnu'
+
+export interface MoveEvaluation {
+  /** Index du coup (0-based) dans la partie */
+  ply: number
+  san: string
+  color: Color
+  /** Évaluation avant le coup (du point de vue du joueur qui a le trait) */
+  evalBeforeCp: number | null
+  /** Évaluation après le coup (point de vue du joueur adverse, converti plus tard) */
+  evalAfterCp: number | null
+  classification: MoveClassification
+}
+
+/** Bilan d’analyse agrégé pour une partie. */
+export interface EvalSummary {
+  brillants: number
+  gaffes: number
+  erreurs: number
+  imprecisions: number
+  /** Perte moyenne estimée (cp) sur les coups classés. */
+  avgLossCp: number
+  analyzedAt: number
+}
+
+/** Bilan d’analyse agrégé pour une partie. */
+export type ThemeMode = 'sombre' | 'clair' | 'auto'
+
+export interface BoardStyle {
+  light: string
+  dark: string
+}
+
+/** Timbre sonore global (synthèse WebAudio, aucun fichier externe). */
+export type SoundTheme = 'bois' | 'cristal' | 'minimal'
+
+export interface Settings {
+  theme: ThemeMode
+  sounds: boolean
+  /** Timbre utilisé par playSound : bois (défaut), cristal ou minimal. */
+  soundTheme: SoundTheme
+  /** Tic-tac discret de l'horloge dans les dix dernières secondes. */
+  clockSound: boolean
+  defaultOrientation: Color
+  showCoordinates: boolean
+  /** Affiche la barre d'évaluation à côté de l'échiquier. */
+  showEvalBar: boolean
+  /** Demande confirmation avant d'abandonner une partie. */
+  confirmResign: boolean
+  /** Id de skin d'échiquier (voir src/lib/skins.ts) */
+  boardSkin: string
+  /** Id de couleur d'accent (voir src/lib/accents.ts) */
+  accentColor: string
+  /** Id du coach (voir src/lib/coaches.ts) */
+  coachId: string
+  /** Style visuel global : atelier classique ou « Luxe » inspiré d'Apple. */
+  uiStyle: 'studio' | 'luxe'
+  /** Vitesse des animations de pièces. */
+  animationSpeed: 'douce' | 'normale' | 'rapide' | 'aucune'
+  /** En mode deux joueurs, retourner le plateau après chaque coup. */
+  autoFlip: boolean
+  boardStyle: 'classique' | 'forêt' | 'ardoise'
+  defaultBotLevel: number
+  analysisDepth: number
+  showLegalMoves: boolean
+  /** Modèle de synthèse local (résumé de fin de partie et explication du dernier coup). */
+  advancedAIEnabled: boolean
+  /** Identifiant du modèle local sélectionné (voir LOCAL_LLM_MODELS). */
+  advancedAIModel: string
+  /** Résumé de fin de partie (bots uniquement) : modèle local si prêt, sinon mini-IA. */
+  advancedAIPostGameSummary: boolean
+  /** Explication du dernier coup à la demande dans le panneau de jeu (bots uniquement). */
+  advancedAIMoveExplanation: boolean
+  /** Consignes personnelles ajoutées au prompt du modèle de synthèse. */
+  advancedAICustomInstructions: string
+  /** Expérimental : masque la coque de navigation pendant une partie. */
+  focusMode: boolean
+  /** Expérimental : puzzle du jour proposé sur l'accueil. */
+  dailyPuzzle: boolean
+}
+
+export interface PuzzleStats {
+  attempted: number
+  solved: number
+  currentStreak: number
+  bestStreak: number
+  solvedIds: string[]
+  /** Puzzle résolus par difficulté (progression d'entraînement). */
+  solvedByDifficulty: Record<string, number>
+}
+
+export interface LocalStats {
+  gamesPlayed: number
+  wins: number
+  losses: number
+  draws: number
+  strongestBotBeaten: number | null
+  /** Elo local du joueur (évolue selon les résultats contre les bots). */
+  rating: number
+  ratingHistory: number[]
+  puzzles: PuzzleStats
+}

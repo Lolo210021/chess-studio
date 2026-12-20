@@ -1,0 +1,329 @@
+import { useId, type ReactNode } from 'react'
+import type { PieceSet } from '../../lib/skins'
+
+/**
+ * Pièces vectorielles Chess Studio.
+ *
+ * Chaque thème d'échiquier possède son traitement :
+ *  - `staunton`  : silhouettes classiques (Classic) ;
+ *  - `carved`    : Staunton plus épais, ombre bois (Wood) ;
+ *  - `outline`   : dessin au trait, lisible sur cases claires (Minimal) ;
+ *  - `neo`       : trait fin et angles adoucis (Luxe) ;
+ *  - `bold`      : plein, contour très épais, contraste maximal (Midnight) ;
+ *  - `geometric` : formes géométriques contemporaines (Modern).
+ * Toutes restent reconnaissables à 24 px comme à 200 px.
+ */
+
+export interface PieceColors {
+  fill: string
+  stroke: string
+}
+
+const DEFAULT_WHITE: PieceColors = { fill: '#f8f4ea', stroke: '#2a251c' }
+const DEFAULT_BLACK: PieceColors = { fill: '#1c1a17', stroke: '#f2ede1' }
+const STROKE_W = 4
+
+type ShapeFn = (c: PieceColors, sw: number) => ReactNode
+
+/** Socle commun à toutes les pièces. */
+const base = (c: PieceColors, sw: number) => (
+  <rect x="24" y="83" width="52" height="9" rx="3.5" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+)
+
+const SHAPES: Record<string, ShapeFn> = {
+  /* Pion : tête ronde, cou, corps en cloche */
+  p: (c, sw) => (
+    <g>
+      <path d="M40 47 C40 58 34 64 30 72 L70 72 C66 64 60 58 60 47 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      <circle cx="50" cy="33" r="13" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      {base(c, sw)}
+    </g>
+  ),
+  /* Tour : créneaux, corps trapézoïdal, bande */
+  r: (c, sw) => (
+    <g>
+      <path d="M27 19 h10 v8 h9 v-8 h8 v8 h9 v-8 h10 v14 L69 40 H31 L27 33 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      <path d="M33 40 L36 66 H64 L67 40 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      <rect x="29" y="66" width="42" height="8" rx="2" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      {base(c, sw)}
+    </g>
+  ),
+  /* Fou : mitre avec fente, collerette, corps */
+  b: (c, sw) => (
+    <g>
+      <circle cx="50" cy="17" r="6" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <path d="M50 25 C63 33 68 45 61 56 L39 56 C32 45 37 33 50 25 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      <path d="M50 34 L50 50" stroke={c.stroke} strokeWidth={Math.max(2.5, sw - 1)} strokeLinecap="round" />
+      <path d="M38 56 C34 62 33 68 34 72 H66 C67 68 66 62 62 56 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      {base(c, sw)}
+    </g>
+  ),
+  /* Cavalier : profil de tête de cheval, crinière, œil */
+  n: (c, sw) => (
+    <g>
+      <path
+        d="M32 72 C30 60 33 52 40 49 C36 45 35 39 37 33 L29 28 C26 26 28 21 31 21 L40 23 C44 14 54 11 62 16 C72 22 76 36 72 50 C69 61 63 68 60 72 Z"
+        fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round"
+      />
+      <circle cx="58" cy="30" r="2.6" fill={c.stroke} />
+      <path d="M37 33 L44 34" stroke={c.stroke} strokeWidth={Math.max(2.5, sw - 1)} strokeLinecap="round" />
+      {base(c, sw)}
+    </g>
+  ),
+  /* Dame : couronne à cinq pointes perlées, corps élancé */
+  q: (c, sw) => (
+    <g>
+      <circle cx="27" cy="21" r="4" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <circle cx="38" cy="14" r="4" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <circle cx="50" cy="11" r="4.4" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <circle cx="62" cy="14" r="4" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <circle cx="73" cy="21" r="4" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <path d="M29 25 L36 46 H64 L71 25 L63 38 L57 18 L50 38 L43 18 L37 38 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      <path d="M36 46 C33 56 33 66 35 72 H65 C67 66 67 56 64 46 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      {base(c, sw)}
+    </g>
+  ),
+  /* Roi : croix, couronne, corps ample */
+  k: (c, sw) => (
+    <g>
+      <rect x="46.5" y="8" width="7" height="20" rx="2" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <rect x="40" y="14.5" width="20" height="7" rx="2" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <path d="M50 30 C38 30 32 38 33 47 L37 72 H63 L67 47 C68 38 62 30 50 30 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      <path d="M38 52 H62" stroke={c.stroke} strokeWidth={Math.max(2.5, sw - 1)} strokeLinecap="round" />
+      {base(c, sw)}
+    </g>
+  ),
+}
+
+/** Famille géométrique : formes franches, angles nets, très lisibles. */
+const GEOMETRIC: Record<string, ShapeFn> = {
+  p: (c, sw) => (
+    <g>
+      <circle cx="50" cy="30" r="13" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <path d="M40 44 h20 l7 30 h-34 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="miter" />
+      <rect x="26" y="78" width="48" height="12" rx="2" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+    </g>
+  ),
+  r: (c, sw) => (
+    <g>
+      <path d="M26 18 h12 v8 h8 v-8 h8 v8 h8 v-8 h12 v18 H26 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="miter" />
+      <path d="M34 36 h32 v40 H34 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <rect x="28" y="76" width="44" height="14" rx="2" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+    </g>
+  ),
+  b: (c, sw) => (
+    <g>
+      <path d="M50 12 L72 48 H28 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="miter" />
+      <path d="M50 24 v14" stroke={c.stroke} strokeWidth={Math.max(2.5, sw - 1)} />
+      <path d="M36 50 h28 v22 H36 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <rect x="26" y="72" width="48" height="16" rx="2" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+    </g>
+  ),
+  n: (c, sw) => (
+    <g>
+      <path d="M30 74 V56 L42 42 L48 22 L64 26 L74 44 L72 74 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="miter" />
+      <circle cx="58" cy="36" r="2.8" fill={c.stroke} />
+      <rect x="26" y="80" width="48" height="10" rx="2" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+    </g>
+  ),
+  q: (c, sw) => (
+    <g>
+      <path d="M26 34 L34 54 L42 26 L50 48 L58 26 L66 54 L74 34 L70 66 H30 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="miter" />
+      <path d="M32 66 h36 v14 H32 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <rect x="24" y="80" width="52" height="10" rx="2" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+    </g>
+  ),
+  k: (c, sw) => (
+    <g>
+      <rect x="46" y="8" width="8" height="24" rx="1.5" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <rect x="38" y="16" width="24" height="8" rx="1.5" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <path d="M34 38 h32 v30 H34 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <path d="M38 68 h24 v12 H38 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <rect x="24" y="80" width="52" height="10" rx="2" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+    </g>
+  ),
+}
+
+interface SetStyle {
+  family: 'classic' | 'geometric'
+  strokeWidth: number
+  gradient: 'none' | 'neo' | 'aurora'
+  shadow: (accent: string) => string
+}
+
+const SET_STYLES: Record<PieceSet, SetStyle> = {
+  staunton: { family: 'classic', strokeWidth: STROKE_W, gradient: 'none', shadow: () => 'drop-shadow(0 1px 1px rgba(0,0,0,0.22))' },
+  carved: { family: 'classic', strokeWidth: 4.8, gradient: 'none', shadow: () => 'drop-shadow(0 2px 1px rgba(0,0,0,0.38))' },
+  outline: { family: 'classic', strokeWidth: 2.4, gradient: 'none', shadow: () => 'none' },
+  neo: { family: 'classic', strokeWidth: 3.1, gradient: 'neo', shadow: () => 'drop-shadow(0 2px 3px rgba(0,0,0,0.18))' },
+  bold: { family: 'classic', strokeWidth: 6.2, gradient: 'none', shadow: () => 'drop-shadow(0 1px 1px rgba(0,0,0,0.5))' },
+  geometric: { family: 'geometric', strokeWidth: 3.8, gradient: 'none', shadow: () => 'drop-shadow(0 2px 1px rgba(0,0,0,0.2))' },
+  paper: { family: 'classic', strokeWidth: 3.2, gradient: 'none', shadow: () => 'none' },
+  aurora: { family: 'geometric', strokeWidth: 3, gradient: 'aurora', shadow: (accent) => `drop-shadow(0 0 4px ${accent}) drop-shadow(0 2px 2px rgba(0,0,0,0.25))` },
+}
+
+/**
+ * Ornement de la pièce signature, propre à chaque skin. Il est volontairement
+ * petit (lisible à 30 px) et ne change jamais l'identification de la pièce :
+ * la silhouette reste celle des échecs.
+ */
+function specialMark(type: string, c: PieceColors, accent: string, set: PieceSet): ReactNode {
+  const royal = type === 'q' || type === 'k'
+  const marks: ReactNode[] = []
+
+  // Marque de fabrique au pied de chaque pièce.
+  switch (set) {
+    case 'staunton':
+      marks.push(<path key="base" d="M50 83 l4 4 -4 4 -4 -4z" fill={accent} stroke={c.stroke} strokeWidth={1} strokeLinejoin="round" />)
+      break
+    case 'carved':
+      marks.push(
+        <g key="base" opacity="0.75">
+          <path d="M35 87 C42 84 58 90 65 86" fill="none" stroke={accent} strokeWidth={1.3} strokeLinecap="round" />
+          <circle cx="50" cy="87" r="2.4" fill="none" stroke={accent} strokeWidth={1.2} />
+        </g>,
+      )
+      break
+    case 'outline':
+      marks.push(<circle key="base" cx="50" cy="87" r="2.6" fill="none" stroke={accent} strokeWidth={1.3} />)
+      break
+    case 'neo':
+      marks.push(<circle key="base" cx="50" cy="87" r="2.7" fill={accent} stroke="#ffffff" strokeWidth={0.8} />)
+      break
+    case 'bold':
+      marks.push(<circle key="base" cx="50" cy="87" r="2.5" fill={accent} />)
+      break
+    case 'geometric':
+      marks.push(<path key="base" d="M50 83 l4 4 -4 4 -4 -4z" fill={accent} />)
+      break
+    case 'paper':
+      marks.push(
+        <g key="base" opacity="0.8">
+          <path d="M39 87 C45 85 54 89 62 86" fill="none" stroke={accent} strokeWidth={1.4} strokeLinecap="round" />
+          <circle cx="50" cy="87" r="1.6" fill={accent} />
+        </g>,
+      )
+      break
+    case 'aurora':
+      marks.push(
+        <path key="base" d="M50 81 l1.7 4.3 4.3 1.7 -4.3 1.7 -1.7 4.3 -1.7 -4.3 -4.3 -1.7 4.3 -1.7z" fill={accent} />,
+      )
+      break
+  }
+
+  // Accent sur la pièce elle-même.
+  if (type === 'n') marks.push(<circle key="eye" cx="58" cy="30" r="2.4" fill={accent} />)
+  if (type === 'r') marks.push(<path key="band" d="M34 69 H66" stroke={accent} strokeWidth={1.6} strokeLinecap="round" opacity="0.9" />)
+  if (type === 'b') marks.push(<circle key="tip" cx="50" cy="17" r="2.3" fill={accent} />)
+  if (type === 'p') marks.push(<circle key="collar" cx="50" cy="47" r="2" fill={accent} />)
+
+  // Les pièces royales portent les ornements les plus visibles du skin.
+  if (type === 'q') {
+    marks.push(
+      <g key="queen-gems" fill={accent} stroke={c.stroke} strokeWidth={0.6}>
+        <circle cx="27" cy="21" r="2.1" />
+        <circle cx="38" cy="14" r="2.1" />
+        <circle cx="50" cy="11" r="2.5" />
+        <circle cx="62" cy="14" r="2.1" />
+        <circle cx="73" cy="21" r="2.1" />
+      </g>,
+    )
+  }
+  if (type === 'k') {
+    marks.push(
+      <g key="king-cross" fill={accent} opacity="0.95">
+        <rect x="48" y="12" width="4" height="16" rx="1" />
+        <rect x="42" y="18" width="16" height="4" rx="1" />
+      </g>,
+    )
+  }
+  if (set === 'paper') {
+    marks.push(
+      <g key="hatch" opacity="0.26" stroke={accent} strokeWidth={0.8} strokeLinecap="round">
+        <path d="M36 60 l8 7" />
+        <path d="M42 55 l9 8" />
+        <path d="M48 51 l9 8" />
+      </g>,
+    )
+  }
+  if (royal) {
+    if (set === 'aurora') {
+      marks.push(<path key="crown" d="M50 8 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6z" fill={accent} />)
+    } else if (set === 'paper') {
+      marks.push(<circle key="crown" cx="50" cy="17" r="2.2" fill={accent} opacity="0.85" />)
+    } else {
+      marks.push(<path key="crown" d="M50 13 l3.4 3.4 -3.4 3.4 -3.4 -3.4z" fill={accent} stroke={c.stroke} strokeWidth={0.9} strokeLinejoin="round" />)
+    }
+  }
+
+  return <g aria-hidden>{marks}</g>
+}
+
+interface PieceGlyphProps {
+  piece: string
+  className?: string
+  colors?: PieceColors
+  pieceSet?: PieceSet
+  /** Couleur de l'ornement signature (skin.pieceAccent). */
+  accent?: string
+}
+
+export function PieceGlyph({ piece, className, colors, pieceSet = 'staunton', accent }: PieceGlyphProps) {
+  const type = piece[1].toLowerCase()
+  const isWhite = piece[0] === 'w'
+  const c = colors ?? (isWhite ? DEFAULT_WHITE : DEFAULT_BLACK)
+  const gradientId = `pg-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
+  const style = SET_STYLES[pieceSet] ?? SET_STYLES.staunton
+  const accentColor = accent ?? '#d4af37'
+
+  // Rendu spécifique par thème.
+  const gradientFill = isWhite ? '#ffffff' : '#2a2a2e'
+  const gradientEnd = isWhite ? '#c9cdd6' : '#0d0d0f'
+  const auroraStart = isWhite ? '#ffffff' : '#0b1b2e'
+  const auroraEnd = isWhite ? '#b9e6ff' : '#123f5c'
+  const fill = style.gradient === 'neo'
+    ? `url(#${gradientId})`
+    : style.gradient === 'aurora'
+      ? `url(#${gradientId})`
+      : pieceSet === 'outline'
+        ? (isWhite ? '#ffffff' : '#18181b')
+        : c.fill
+  const shapes = style.family === 'geometric' ? GEOMETRIC : SHAPES
+  const shape: ShapeFn | undefined = shapes[type]
+  const shadow = style.shadow(accentColor)
+
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      className={`h-full w-full select-none ${className ?? ''}`}
+      style={{ filter: shadow === 'none' ? undefined : shadow }}
+      aria-hidden
+      focusable="false"
+    >
+      {style.gradient !== 'none' && (
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0.8" y2="1">
+            <stop offset="0%" stopColor={style.gradient === 'aurora' ? auroraStart : gradientFill} />
+            <stop offset="100%" stopColor={style.gradient === 'aurora' ? auroraEnd : gradientEnd} />
+          </linearGradient>
+        </defs>
+      )}
+      {shape ? shape({ ...c, fill }, style.strokeWidth) : null}
+      {shape && (pieceSet === 'neo' || pieceSet === 'aurora') && (
+        <g transform="translate(50 50) scale(0.78) translate(-50 -50)" opacity="0.45">
+          {shape({ ...c, fill: 'none', stroke: pieceSet === 'aurora' ? accentColor : c.stroke }, 1.6)}
+        </g>
+      )}
+      {shape && pieceSet === 'paper' && (
+        <g transform="translate(0.9 0.7)" opacity="0.3">
+          {shape({ ...c, fill: 'none', stroke: c.stroke }, 1.1)}
+        </g>
+      )}
+      {specialMark(type, { ...c, fill }, accentColor, pieceSet)}
+    </svg>
+  )
+}
+
+export function pieceNode(piece: string): ReactNode {
+  return <PieceGlyph piece={piece} />
+}

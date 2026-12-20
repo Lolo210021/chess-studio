@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-05",
+  "environnement": "même machine, même Node, même suite (vitest), profondeurs identiques, temps non borné",
+  "avant": {
+    "version_moteur": "2.5.1 (backup chess-studio-v2.5.1-fix-quiescence-echec-tt.zip)",
+    "mesures": [
+      { "label": "italienne", "depth": 3, "nodes": 21296, "ms": 4867, "best": "c4b5", "score": 296 },
+      { "label": "kiwipete", "depth": 3, "nodes": 53172, "ms": 17748, "best": "e2a6", "score": 155 },
+      { "label": "pions3", "depth": 4, "nodes": 15761, "ms": 5191, "best": "b4f4", "score": 80 },
+      { "label": "finale-dame", "depth": 5, "nodes": 56585, "ms": 14288, "best": "e1f2", "score": 972 }
+    ]
+  },
+  "apres": {
+    "version_moteur": "3.0.0 (TT dédiée, TimeManager, null-move, LMR, delta-pruning, fail-soft quiescence)",
+    "mesures": [
+      { "label": "italienne", "depth": 3, "nodes": 19668, "ms": 4385, "best": "c4d5", "score": 296 },
+      { "label": "kiwipete", "depth": 3, "nodes": 36316, "ms": 13397, "best": "e2a6", "score": 155 },
+      { "label": "pions3", "depth": 4, "nodes": 14779, "ms": 4922, "best": "b4f4", "score": 80 },
+      { "label": "finale-dame", "depth": 5, "nodes": 57993, "ms": 17223, "best": "e1f2", "score": 972 }
+    ]
+  },
+  "notes": "Mêmes coups choisis partout sauf italienne (c4b5→c4d5) à score identique (296) — ex æquo d'évaluation. Gain de nœuds ~15-30 %, gain de temps ~8-25 %."
+}

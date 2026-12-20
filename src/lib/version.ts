@@ -1,0 +1,214 @@
+/**
+ * Versions de Chess Studio et de ses composants.
+ *
+ * POLITIQUE DE VERSION (alpha) — Chess Studio reste en 0.x.y tant que le
+ * projet n'est pas explicitement déclaré stable :
+ *  - petite correction ou révision   → +0.0.1 (ex. 0.0.1 → 0.0.2) ;
+ *  - fonctionnalité majeure / refonte → +0.1.0 (ex. 0.1.0 → 0.2.0) ;
+ *  - le chiffre majeur reste 0 ; pas de 1.0.0 sans décision explicite.
+ * Historique antérieur (2.x) : la numérotation a été ramenée à 0.x.y lors du
+ * passage à la politique alpha — 2.5.0 est devenu la base 0.5.0.
+ *
+ * Studio Engine et Maestro suivent leurs propres politiques, indépendantes.
+ */
+export const APP_VERSION = '0.8.1'
+export const APP_VERSION_SUFFIX = 'alpha'
+export const APP_CODENAME = 'Salle de Bal'
+export { STUDIO_ENGINE_VERSION } from '../engine/studio/types'
+export const MAESTRO_VERSION = '1.1.0'
+
+export interface VersionEntry {
+  version: string
+  date: string
+  highlights: string[]
+  /** Mise en avant d'une mise à jour majeure (bannière accueil + journal). */
+  biggest?: boolean
+}
+
+/** Historique complet de l'application, du plus récent au plus ancien. */
+export const CHANGELOG: VersionEntry[] = [
+  {
+    version: '0.8.1',
+    date: 'version courante',
+    highlights: [
+      'Chat de partie 100 % mini-IA locale : le modèle de langage n’intervient plus dans les conversations ; le résumé de fin de partie et l’explication du dernier coup restent proposés, enrichis par le modèle de synthèse local (Qwen2.5 1.5B par défaut) uniquement lorsqu’ils sont activés',
+      'Section Expérimentale clarifiée : activation renommée « modèle de synthèse », deux nouvelles explorations réellement actives — mode focus (masque la navigation pendant la partie) et puzzle du jour sur l’accueil',
+      'Nouveaux réglages : barre d’évaluation masquable, confirmation avant abandon, tic-tac d’horloge dans les dix dernières secondes et trois sonorités au choix (bois, cristal, minimal)',
+      'Trois nouveaux skins d’échiquier (Émeraude, Palissandre, Givre), onze collections au total, et inclinaison 3D de l’accueil nettement adoucie (angles discrets, reflet léger, transition douce)',
+    ],
+  },
+  {
+    version: '0.8.0',
+    date: 'génération 0.8',
+    biggest: true,
+    highlights: [
+      'IA avancée locale : WebLLM (WebGPU) devient le moteur principal — Qwen2.5 1.5B Instruct q4f16_1 par défaut (~880 Mo, 1,63 Go de VRAM), Gemma 3 1B Instruct (~602 Mo, 711 Mo de VRAM) et SmolLM2 360M Instruct (~207 Mo, 376 Mo de VRAM), dépôts mlc-ai et révisions figées ; repli automatique Transformers.js sans WebGPU (Qwen2.5 0.5B par défaut, ~483 Mo WebGPU / ~512 Mo WASM, plus SmolLM2 360M et Qwen2.5 1.5B ONNX) et mini-IA en dernier recours',
+      'Catalogue engine-aware (engine, poids, VRAM, prérequis shader-f16/WebGPU, description, fallback), worker WebLLM dédié via WebWorkerMLCEngineHandler et client CreateWebWorkerMLCEngine chargé dynamiquement ; chargement sélectif et changement de modèle sûr, ancien worker libéré, caches navigateur conservés, progression et annulation pour les deux moteurs, identifiants historiques conservés en alias',
+      'Benchmarks éditeurs documentés (MMLU-Pro, MMLU-redux, IFEval, Global MMLU-Lite) et limites assumées : CroissantLLM absent des modèles WebLLM précompilés, WebGPU + shader-f16 requis pour WebLLM, chargement à froid mesuré (~88 s pour Qwen 1.5B, ~16–24 s pour SmolLM2 360M) ; l’essai Gemma 3 270M ONNX reste écarté et l’historique de chat reste normalisé pour les gabarits stricts',
+    ],
+  },
+  {
+    version: '0.7.1',
+    date: 'génération 0.7',
+    highlights: [
+      'Studio Engine 4.1 : évaluation taperée (matériel, PST, structure de pions, tours, paire de fous, sécurité du roi), mobilité pseudo-légale, PVS, LMP, futilité et mop-up renforcé',
+      'Interface Luxe mesurée sur apple.com : navigation blanche translucide en clair, noire en sombre, contenu 1040 px, hero centré, cartes plates sans ombre, squircles Apple et CTA Apple Blue en pilule',
+      'Puzzle Sprint : trois minutes, chrono réel, enchaînement automatique et score',
+      'Explorateur d’ouverture local : coups théoriques cliquables depuis la position courante',
+      'Vitesse des animations réglable (douce, normale, rapide, aucune) et retournement automatique en mode Duo',
+      'Mode zen, mode aveugle, matériel capturé, copie FEN/PGN et huit skins de plateau refaits, chacun avec pièces dédiées et pièce signature (Paper, Aurora)',
+      'Journal des versions enrichi : historique de l’application et du moteur séparés, du moteur 1.0 à 4.1',
+      'Corrections d’audit : scores de mat normalisés, menu mobile Luxe lisible, horloge basée sur le temps réel, restauration du mode coach/duo, p31 corrigé et statistiques de puzzles non doublées',
+      'Performance : routes chargées à la demande et compteurs de puzzles découplés des 231 kB de données de l’accueil',
+    ],
+  },
+  {
+    version: '0.7.0',
+    date: 'génération 0.7',
+    highlights: [
+      'Studio Engine 4.0 : PVS racine, gestion du temps affinée, évaluation des pions doublés/isolés et des tours sur colonnes ouvertes',
+      'Stockfish rapide (WASM 360 Ko) réellement détecté : analyse en direct et revue de partie accélérées, barre d’évaluation permanente',
+      'Revue de partie refaite : précision par camp, coups théoriques exclus du calcul, classements façon chess.com et moments critiques',
+      'Livre d’ouvertures intégré : 20 lignes, coups théoriques proposés et bots qui suivent la théorie',
+      'Six jeux de pièces dédiés aux thèmes (Classic, Wood, Minimal, Luxe, Midnight, Modern)',
+      'Coachs à personnalité (offensif, positionnel, défensif, tactique, pédagogue) avec changement de coach en cours de partie',
+      'Cinq coachs (Maestro, Fulgor, Bastion, Pixel, Socrate) et dix personnalités de bots, dont romantique, scientifique et contre-attaquante',
+      'Chat toujours visible dans tous les modes, nouveaux bots et personnalités, sidebar et palette de commandes repensées',
+      '12 couleurs d’accent, animations de coups, sons retravaillés et fonctions utiles (annuler, indice, export PGN)',
+      'Correction des coups analysés violets : classification homogène meilleur/excellent/bon/théorie/imprécision/erreur/gaffe/coup manqué/brillant',
+      'Mode aveugle, mode zen, matériel capturé calculé sur le plateau et copie FEN/PGN',
+    ],
+  },
+  {
+    version: '0.6.0',
+    date: 'génération 0.6',
+    highlights: [
+      'Studio Engine 3.0 : refonte complète — table de transposition dédiée plafonnée, gestion du temps souple/dure, null-move pruning, Late Move Reductions, delta-pruning, quiescence fail-soft avec parades d’échec bornées',
+      'Maestro 1.1 : évaluations des variantes corrigées (signe toujours du point de vue des blancs), tests de non-régression sur positions de référence',
+      'Bots organisés par difficulté (Facile, Moyen, Difficile, Expert) : menus déroulants clairs, profils réellement différenciés, nouveaux bots Roca et Enclume',
+      'Mode Coach totalement découplé des bots : aucune sélection d’adversaire requise',
+      'Correctifs moteur : plus d’explosion de la quiescence en échec, recherche avortée publie un résultat partiel valide, aucun score de mat tronqué',
+      'Journal des versions public et lisible',
+      'Sidebar, palette de commandes et pages d’analyse retravaillées',
+    ],
+  },
+  {
+    version: '0.5.0',
+    date: 'génération 0.5',
+    highlights: [
+      '3400+ puzzles : la collection s’agrandit de 3200 problèmes générés et validés (mats, fourchettes, promotions)',
+      'Six parties célèbres avec commentaires pédagogiques (Immortelle, Toujours Verte, Partie du Siècle, Kasparov–Topalov…)',
+      'Studio Engine 2.1 : extension d’échec et Late Move Reductions (recherche plus profonde à temps égal)',
+      'Bots affinés : ouverture variée, mat immédiat jamais raté, jamais de mat en 1 offert gratuitement',
+      'Journal des versions : page publique et lisible de l’historique de l’app et du moteur',
+      'Générateur de puzzles et audit de légalité des positions',
+    ],
+  },
+  {
+    version: '0.4.0',
+    date: 'génération 0.4',
+    highlights: [
+      'Studio Engine 2.0 : refonte complète de la recherche (transposition, tueurs, MVV-LVA, aspiration, PV)',
+      'FULGURANCE : jeu en ligne sans latence (application optimiste, file asynchrone)',
+      'Coach adaptatif réel : il observe vos coups et ajuste force et personnalité',
+      'Discussion avec les bots : répliques écrites par personnalité, 100 % local',
+      'Pièces SVG vectorielles très lisibles et pictogrammes partout (plus aucun emoji)',
+      'Barre d’évaluation, revue de partie et historique navigable',
+    ],
+  },
+  {
+    version: '0.3.0',
+    date: 'génération 0.3',
+    highlights: [
+      'L’Arène : bots contre bots, Studio Engine vs Stockfish',
+      'Support de moteurs UCI open-source externes (Torch, Lc0, Ethereal…)',
+      'Jeu en ligne en peer-to-peer (WebRTC, sans serveur)',
+      'Compte local + connexion Google optionnelle',
+      'Mentions légales, confidentialité et licences',
+      'Analyse multi-lignes et export des parties',
+    ],
+  },
+  {
+    version: '0.1 – 0.2',
+    date: 'pré-alpha',
+    highlights: [
+      'Studio Engine v1.0 : architecture modulaire, 7 personnalités',
+      'Thèmes clair / sombre / auto, skins d’échiquier (6 collections)',
+      'Bots multi-niveaux · Maestro renommé et repensé',
+      '160 puzzles générés et validés, 196 au total',
+      'Créateur de positions, bibliothèque et premières pages d’analyse',
+    ],
+  },
+  {
+    version: 'Origines',
+    date: 'avant 0.1',
+    highlights: [
+      'Webapp d’échecs locale : bots, puzzles, créateur, analyse, Elo, coach',
+      'Stockfish 19 optionnel avec repli honnête, compatible file://',
+      'Première base de puzzles et premiers profils de bots',
+    ],
+  },
+]
+
+/**
+ * Historique du moteur, séparé de l'application : une refonte incrémente la
+ * version majeure, une amélioration mesurée la version mineure.
+ */
+export const ENGINE_CHANGELOG: VersionEntry[] = [
+  {
+    version: '4.1.0',
+    date: 'moteur actuel',
+    highlights: [
+      'Évaluation taperée : PST de milieu de jeu et de finale interpolées par phase, matériel, paire de fous, tours sur colonnes ouvertes/semi-ouvertes et 7e rangée, pions doublés/isolés/liés/passés, bouclier et colonnes de roi',
+      'Mobilité pseudo-légale des deux camps calculée sans génération de coups légaux : le terme de mobilité reste actif dans chaque feuille sans payer le prix de chess.js',
+      'PVS interne (fenêtre nulle puis re-recherche), LMP sur les coups calmes tardifs, futilité à profondeur 1, historique indexé par camp, correction de la prise en passant dans le null-move',
+      'Détection terminale sans double génération de coups (isCheckmate() générait tous les coups à chaque nœud)',
+      'Mop-up renforcé : conversion réelle de K+Q contre K, roi faible poussé au bord, roi fort rapproché, sans répétition',
+      'Tests de non-régression : légalité, mat de dernière rangée, prise gratuite, K+Q vs K, quiescence en échec, timeout propre',
+    ],
+  },
+  {
+    version: '4.0.0',
+    date: 'génération précédente',
+    highlights: [
+      'PVS racine et gestion du temps affinée (limite souple ×3, limite dure)',
+      'Évaluation des pions doublés/isolés et des tours sur colonnes ouvertes',
+      'Table de transposition plafonnée avec vieillissement et scores de mat normalisés',
+      'Quiescence fail-soft, delta-pruning et parades d’échec bornées',
+    ],
+  },
+  {
+    version: '3.0.0',
+    date: 'génération précédente',
+    highlights: [
+      'Refonte complète : TT dédiée, null-move pruning, LMR, delta-pruning',
+      'Gestion du temps souple/dure et annulation propre au cœur de la recherche',
+      'Quiescence fail-soft avec parades complètes en échec',
+    ],
+  },
+  {
+    version: '2.1.0',
+    date: 'génération précédente',
+    highlights: [
+      'Extension d’échec et Late Move Reductions',
+      'Recherche plus profonde à temps égal',
+    ],
+  },
+  {
+    version: '2.0.0',
+    date: 'génération précédente',
+    highlights: [
+      'Refonte de la recherche : transposition, tueurs, MVV-LVA, aspiration, PV',
+      'Meilleure stabilité et moins de coups perdants en finale',
+    ],
+  },
+  {
+    version: '1.0.0',
+    date: 'origines du moteur',
+    highlights: [
+      'Architecture modulaire evaluation / search / time',
+      'Sept personnalités de bots',
+      'Recherche alpha-bêta de base avec quiescence',
+    ],
+  },
+]

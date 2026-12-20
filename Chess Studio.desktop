@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Chess Studio
+GenericName=Jeu d’échecs
+Comment=Jouer, s’entraîner et analyser aux échecs, 100 % en local
+Exec=__CHESS_STUDIO_EXEC__
+Path=__CHESS_STUDIO_DIR__
+Icon=chess-studio
+Terminal=true
+Categories=Game;BoardGame;
+Keywords=chess;echecs;échecs;studio;puzzles;analysis;
+StartupNotify=true
+StartupWMClass=Chess Studio
