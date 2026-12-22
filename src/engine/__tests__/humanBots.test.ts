@@ -1,0 +1,136 @@
+import { describe, it, expect } from 'vitest'
+import { Chess } from 'chess.js'
+import {
+  BOTS,
+  BOTS_BY_DIFFICULTY,
+  DIFFICULTY_ORDER,
+  DIFFICULTY_LABELS,
+  DIFFICULTY_DESCRIPTIONS,
+  DIFFICULTY_ICONS,
+  difficultyForLevel,
+  chooseBotMove,
+} from '../index'
+import { humanThinkDelayMs, pickHumanMove } from '../humanBots'
+import type { BotProfile } from '../../types'
+
+/** Position où une tour blanche capture une dame noire libre en d5 : la prise est trivialement meilleure. */
+const FREE_QUEEN = '4k3/pppppppp/8/3q4/8/5P2/PPP1PPPP/3RK3 w - - 0 1'
+
+describe('catégorie Humain — intégrité de l\u2019écurie', () => {
+  it('la catégorie humain existe dans l\u2019ordre, les libellés et les icônes', () => {
+    expect(DIFFICULTY_ORDER).toContain('humain')
+    expect(DIFFICULTY_LABELS.humain).toBe('Humain')
+    expect(DIFFICULTY_DESCRIPTIONS.humain.length).toBeGreaterThan(10)
+    expect(DIFFICULTY_ICONS.humain.length).toBeGreaterThan(0)
+  })
+
+  it('les bots CX vivent exclusivement dans leur catégorie', () => {
+    const cx = BOTS.filter((b) => b.category === 'humain')
+    expect(cx.length).toBeGreaterThanOrEqual(3)
+    expect(cx.every((b) => b.id.startsWith('cx'))).toBe(true)
+    expect(BOTS_BY_DIFFICULTY.humain.map((b) => b.id)).toEqual(cx.map((b) => b.id).sort((a, b) => {
+      const ea = cx.find((x) => x.id === a)!.elo
+      const eb = cx.find((x) => x.id === b)!.elo
+      return ea - eb
+    }))
+    // Aucun bot classique n'a été aspiré dans le groupe.
+    expect(BOTS_BY_DIFFICULTY.humain.every((b) => b.category === 'humain')).toBe(true)
+    // Le mapping par niveau est inchangé.
+    expect(difficultyForLevel(2)).toBe('facile')
+    expect(difficultyForLevel(9)).toBe('expert')
+  })
+
+  it('chaque bot humain déclare des traits cohérents', () => {
+    for (const bot of BOTS_BY_DIFFICULTY.humain) {
+      expect(bot.human).toBeDefined()
+      const h = bot.human!
+      expect(h.mistakeChance).toBeGreaterThanOrEqual(0)
+      expect(h.mistakeChance).toBeLessThan(0.3)
+      expect(h.softErrorChance).toBeGreaterThanOrEqual(0)
+      expect(h.mateAwareness).toBeGreaterThan(0)
+      expect(h.mateAwareness).toBeLessThanOrEqual(1)
+      expect(h.reactionMs[0]).toBeLessThan(h.reactionMs[1])
+      expect(bot.randomness).toBe(0) // l'imperfection passe par les traits humains
+    }
+  })
+})
+
+describe('pickHumanMove — comportement', () => {
+  it('renvoie toujours un coup légal, sur 30 positions variées', async () => {
+    const cx = BOTS.find((b) => b.id === 'cx')!
+    const game = new Chess()
+    let checked = 0
+    for (let i = 0; i < 30 && checked < 12; i++) {
+      const res = await pickHumanMove(game.fen(), cx)
+      const legal = game.moves({ verbose: true }).map((m) => m.lan)
+      expect(legal).toContain(res.bestMoveUci)
+      game.move(res.bestMoveUci)
+      checked++
+      if (game.isGameOver()) break
+    }
+    expect(checked).toBeGreaterThan(5)
+  })
+
+  it('un bot avec mistakeChance = 1 s\u2019écarte du meilleur coup (erreur franche réelle)', async () => {
+    const base = BOTS.find((b) => b.id === 'cx')!
+    const bot: BotProfile = { ...base, human: { ...base.human!, mistakeChance: 1, softErrorChance: 0 } }
+    const legal = new Chess(FREE_QUEEN).moves({ verbose: true }).map((m) => m.lan)
+    expect(legal.length).toBeGreaterThan(15) // assez de coups pour que le hasard s'écarte
+    let different = 0
+    for (let i = 0; i < 20; i++) {
+      const res = await pickHumanMove(FREE_QUEEN, bot)
+      expect(legal).toContain(res.bestMoveUci)
+      if (res.bestMoveUci !== 'd1d5') different++
+    }
+    expect(different).toBeGreaterThan(10)
+  })
+
+  it('un bot quasi parfait joue le meilleur coup à la longue', async () => {
+    const base = BOTS.find((b) => b.id === 'cx')!
+    const bot: BotProfile = { ...base, human: { mistakeChance: 0, softErrorChance: 0, mateAwareness: 1, reactionMs: [0, 0] } }
+    let best = 0
+    for (let i = 0; i < 8; i++) {
+      const res = await pickHumanMove(FREE_QUEEN, bot)
+      if (res.bestMoveUci === 'd1d5') best++
+    }
+    expect(best).toBe(8)
+  })
+
+  it('un bot avec mateAwareness = 1 ne rate pas le mat en 1', async () => {
+    const base = BOTS.find((b) => b.id === 'cx')!
+    const bot: BotProfile = { ...base, human: { ...base.human!, mateAwareness: 1 } }
+    const mateFen = '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1' // Ra8#
+    const res = await pickHumanMove(mateFen, bot)
+    expect(res.bestMoveUci).toBe('a1a8')
+    expect(res.mateIn).toBe(1)
+  })
+
+  it('un bot distrait peut rater le mat en 1 (mateAwareness = 0)', async () => {
+    const base = BOTS.find((b) => b.id === 'cx')!
+    const bot: BotProfile = { ...base, human: { ...base.human!, mateAwareness: 0, mistakeChance: 0, softErrorChance: 0 } }
+    const mateFen = '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1'
+    for (let i = 0; i < 20; i++) {
+      const res = await pickHumanMove(mateFen, bot)
+      // Il ne « trouve » jamais le mat par hasard : il ne le voit pas.
+      expect(res.bestMoveUci).not.toBe('a1a8')
+    }
+  })
+})
+
+describe('temps de réflexion humain', () => {
+  it('le délai reste dans l\u2019intervalle déclaré', () => {
+    const cx = BOTS.find((b) => b.id === 'cx')!
+    for (let i = 0; i < 50; i++) {
+      const d = humanThinkDelayMs(cx)
+      expect(d).toBeGreaterThanOrEqual(cx.human!.reactionMs[0])
+      expect(d).toBeLessThanOrEqual(cx.human!.reactionMs[1])
+    }
+  })
+
+  it('chooseBotMove route les bots humains vers pickHumanMove (coup légal)', async () => {
+    const cx = BOTS.find((b) => b.id === 'cx-veteran')!
+    const res = await chooseBotMove(FREE_QUEEN, cx)
+    const legal = new Chess(FREE_QUEEN).moves({ verbose: true }).map((m) => m.lan)
+    expect(legal).toContain(res.bestMoveUci)
+  })
+})

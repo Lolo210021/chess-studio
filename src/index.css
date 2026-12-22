@@ -683,6 +683,39 @@ html[data-ui='luxe'] .rounded-full {
   corner-shape: round;
 }
 
+/* Squircle universel (repli) : quand `corner-shape` n'est pas supporté,
+   les surfaces clés reçoivent un masque SVG superellipse (courbure continue
+   façon iOS). Le masque rogne aussi le contenu débordant — on l'interdit
+   donc sur les éléments porteurs d'infobulles. */
+@supports not (corner-shape: superellipse(5)) {
+  html[data-ui='luxe'] .card,
+  html[data-ui='luxe'] .panel,
+  html[data-ui='luxe'] .board-frame,
+  html[data-ui='luxe'] .segmented,
+  html[data-ui='luxe'] .btn,
+  html[data-ui='luxe'] .input {
+    -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'><path fill='black' d='M0 34 C0 8 8 0 34 0 L66 0 C92 0 100 8 100 34 L100 66 C100 92 92 100 66 100 L34 100 C8 100 0 92 0 66 Z'/></svg>");
+    -webkit-mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'><path fill='black' d='M0 34 C0 8 8 0 34 0 L66 0 C92 0 100 8 100 34 L100 66 C100 92 92 100 66 100 L34 100 C8 100 0 92 0 66 Z'/></svg>");
+    mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+  }
+  /* Les infobulles débordent : ces éléments gardent des coins ronds nets. */
+  html[data-ui='luxe'] [data-tip],
+  html[data-ui='luxe'] .rounded-full {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  /* Le CTA primaire Luxe est une pilule Apple : pas de squircle. */
+  html[data-ui='luxe'] .btn-primary,
+  html[data-ui='luxe'] .chip,
+  html[data-ui='luxe'] .side-cta {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
 html[data-ui='luxe']:not(.dark) {
   --bg: #f5f5f7;
   /* Verre de navigation clair par défaut : l'ancien `#000000` était un reste

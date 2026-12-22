@@ -8,6 +8,6 @@
  */
 export const PUZZLE_COUNTS = {
   builtin: 31,
-  generated: 125,
+  generated: 206,
   extra: 3200,
 } as const

@@ -11,7 +11,7 @@
  *
  * Studio Engine et Maestro suivent leurs propres politiques, indépendantes.
  */
-export const APP_VERSION = '0.8.2'
+export const APP_VERSION = '0.8.3'
 export const APP_VERSION_SUFFIX = 'alpha'
 export const APP_CODENAME = 'Salle de Bal'
 export { STUDIO_ENGINE_VERSION } from '../engine/studio/types'
@@ -28,8 +28,18 @@ export interface VersionEntry {
 /** Historique complet de l'application, du plus récent au plus ancien. */
 export const CHANGELOG: VersionEntry[] = [
   {
-    version: '0.8.2',
+    version: '0.8.3',
     date: 'version courante',
+    highlights: [
+      'Bots CX — catégorie « Humain » : trois bots (CX Cadet 800, CX 1250, CX Vétéran 1650) qui jouent comme des êtres humains — coups plausibles imparfaits, erreurs soft (2ᵉ/3ᵉ ligne multipv), temps de réaction simulé, réflexion variable et mats en 1 réellement ratables selon leur conscience de mat (mateAwareness) ; nouvelle catégorie « humain » dans le sélecteur de difficulté',
+      'Puzzles régénérés : chaque motif gagne désormais une variante miroir validée par chess.js (125 motifs + 81 miroirs = 206 problèmes générés), ordre mélangé à chaque génération — fin des puzzles identiques à l’infini ; plusieurs motifs fourchette/pion du générateur corrigés pour correspondre aux versions validées',
+      'Luxe : vrais squircles Apple via corner-shape: superellipse(5) avec repli SVG-mask (masque superellipse) pour les navigateurs sans corner-shape — pilules, chips et infobules exclues du masque',
+      'Préparation de la fusion Studio Engine ↔ Stockfish : document d’architecture docs/engine-fusion.md (contrats, étapes) — première brique, aucun changement comportemental',
+    ],
+  },
+  {
+    version: '0.8.2',
+    date: 'génération 0.8.2',
     highlights: [
       'Partage de position : bouton « Partager la position » dans la partie (lien #/jouer?fen=…) et préremplissage de la position de départ depuis un lien partagé',
       'Bibliothèque : « Tout exporter » concatène les PGN des parties filtrées en un seul fichier',

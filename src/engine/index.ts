@@ -5,6 +5,7 @@ import { StockfishEngine } from './stockfishAdapter'
 import type { ChessEngine, EngineResult } from './types'
 import type { EngineAnalysis } from '../types'
 import { bookMove } from '../lib/openings'
+import { humanThinkDelayMs, pickHumanMove } from './humanBots'
 
 export const simpleEngine = new SimpleEngine()
 /** Build léger (WASM ≈ 360 Ko) : prêt en < 1 s, utilisé pour le direct, la revue et les bots forts. */
@@ -90,18 +91,23 @@ export const BOTS: BotProfile[] = [
   { id: 'sabre', name: 'Sabre', description: 'Attaquant romantique : chaque position mérite un sacrifice.', level: 5, strengthHint: 'Avancé', depth: 5, thinkTimeMs: 1600, randomness: 0, elo: 1680, personality: 'romantique', engine: 'studio' },
   { id: 'higgs', name: 'Higgs', description: 'Scientifique : précision froide, aucun coup sans justification.', level: 6, strengthHint: 'Expert', depth: 8, thinkTimeMs: 1500, randomness: 0, elo: 1920, personality: 'scientifique', preferStockfish: true, engine: 'stockfish' },
   { id: 'tesla', name: 'Tesla', description: 'Scientifique de haut niveau : la position est un problème à résoudre.', level: 7, strengthHint: 'Maître', depth: 13, thinkTimeMs: 2000, randomness: 0, elo: 2320, personality: 'scientifique', preferStockfish: true, engine: 'stockfish' },
+  // --- Catégorie « Humain » : CX joue comme une personne, pas comme un moteur.
+  { id: 'cx-cadet', name: 'CX Cadet', description: 'CX débutant : il réfléchit longtemps et se trompe souvent, comme un joueur qui apprend.', level: 2, strengthHint: 'Humain · 800', depth: 2, thinkTimeMs: 600, randomness: 0, elo: 800, personality: 'pragmatique', engine: 'studio', category: 'humain', human: { mistakeChance: 0.18, softErrorChance: 0.3, mateAwareness: 0.45, reactionMs: [900, 2600] } },
+  { id: 'cx', name: 'CX', description: 'Le joueur humain de référence : solide mais faillible, réfléchit puis agit, rate parfois le mat.', level: 4, strengthHint: 'Humain · 1250', depth: 3, thinkTimeMs: 800, randomness: 0, elo: 1250, personality: 'equilibre', engine: 'studio', category: 'humain', human: { mistakeChance: 0.1, softErrorChance: 0.22, mateAwareness: 0.75, reactionMs: [700, 2200] } },
+  { id: 'cx-veteran', name: 'CX Vétéran', description: 'CX expérimenté : peu d’erreurs, mais il reste humain — fatigue, distractions, coups précipités.', level: 6, strengthHint: 'Humain · 1650', depth: 5, thinkTimeMs: 1000, randomness: 0, elo: 1650, personality: 'positionnel', engine: 'studio', category: 'humain', human: { mistakeChance: 0.05, softErrorChance: 0.12, mateAwareness: 0.95, reactionMs: [500, 1600] } },
 ]
 
 /** Catégories de difficulté de l'interface (inspirées des usages du domaine, sans copie). */
-export type BotDifficulty = 'facile' | 'moyen' | 'difficile' | 'expert'
+export type BotDifficulty = 'facile' | 'moyen' | 'difficile' | 'expert' | 'humain'
 
-export const DIFFICULTY_ORDER: BotDifficulty[] = ['facile', 'moyen', 'difficile', 'expert']
+export const DIFFICULTY_ORDER: BotDifficulty[] = ['facile', 'moyen', 'difficile', 'expert', 'humain']
 
 export const DIFFICULTY_LABELS: Record<BotDifficulty, string> = {
   facile: 'Facile',
   moyen: 'Moyen',
   difficile: 'Difficile',
   expert: 'Expert',
+  humain: 'Humain',
 }
 
 /** Description honnête de chaque difficulté (affichée dans le sélecteur). */
@@ -110,6 +116,7 @@ export const DIFFICULTY_DESCRIPTIONS: Record<BotDifficulty, string> = {
   moyen: 'Joueurs de club occasionnels : ils punissent les grosses erreurs.',
   difficile: 'Joueurs solides : tactique propre, peu de cadeaux.',
   expert: 'Niveau master : aucune erreur pardonnée.',
+  humain: 'CX joue comme un être humain : erreurs, temps de réaction, réflexion variable, mats ratés.',
 }
 
 /**
@@ -129,16 +136,23 @@ export const DIFFICULTY_ICONS: Record<BotDifficulty, string> = {
   moyen: 'balance',
   difficile: 'target',
   expert: 'knight',
+  humain: 'user',
 }
 
-/** Bots groupés par difficulté, triés par force croissante dans chaque groupe. */
+/** Bots groupés par difficulté, triés par force croissante dans chaque groupe.
+ *  Un bot peut déclarer sa catégorie (`category`) — c'est ainsi que CX vit
+ *  dans son propre groupe « Humain » indépendamment de son niveau brut. */
 export const BOTS_BY_DIFFICULTY: Record<BotDifficulty, BotProfile[]> = {
   facile: [],
   moyen: [],
   difficile: [],
   expert: [],
+  humain: [],
 }
-for (const bot of BOTS) BOTS_BY_DIFFICULTY[difficultyForLevel(bot.level)].push(bot)
+for (const bot of BOTS) {
+  const group = (bot.category ?? difficultyForLevel(bot.level)) as BotDifficulty
+  BOTS_BY_DIFFICULTY[group].push(bot)
+}
 for (const d of DIFFICULTY_ORDER) BOTS_BY_DIFFICULTY[d].sort((a, b) => a.elo - b.elo)
 
 let stockfishPromise: Promise<boolean> | null = null
@@ -174,6 +188,12 @@ export async function engineForBot(bot: BotProfile): Promise<ChessEngine> {
 
 /** Choisit le coup du bot : aléatoire pondéré pour les débutants, recherche sinon. */
 export async function chooseBotMove(fen: string, bot: BotProfile): Promise<EngineResult> {
+  // Bots « humains » (CX) : réaction simulée, imperfection, mats ratés.
+  if (bot.category === 'humain' && bot.human) {
+    const move = await pickHumanMove(fen, bot)
+    await new Promise((resolve) => setTimeout(resolve, humanThinkDelayMs(bot)))
+    return move
+  }
   const game = new Chess(fen)
   const moves = game.moves({ verbose: true })
   if (moves.length === 0) throw new Error('Aucun coup légal')

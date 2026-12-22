@@ -260,28 +260,28 @@ for (const [qs, qws] of [['d5', 'd1'], ['e5', 'e1'], ['c6', 'c1'], ['f4', 'f1'],
 // ============ H. Fourchettes ============
 const forks = [
   ['2q1k3/8/8/1N6/8/8/8/4K3 w - - 0 1', 'b5d6', 'Le cavalier donne l’échec et fourchette la dame en c8.'],
-  ['1r2k3/8/8/8/4N3/8/8/4K3 w - - 0 1', 'e4d6', 'Le cavalier donne l’échec et attaque la tour en b8.'],
-  ['3k4/8/8/8/4q1N1/8/8/3K4 w - - 0 1', 'g4f6', 'Le cavalier fourchette roi et dame.'],
+  ['2r1k3/8/8/8/4N3/8/8/4K3 w - - 0 1', 'e4d6', 'Le cavalier donne l’échec et fourchette la tour en c8.'],
+  ['4k3/7q/8/8/6N1/8/8/K7 w - - 0 1', 'g4f6', 'Le cavalier donne échec au roi et attaque la dame en h7.'],
   ['2r1k3/8/8/1N6/8/8/8/4K3 w - - 0 1', 'b5d6', 'Échec + attaque de la tour en c8.'],
-  ['4k3/8/8/2r2N2/8/8/8/4K3 w - - 0 1', 'f5d6', 'Échec + attaque de la tour en c6.'],
-  ['r3k3/8/8/8/3N4/8/8/4K3 w - - 0 1', 'd4c6', 'Échec + attaque de la tour en a8.'],
+  ['2r1k3/8/8/5N2/8/8/8/4K3 w - - 0 1', 'f5d6', 'Échec + attaque de la tour en c8.'],
+  ['1r1k4/8/8/8/3N4/8/8/4K3 w - - 0 1', 'd4c6', 'Échec + attaque de la tour en b8.'],
   ['4k3/8/8/1q6/4N3/8/8/4K3 w - - 0 1', 'e4d6', 'Le cavalier attaque roi et dame.'],
-  ['k2r4/8/8/3N4/8/8/8/4K3 w - - 0 1', 'd5c7', 'Échec au coin + tour en d8.'],
-  ['2r5/3k4/8/8/4N3/8/8/4K3 w - - 0 1', 'e4d6', 'Le cavalier fourchette roi et tour.'],
-  ['3qk3/8/8/4N3/8/8/8/4K3 w - - 0 1', 'e5d7', 'Échec + dame en d8.'],
+  ['k3r3/8/8/3N4/8/8/8/3K4 w - - 0 1', 'd5c7', 'Échec au roi en a8 + attaque de la tour en e8.'],
+  ['2b5/1r1k4/8/8/4N3/8/8/4K3 w - - 0 1', 'e4d6', 'Le cavalier fourchette la tour en b7 et le fou en c8.'],
+  ['1q1k4/8/8/4N3/8/8/8/4K3 w - - 0 1', 'e5c6', 'Échec au roi d8 + dame en b8.'],
 ]
 for (const [i, [fen, sol, desc]] of forks.entries()) {
   tryPush(`Fourchette de cavalier ${i + 1}`, fen, [sol], 'fourchette', 'moyen', desc)
 }
 {
-  tryPush('Fourchette de pion (roi/tour)', '8/3k1r2/8/2P5/8/8/8/4K3 w - - 0 1', ['c5c6'], 'fourchette', 'moyen',
-    'Une avance de pion donne échec et attaque la tour.')
-  tryPush('Fourchette de pion miroir', '8/4kr2/8/5P2/8/8/8/4K3 w - - 0 1', ['f5f6'], 'fourchette', 'moyen',
+  tryPush('Fourchette de pion (roi/tour)', '8/3k1r2/8/4P3/8/8/8/4K3 w - - 0 1', ['e5e6'], 'fourchette', 'moyen',
+    'Le pion donne l’échec au roi et attaque la tour en f7.')
+  tryPush('Fourchette de pion miroir', '8/4k1r1/8/5P2/8/8/8/4K3 w - - 0 1', ['f5f6'], 'fourchette', 'moyen',
     'Le pion attaque le roi et la tour d’un coup.')
   tryPush('Fourchette de pion (roi/tour)', '8/1r1k4/8/2P5/8/8/8/4K3 w - - 0 1', ['c5c6'], 'fourchette', 'moyen',
     'Le pion donne l’échec et attaque la tour.')
-  tryPush('Fourchette de pion miroir (roi/dame)', '8/4kq2/8/5P2/8/8/8/4K3 w - - 0 1', ['f5f6'], 'fourchette', 'moyen',
-    'Le pion punit la dame collée au roi.')
+  tryPush('Fourchette de pion miroir (roi/tour)', '8/r1k5/8/1P6/8/8/8/4K3 w - - 0 1', ['b5b6'], 'fourchette', 'moyen',
+    'Le pion avance et attaque simultanément le roi et la tour.')
 }
 
 // ============ I. Pièces en prise (tour/fou/cavalier/tour) ============
@@ -295,7 +295,7 @@ const hanging = [
   ['4k3/8/8/2n5/1P6/8/8/4K3 w - - 0 1', 'b4c5', 'pion contre cavalier'],
   ['4k3/8/8/1n6/P7/8/8/4K3 w - - 0 1', 'a4b5', 'pion contre cavalier miroir'],
   ['4k3/8/8/2n1n3/3P4/8/8/4K3 w - - 0 1', 'd4c5', 'le pion choisit le bon cavalier'],
-  ['3k4/3r4/8/8/3B4/8/8/6K1 w - - 0 1', 'd4f6', 'le fou attaque la tour en fin de diagonale'],
+  ['3k4/8/8/2r5/3B4/8/8/6K1 w - - 0 1', 'd4c5', 'le fou prend la tour en c5'],
   ['2kr4/8/8/8/8/8/3R4/3K4 w - - 0 1', 'd2d8', 'la tour gagne le duel de colonne'],
 ]
 for (const [fen, sol, hint] of hanging) {
@@ -338,15 +338,75 @@ for (const [fa, fb] of [['a', 'b'], ['b', 'c'], ['c', 'd'], ['d', 'e'], ['e', 'f
     [fa + '1' + fa + '8'], 'mat en 1', 'facile', 'La seconde tour protège la première : mat du couloir garanti.', true)
 }
 
+// --- Variabilité : variantes en miroir (a↔h) + mélange à graine datée ---
+// Les motifs de base sont déterministes ; pour ne pas retomber toujours sur
+// les mêmes puzzles, on ajoute à chaque motif une variante miroir
+// (colonnes inversées, roques et case en passant adaptés), on ne garde que
+// les miroirs qui passent la même validation que les motifs, puis on mélange.
+const mirrorSquare = (sq) => FILES[7 - FILES.indexOf(sq[0])] + sq.slice(1)
+const mirrorUci = (u) => mirrorSquare(u.slice(0, 2)) + mirrorSquare(u.slice(2, 4)) + (u[4] || '')
+const mirrorFen = (fen) => {
+  const fields = fen.split(' ')
+  // miroir de chaque rangée : renverser la chaîne préserve les chiffres de cases vides
+  fields[0] = fields[0].split('/').map((r) => [...r].reverse().join('')).join('/')
+  if (fields[2] && fields[2] !== '-') {
+    fields[2] = fields[2]
+      .replace(/K/g, 'x').replace(/Q/g, 'K').replace(/x/g, 'Q')
+      .replace(/k/g, 'y').replace(/q/g, 'k').replace(/y/g, 'q')
+  }
+  if (fields[3] && fields[3] !== '-') fields[3] = mirrorSquare(fields[3])
+  return fields.join(' ')
+}
+// Le motif d'origine se termine-t-il par un mat ? (pour exiger un mat identique côté miroir)
+const endsInMate = (fen, solution) => {
+  const g = new Chess(fen)
+  for (const u of solution) g.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined })
+  return g.isCheckmate()
+}
+
+let seed = Date.now() % 2147483647
+const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 }
+
+const final = []
+const seenFen = new Set()
+const mirrorFailed = []
+for (const p of puzzles) {
+  if (!seenFen.has(p.fen)) { seenFen.add(p.fen); final.push(p) }
+  try {
+    const mf = mirrorFen(p.fen)
+    if (seenFen.has(mf)) continue // motif symétrique : miroir identique, on écarte
+    const ms = p.solution.map(mirrorUci)
+    const g = new Chess(mf)
+    const played = []
+    for (const u of ms) {
+      const mv = g.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined })
+      if (!mv) throw new Error(`coup miroir illégal ${u}`)
+      played.push(mv.san)
+    }
+    if (endsInMate(p.fen, p.solution) && !g.isCheckmate()) throw new Error(`miroir pas mat (${played.join(' ')})`)
+    seenFen.add(mf)
+    final.push({ ...p, fen: mf, solution: ms })
+  } catch (e) {
+    mirrorFailed.push(`${p.title} — ${e.message}`)
+  }
+}
+// Mélange Fisher-Yates avec la graine du jour
+for (let i = final.length - 1; i > 0; i--) {
+  const j = Math.floor(rand() * (i + 1))
+  ;[final[i], final[j]] = [final[j], final[i]]
+}
+// Identifiants stables après mélange
+final.forEach((p, i) => { p.id = `g${String(i + 1).padStart(3, '0')}` })
+
 const header = `import type { Puzzle } from '../types'
 
 /**
- * ${puzzles.length} problèmes générés et validés par chess.js
+ * ${final.length} problèmes générés et validés par chess.js
  * (scripts/generate-puzzles.mjs). Ne pas éditer à la main.
  */
-export const GENERATED_PUZZLES: Puzzle[] = ${JSON.stringify(puzzles, null, 2)}
+export const GENERATED_PUZZLES: Puzzle[] = ${JSON.stringify(final, null, 2)}
 `
 writeFileSync('src/data/generatedPuzzles.ts', header)
-console.log(`OK : ${puzzles.length} puzzles générés`)
+console.log(`OK : ${final.length} puzzles générés (${final.length - puzzles.length + mirrorFailed.length} variantes miroir tentées, ${mirrorFailed.length} écartées)`)
 if (failed.length) console.log(`${failed.length} motifs écartés :`)
 for (const f of failed) console.log('  ✗', f)

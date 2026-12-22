@@ -56,8 +56,12 @@ describe('Données des bots', () => {
     expect(difficultyForLevel(6)).toBe('difficile')
     expect(difficultyForLevel(7)).toBe('expert')
     expect(difficultyForLevel(9)).toBe('expert')
-    // Cohérence : chaque bot est rangé dans le groupe de son niveau.
-    for (const b of BOTS) expect(BOTS_BY_DIFFICULTY[difficultyForLevel(b.level)].some((x) => x.id === b.id)).toBe(true)
+    // Cohérence : chaque bot est rangé dans le groupe de son niveau,
+    // sauf les bots qui déclarent leur propre catégorie (famille CX).
+    for (const b of BOTS) {
+      const group = b.category ?? difficultyForLevel(b.level)
+      expect(BOTS_BY_DIFFICULTY[group].some((x) => x.id === b.id)).toBe(true)
+    }
   })
 
   it('dans chaque groupe, les bots sont triés par force croissante et couvrent des styles variés', () => {

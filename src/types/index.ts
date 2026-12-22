@@ -40,6 +40,29 @@ export interface BotProfile {
   engine?: 'studio' | 'stockfish'
   /** Emoji d'avatar */
   avatar?: string
+  /**
+   * Catégorie de difficulté explicite. Absente = déduite du niveau
+   * (difficultyForLevel). La catégorie « humain » regroupe les bots au jeu
+   * imparfait (CX) : erreurs, temps de réaction, réflexion variable.
+   */
+  category?: BotCategory
+  /** Traits humains : erreurs, mat raté, temps de réaction. Requis si category = 'humain'. */
+  human?: BotHumanTraits
+}
+
+/** Catégories de difficulté de l'écurie (les groupes du sélecteur Jouer). */
+export type BotCategory = 'facile' | 'moyen' | 'difficile' | 'expert' | 'humain'
+
+/** Comportement « humain » d'un bot CX : imparfait, lent, faillible. */
+export interface BotHumanTraits {
+  /** Probabilité d'un coup médiocre joué au hasard (la vraie erreur humaine). */
+  mistakeChance: number
+  /** Probabilité de jouer le 2e/3e meilleur coup au lieu du meilleur. */
+  softErrorChance: number
+  /** Probabilité de *voir* un mat en 1 (les humains en ratent). */
+  mateAwareness: number
+  /** Réflexion + réaction simulées, en ms, tirées dans cet intervalle. */
+  reactionMs: [number, number]
 }
 
 export interface GameRecord {
