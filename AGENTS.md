@@ -22,7 +22,7 @@ par des sous-agents et rendent un rapport vérifiable.
 
 4. **Architecture / performance** — `src/App.tsx`, `src/main.tsx`,
    `src/pages/Home.tsx`, `src/lib/version.ts`, `vite.config.ts`,
-   `vitest.config.ts`, `package.json`, `lancer.sh`, `docs/**`
+   `vitest.config.ts`, `package.json`, `docs/**`
    Découpage, bundling, lazy loading, cohérence des versions, outillage,
    dette structurelle. Ne modifie pas la logique moteur.
 

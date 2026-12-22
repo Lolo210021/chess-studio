@@ -7,15 +7,11 @@
 
 Application d'échecs **100 % locale** : parties contre des bots, puzzles, création et analyse de parties. Aucun réseau requis après installation.
 
-## Lancement
+## Installation et lancement
 
-**macOS** : double-cliquez sur `Jouer aux Échecs.command` — il installe, construit, ouvre http://localhost:4173.
+**Applications installables (recommandé)** : utilisez les releases de votre plateforme — voir la section [Releases](#releases-une-par-plateforme-construites-localement) : APK Android, installeur/portable Windows (.exe), AppImage/tar.gz Linux, dmg macOS. Aucun Node.js requis.
 
-**Linux (sources)** : `./scripts/install-linux.sh` (entrée de menu seule) puis **`./lancer-linux.sh`**.
-
-**Windows** : double-cliquez sur `lancer-windows.bat`. Alternativement : `./lancer.sh`.
-
-En ligne de commande :
+**Développement (sources)** :
 
 ```bash
 npm install
@@ -24,7 +20,9 @@ npm run build      # build de production dans dist/
 npm run preview    # sert dist/ sur http://localhost:4173
 ```
 
-`dist/` doit être **servi par un serveur statique** (`npm run preview`, `./lancer.sh`, nginx, GitHub Pages…) : le build est en modules ES et le routeur utilise le hash, donc ouvrir `dist/index.html` par double-clic (`file://`) ne lance pas l'application.
+`dist/` doit être **servi par un serveur statique** (`npm run preview`, nginx, GitHub Pages…) : le build est en modules ES et le routeur utilise le hash, donc ouvrir `dist/index.html` par double-clic (`file://`) ne lance pas l'application.
+
+> Les anciens scripts de démarrage (`lancer.sh`, `lancer-linux.sh`, `lancer-windows.bat`, `Lancer le site.command`, entrée de menu `.desktop`, paquet Debian depuis les sources) ont été **retirés** : les applications installables les remplacent.
 
 ## Fonctionnalités
 
@@ -87,19 +85,18 @@ Chaque plateforme a **sa propre release** GitHub contenant uniquement les fichie
 | Plateforme | Commande locale | Fichiers produits | Tag de release |
 |---|---|---|---|
 | Android | `./scripts/android-build.sh` | APK (~19 Mo) | `android-v<version>` |
-| Windows (x64) | `npm run release:win` | installeur NSIS `Setup .exe` + portable `.exe` | `windows-v<version>` |
 | Linux (x64) | `npm run release:linux` | `.AppImage` + archive `.tar.gz` | `linux-v<version>` |
 | macOS (arm64 + Intel) | `npm run release:mac` | deux `.dmg` (Apple Silicon, Intel) | `macos-v<version>` |
 
+> Pas de release Windows : les builds Windows locaux existent (`npm run release:win`) mais ne sont pas publiés.
+
 **Ce que fait chaque fichier (vérifié, pas supposé)** :
 - **APK Android** : application installable sur Android (Capacitor). Debug, non signé — autoriser les sources inconnues.
-- **`Setup .exe` (Windows)** : installeur NSIS authentique (`PE32 executable … Nullsoft Installer`). Installe dans Program Files, crée raccourcis + désinstalleur.
-- **`.exe` portable (Windows)** : même application, zéro installation — le fichier s'auto-extrait et lance l'app.
 - **`.AppImage` (Linux)** : exécutable ELF x86-64 autonome — `chmod +x` puis double-clic, fonctionne sur toutes les distributions récentes.
 - **`.tar.gz` (Linux)** : archive à extraire ; alternative à l'AppImage. (Le paquet `.deb` est possible sur une machine Linux native, mais l'outil `ar` de macOS ne sait pas le construire.)
 - **`.dmg` (macOS)** : image disque — l'ouvrir et glisser Chess Studio dans Applications. Signé avec l'identité locale (non notarisé) : clic droit → Ouvrir au premier lancement.
 
-Tous les desktops chargent la même app web `dist/` via Electron (`desktop/main.cjs`, hash router → aucun serveur, aucune donnée envoyée). Versions déjà publiées : [`android-v0.9.1`](https://github.com/Lolo210021/chess-studio/releases/tag/android-v0.9.1), [`windows-v0.9.1`](https://github.com/Lolo210021/chess-studio/releases/tag/windows-v0.9.1), [`linux-v0.9.1`](https://github.com/Lolo210021/chess-studio/releases/tag/linux-v0.9.1), [`macos-v0.9.1`](https://github.com/Lolo210021/chess-studio/releases/tag/macos-v0.9.1). (Releases de la 0.9.1 ; les suivantes sont publiées de la même manière, construites localement.)
+Tous les desktops chargent la même app web `dist/` via Electron (`desktop/main.cjs`, hash router → aucun serveur, aucune donnée envoyée). Versions publiées : [`android-v0.9.1`](https://github.com/Lolo210021/chess-studio/releases/tag/android-v0.9.1), [`linux-v0.9.1`](https://github.com/Lolo210021/chess-studio/releases/tag/linux-v0.9.1), [`macos-v0.9.1`](https://github.com/Lolo210021/chess-studio/releases/tag/macos-v0.9.1) — les 0.9.2 sont publiées de la même manière, construites localement.
 
 > Le site de présentation (dossier `website/`) vit désormais **hors du dépôt**, dans `~/Chess Studio Extras/website` — Chess Studio ne versionne que l'application.
 

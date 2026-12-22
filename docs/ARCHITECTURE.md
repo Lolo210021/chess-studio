@@ -39,10 +39,8 @@ où supprimer la duplication sans créer de cycle.
 
 - `npm run build` = `tsc -b && vite build`, sortie dans `dist/`.
 - `dist/` doit être servi par un serveur statique (`npm run preview`,
-  `./lancer.sh`, nginx, GitHub Pages) : le bundle est en modules ES et le routeur
+  nginx, GitHub Pages) : le bundle est en modules ES et le routeur
   est basé sur le hash, donc `file://` ne fonctionne pas.
-- `./lancer.sh` ne reconstruit que si `dist/index.html` manque ;
-  `CHESS_STUDIO_REBUILD=1` force la reconstruction.
 - `vite.config.ts` ne contient que le build ; `vitest.config.ts` est la source
   unique de la configuration des tests (`src/**/*.test.ts` et `*.test.tsx`,
   `jsx: react-jsx` venant de `tsconfig.json`, donc aucune dépendance en plus).
@@ -80,9 +78,6 @@ où supprimer la duplication sans créer de cycle.
   générées depuis `public/chess-studio.svg` par
   `node scripts/generate-icons.mjs` ; elles sont versionnées (pas de génération
   au build).
-- `scripts/serve-dist.mjs` applique la même CSP que `public/_headers` et
-  compresse à la volée les types texte (gzip) ; `sw.js` est servi en
-  `Cache-Control: no-cache`.
 
 ## Dette identifiée, hors périmètre de cette passe
 
