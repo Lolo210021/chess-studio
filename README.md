@@ -27,7 +27,9 @@ npm run preview    # sert dist/ sur http://localhost:4173
 
 - **Conversation des bots** : mini-IA statistique embarquée (classifieur bayésien d'intentions + répliques pré-écrites), 100 % locale, sans modèle ni réseau — c'est elle qui répond **toujours** dans le chat de partie. Un **modèle de synthèse local optionnel** (Paramètres → Expérimentale) sert uniquement au **résumé de fin de partie** et à l'**explication du dernier coup** ; il n'est chargé que si l'une de ces deux fonctions est activée. WebLLM (WebGPU) reste le moteur principal avec trois modèles : Qwen2.5 1.5B Instruct (défaut), Gemma 3 1B Instruct et SmolLM2 360M Instruct ultra-léger. Sans WebGPU, le client bascule automatiquement sur Transformers.js (Qwen2.5 0.5B par défaut). Téléchargement unique par modèle puis cache navigateur ; exécution entièrement locale.
 
-- **Confort** : mode zen (masque la navigation), mode focus expérimental (masque la coque de navigation pendant une partie), mode aveugle (masque les pièces), matériel capturé et avantage en direct, vitesse d'animation réglable, retournement automatique en Duo, thème **Luxe** inspiré du design system Apple (typographie SF, fond noir/gris clair, Apple Blue `#0071e3`, surfaces solides sans bordure, squircles, verre translucide à la navigation). Réglages : barre d'évaluation masquable, confirmation d'abandon, tic-tac d'horloge des dix dernières secondes, trois sonorités (bois, cristal, minimal).
+- **Confort** : mode zen (masque la navigation), mode focus expérimental (masque la coque de navigation pendant une partie), mode aveugle (masque les pièces), matériel capturé et avantage en direct, vitesse d'animation réglable, retournement automatique en Duo. Réglages : barre d'évaluation masquable, confirmation d'abandon, tic-tac d'horloge des dix dernières secondes, trois sonorités (bois, cristal, minimal).
+
+- **FULGURANCE (moteur anti-latence)** : couche anti-latence du jeu — coups légaux pré-calculés pour la position courante et chaque position fille (le clic ne déclenche jamais de calcul), application optimiste du coup avant envoi, file d'envoi asynchrone qui ne bloque jamais le fil principal et réception idempotente. Intégré au jeu local et au jeu en ligne.
 
 - **Onze skins de plateau** avec un jeu de pièces dédié et une **pièce signature** (joyau, nœud de bois, anneau, perle, œil de lune, facettes, encre, cristal, émeraude, palissandre, givre). Détails : [`docs/SKINS.md`](docs/SKINS.md).
 
@@ -46,10 +48,6 @@ npm run preview    # sert dist/ sur http://localhost:4173
 - **Stockfish rapide** : build WASM de 360 Ko dans `public/stockfish-fast/`, détecté automatiquement. Il alimente l'analyse en direct et la revue. En son absence, repli sur Studio Engine.
 
 - **Moteurs externes UCI** : chargeables depuis Paramètres, chacun sous sa licence.
-
-## Interface Luxe
-
-Option **Paramètres → Apparence → Style d'interface → Luxe** applique le design system Apple : typographie SF, fond noir/gris clair, **Apple Blue `#0071e3`**, surfaces solides sans bordure, **squircles** (`corner-shape: superellipse(5)`, avec repli SVG-mask pour les navigateurs sans `corner-shape` — pilules, chips et infobules exclues du masque), verre translucide réservé à la navigation (blanc en clair, noir en sombre), hero centré, titres 40–56 px et boutons en pilule. Elle fonctionne en thème clair et sombre. Détails : [`docs/UI-LUXE.md`](docs/UI-LUXE.md).
 
 La veille fonctionnelle (mode zen, mode aveugle, matériel, copie FEN/PGN, premoves non retenus) et ses sources sont documentées dans [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 

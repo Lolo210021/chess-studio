@@ -14,7 +14,6 @@ const DEFAULT_SETTINGS: Settings = {
   boardSkin: 'classic',
   accentColor: 'laiton',
   coachId: 'maestro',
-  uiStyle: 'studio',
   animationSpeed: 'normale',
   autoFlip: false,
   boardStyle: 'classique',

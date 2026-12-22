@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { Chess } from 'chess.js'
 import {
   BOTS,
@@ -12,6 +12,11 @@ import {
 } from '../index'
 import { humanThinkDelayMs, pickHumanMove } from '../humanBots'
 import type { BotProfile } from '../../types'
+
+// La recherche CX passe par le repli « fil principal coopératif » en test
+// (pas de Web Worker sous vitest) : ~250 ms par coup, les boucles de 20-30
+// appels dépassent le timeout par défaut.
+vi.setConfig({ testTimeout: 30_000 })
 
 /** Position où une tour blanche capture une dame noire libre en d5 : la prise est trivialement meilleure. */
 const FREE_QUEEN = '4k3/pppppppp/8/3q4/8/5P2/PPP1PPPP/3RK3 w - - 0 1'
@@ -61,7 +66,7 @@ describe('pickHumanMove — comportement', () => {
     const game = new Chess()
     let checked = 0
     for (let i = 0; i < 30 && checked < 12; i++) {
-      const res = await pickHumanMove(game.fen(), cx)
+      const res = await pickHumanMove(game.fen(), cx, { skipReactionDelay: true })
       const legal = game.moves({ verbose: true }).map((m) => m.lan)
       expect(legal).toContain(res.bestMoveUci)
       game.move(res.bestMoveUci)
@@ -78,7 +83,7 @@ describe('pickHumanMove — comportement', () => {
     expect(legal.length).toBeGreaterThan(15) // assez de coups pour que le hasard s'écarte
     let different = 0
     for (let i = 0; i < 20; i++) {
-      const res = await pickHumanMove(FREE_QUEEN, bot)
+      const res = await pickHumanMove(FREE_QUEEN, bot, { skipReactionDelay: true })
       expect(legal).toContain(res.bestMoveUci)
       if (res.bestMoveUci !== 'd1d5') different++
     }
@@ -90,7 +95,7 @@ describe('pickHumanMove — comportement', () => {
     const bot: BotProfile = { ...base, human: { mistakeChance: 0, softErrorChance: 0, mateAwareness: 1, reactionMs: [0, 0] } }
     let best = 0
     for (let i = 0; i < 8; i++) {
-      const res = await pickHumanMove(FREE_QUEEN, bot)
+      const res = await pickHumanMove(FREE_QUEEN, bot, { skipReactionDelay: true })
       if (res.bestMoveUci === 'd1d5') best++
     }
     expect(best).toBe(8)
@@ -100,7 +105,7 @@ describe('pickHumanMove — comportement', () => {
     const base = BOTS.find((b) => b.id === 'cx')!
     const bot: BotProfile = { ...base, human: { ...base.human!, mateAwareness: 1 } }
     const mateFen = '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1' // Ra8#
-    const res = await pickHumanMove(mateFen, bot)
+    const res = await pickHumanMove(mateFen, bot, { skipReactionDelay: true })
     expect(res.bestMoveUci).toBe('a1a8')
     expect(res.mateIn).toBe(1)
   })
@@ -110,7 +115,7 @@ describe('pickHumanMove — comportement', () => {
     const bot: BotProfile = { ...base, human: { ...base.human!, mateAwareness: 0, mistakeChance: 0, softErrorChance: 0 } }
     const mateFen = '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1'
     for (let i = 0; i < 20; i++) {
-      const res = await pickHumanMove(mateFen, bot)
+      const res = await pickHumanMove(mateFen, bot, { skipReactionDelay: true })
       // Il ne « trouve » jamais le mat par hasard : il ne le voit pas.
       expect(res.bestMoveUci).not.toBe('a1a8')
     }

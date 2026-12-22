@@ -188,11 +188,10 @@ export async function engineForBot(bot: BotProfile): Promise<ChessEngine> {
 
 /** Choisit le coup du bot : aléatoire pondéré pour les débutants, recherche sinon. */
 export async function chooseBotMove(fen: string, bot: BotProfile): Promise<EngineResult> {
-  // Bots « humains » (CX) : réaction simulée, imperfection, mats ratés.
+  // Bots « humains » (CX) : réaction simulée puis coup imparfait — tout se
+  // passe dans pickHumanMove (délai inclus, recherche hors fil principal).
   if (bot.category === 'humain' && bot.human) {
-    const move = await pickHumanMove(fen, bot)
-    await new Promise((resolve) => setTimeout(resolve, humanThinkDelayMs(bot)))
-    return move
+    return pickHumanMove(fen, bot)
   }
   const game = new Chess(fen)
   const moves = game.moves({ verbose: true })

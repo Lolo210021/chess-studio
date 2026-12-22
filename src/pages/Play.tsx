@@ -22,6 +22,7 @@ import { PIECE_VALUES } from '../engine/simpleEngineAnalysis'
 import { findHangingPieces } from '../lib/coach'
 import { isBookMove, openingName, bookAt } from '../lib/openings'
 import { evalToWhiteCp } from '../lib/gameReview'
+import { Fulgurance } from '../lib/fulgurance'
 import { AdaptiveCoach } from '../lib/adaptiveCoach'
 import { requiresBotSelection, gameModeOf, gameOpponentShort } from '../lib/gameSetup'
 import { botLine, botReplyTo, botReact } from '../lib/botChat'
@@ -201,6 +202,8 @@ export default function PlayPage() {
   const [sharedStart, setSharedStart] = useState<{ id: string; label: string; fen: string } | null>(null)
 
   const gameRef = useRef(new Chess())
+  /** FULGURANCE : moteur anti-latence (coups légaux pré-calculés). */
+  const fulguranceRef = useRef(new Fulgurance())
   const [fen, setFen] = useState(gameRef.current.fen())
   const [moves, setMoves] = useState<string[]>([])
   const [viewPly, setViewPly] = useState(0)
@@ -209,6 +212,8 @@ export default function PlayPage() {
   const [clocks, setClocks] = useState<ClockState>({ whiteMs: null, blackMs: null })
   const [paused, setPaused] = useState(false)
   const [thinking, setThinking] = useState(false)
+  /** Une réplique « réflexion » vient d'être annoncée : jamais deux de suite. */
+  const announcedThinkingRef = useRef(false)
   const [endInfo, setEndInfo] = useState<{ title: string; detail: string; result: 'white' | 'black' | 'draw' } | null>(null)
   // La modale de fin peut être fermée sans effacer le résultat : le statut de
   // la partie reste « terminée » et les actions de jeu restent désactivées.
@@ -1049,6 +1054,14 @@ export default function PlayPage() {
     copyText(gameRef.current.pgn(), 'PGN copié.')
   }
 
+  // FULGURANCE : dès que la position change, les coups légaux de la position
+  // courante et de chaque position fille sont pré-calculés — le clic du
+  // joueur ne déclenche jamais de calcul de légalité.
+  useEffect(() => {
+    if (phase !== 'playing' || paused || endInfo) return
+    fulguranceRef.current.prewarm(gameRef.current)
+  }, [fen, phase, paused, endInfo])
+
   // Coup du bot (modes bot et coach)
   useEffect(() => {
     if (phase !== 'playing' || paused || endInfo) return
@@ -1060,7 +1073,12 @@ export default function PlayPage() {
     if (!botTurn) return
     let cancelled = false
     setThinking(true)
-    addPersonaMsg(botLine('thinking', (botRef.current.personality ?? 'equilibre')))
+    // Un bot n'annonce pas sa réflexion à chaque coup : une réplique de
+    // temps en temps seulement, jamais deux coups de suite.
+    if (!announcedThinkingRef.current && Math.random() < 0.25) {
+      announcedThinkingRef.current = true
+      addPersonaMsg(botLine('thinking', (botRef.current.personality ?? 'equilibre')))
+    }
     chooseBotMove(g.fen(), botRef.current)
       .then((res) => {
         if (cancelled) return
@@ -1083,9 +1101,17 @@ export default function PlayPage() {
       notify('Vous consultez l’historique : revenez au direct pour jouer.', 'info')
       return
     }
+    // Le bot peut à nouveau « penser à voix » au prochain coup.
+    announcedThinkingRef.current = false
+    // FULGURANCE : la légalité est déjà pré-calculée pour cette position —
+    // un coup illégal est refusé sans passer par le chemin d'exception.
+    if (!fulguranceRef.current.canPlayInstantly(gameRef.current.fen(), uci)) {
+      playSound('error', settings.sounds, settings.soundTheme)
+      notify('Coup illégal refusé.', 'error')
+      return
+    }
     if (applyMove(uci) && (modeRef.current === 'coach' || modeRef.current === 'duo')) coachFeedback(gameRef.current)
   }
-
   const handlePromotionNeeded = (from: string, to: string) => setPendingPromotion({ from, to })
   const handlePromotionChoice = (p: 'q' | 'r' | 'b' | 'n') => {
     if (!pendingPromotion) return

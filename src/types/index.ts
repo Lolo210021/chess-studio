@@ -187,8 +187,6 @@ export interface Settings {
   accentColor: string
   /** Id du coach (voir src/lib/coaches.ts) */
   coachId: string
-  /** Style visuel global : atelier classique ou « Luxe » inspiré d'Apple. */
-  uiStyle: 'studio' | 'luxe'
   /** Vitesse des animations de pièces. */
   animationSpeed: 'douce' | 'normale' | 'rapide' | 'aucune'
   /** En mode deux joueurs, retourner le plateau après chaque coup. */

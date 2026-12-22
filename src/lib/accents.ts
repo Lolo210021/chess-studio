@@ -132,26 +132,6 @@ export function applyAccent(id: string | undefined, theme: 'sombre' | 'clair') {
 }
 
 /**
- * Luxe suit le design system Apple : un seul accent chromatique.
- * On écrit les variables en inline pour remplacer proprement un accent
- * Classique déjà appliqué (les variables inline gagnent sur la feuille CSS).
+ * Luxe suivait le design system Apple : accent Apple Blue écrit en inline.
+ * Le thème Luxe a été retiré (v0.9.0) — cette fonction aussi.
  */
-export function applyAppleAccent(theme: 'sombre' | 'clair') {
-  if (typeof document === 'undefined') return
-  const root = document.documentElement.style
-  if (theme === 'sombre') {
-    root.setProperty('--accent', '#2997ff')
-    root.setProperty('--accent-hover', '#5ab0ff')
-    root.setProperty('--accent-soft', 'rgba(41, 151, 255, 0.14)')
-    root.setProperty('--accent-line', 'rgba(41, 151, 255, 0.42)')
-    root.setProperty('--accent-contrast', '#ffffff')
-    root.setProperty('--ring', '#2997ff')
-  } else {
-    root.setProperty('--accent', '#0071e3')
-    root.setProperty('--accent-hover', '#0077ed')
-    root.setProperty('--accent-soft', 'rgba(0, 113, 227, 0.1)')
-    root.setProperty('--accent-line', 'rgba(0, 113, 227, 0.35)')
-    root.setProperty('--accent-contrast', '#ffffff')
-    root.setProperty('--ring', '#0071e3')
-  }
-}

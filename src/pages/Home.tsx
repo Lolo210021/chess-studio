@@ -120,34 +120,40 @@ export default function HomePage() {
       {/* Puzzle du jour (fonction expérimentale, activée dans Paramètres). */}
       {dailyPuzzle && <DailyPuzzleCard />}
 
-      {/* Carte Coach : mise en avant de l'apprentissage guidé. */}
-      <section aria-label="Le Coach">
+      {/* Carte CX : le bot humain de Chess Studio. */}
+      <section aria-label="CX">
         <Link
-          to="/jouer?mode=coach"
-          className="card card-hover home-coach-card group flex flex-wrap items-center gap-5"
+          to="/jouer"
+          className="card card-hover group flex flex-wrap items-center gap-5"
           style={{ background: 'var(--accent-soft)', boxShadow: 'inset 0 0 0 1px var(--accent-line)' }}
-          aria-label="Le Coach — une nouvelle façon de jouer et d'apprendre les échecs"
+          aria-label="CX — le bot humain : jeu imparfait, temps de réaction, erreurs"
         >
           <span
             className="grid h-14 w-14 shrink-0 place-items-center rounded-[14px] bg-[var(--accent)] text-[var(--accent-contrast)] shadow-lg"
             aria-hidden
           >
-            <Icon name="hat" size={26} />
+            <Icon name="user" size={26} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="eyebrow block">Un nouvel art d’apprendre</span>
-            <span className="mt-0.5 block font-display text-[22px] font-semibold leading-tight">Le Coach</span>
-            <span className="mt-1 block text-[13.5px] leading-relaxed text-[var(--text-soft)] first-letter:uppercase">
-              une nouvelle façon de jouer et d'apprendre les échecs
+            <span className="eyebrow block">Jouer contre un « humain »</span>
+            <span className="mt-0.5 block font-display text-[22px] font-semibold leading-tight">CX</span>
+            <span className="mt-1 block text-[13.5px] leading-relaxed text-[var(--text-soft)]">
+              « Le meilleur coup n’est pas toujours celui qu’on joue. » — CX
+            </span>
+            <span className="mt-1 block text-[13.5px] leading-relaxed text-[var(--text-soft)]">
+              CX est le bot humain de Chess Studio : il réagit avec un vrai temps de réflexion, commet des erreurs
+              plausibles, choisit parfois le 2ᵉ ou 3ᵉ meilleur coup — et rate de temps en temps un mat en 1 évident.
+              Contrairement à un moteur, il ne calcule pas parfaitement : du Cadet (800 Elo) au Vétéran (1650),
+              il pense, hésite et agit comme un joueur en chair et en os.
             </span>
             <span className="mt-3 flex flex-wrap gap-1.5">
-              <span className="chip chip-accent">Conseil après chaque coup</span>
-              <span className="chip">Force adaptative</span>
-              <span className="chip">Plusieurs voix</span>
+              <span className="chip chip-accent">Temps de réaction</span>
+              <span className="chip">Erreurs plausibles</span>
+              <span className="chip">Mats ratés</span>
             </span>
           </span>
           <span className="ml-auto inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--accent)]" aria-hidden>
-            <span className="hidden sm:inline">Essayer</span>
+            <span className="hidden sm:inline">Affronter CX</span>
             <span className="transition-transform group-hover:translate-x-1">
               <Icon name="right" size={18} />
             </span>

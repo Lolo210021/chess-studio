@@ -50,9 +50,12 @@ describe('Home — bannière de sortie retirée', () => {
     // L'accueil produit reste intact.
     expect(text).toContain('L’atelier d’échecs')
     expect(text).toContain('Jouer une partie')
-    expect(text).toContain('Le Coach')
+    expect(text).toContain('CX')
     expect(text).toContain('Nouveautés')
-    expect(host.querySelector('section[aria-label="Le Coach"]')).not.toBeNull()
+    // La pancarte « Le Coach » a été remplacée par la carte du bot humain CX.
+    expect(host.querySelector('section[aria-label="Le Coach"]')).toBeNull()
+    expect(host.querySelector('section[aria-label="CX"]')).not.toBeNull()
+    expect(text).toContain('bot humain')
     expect(host.querySelector('section[aria-label="Nouveautés"]')).not.toBeNull()
     // Le puzzle du jour reste expérimental : absent tant que le réglage est faux.
     expect(host.querySelector('section[aria-label="Puzzle du jour"]')).toBeNull()

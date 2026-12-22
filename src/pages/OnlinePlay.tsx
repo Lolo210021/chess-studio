@@ -66,8 +66,9 @@ export default function OnlinePlayPage() {
   const resultRef = useRef<string | null>(null)
 
   const history = useMemo(() => game.history(), [game])
-  // FULGURANCE : pré-chauffe des coups légaux pour la position affichée.
-  useMemo(() => fulgurance.legalMoves(game.fen()), [game])
+  // FULGURANCE : pré-chauffe des coups légaux de la position affichée ET de
+  // chaque position fille — le prochain clic ne déclenche aucun calcul.
+  useMemo(() => fulgurance.prewarm(game), [game])
   const lastUci = useMemo(() => {
     const h = game.history({ verbose: true })
     return h.length ? h[h.length - 1].from + h[h.length - 1].to : null

@@ -5,9 +5,8 @@ import { Suspense, useEffect, useState } from 'react'
 import type { ThemeMode } from './types'
 import { APP_VERSION, APP_CODENAME } from './lib/version'
 import { Icon, type IconName } from './components/ui/Icon'
-import { applyAccent, applyAppleAccent } from './lib/accents'
+import { applyAccent } from './lib/accents'
 import { getCoach } from './lib/coaches'
-import { PointerGlow } from './components/layout/PointerGlow'
 
 const NAV: { label: string; items: { to: string; label: string; icon: IconName }[] }[] = [
   {
@@ -54,14 +53,12 @@ const PageFallback = () => (
   </div>
 )
 
-function applyAppearance(theme: ThemeMode, accentColor: string, uiStyle: 'studio' | 'luxe') {
+function applyAppearance(theme: ThemeMode, accentColor: string) {
   const root = document.documentElement
   const mode = resolveTheme(theme)
   root.classList.add('theme-switching')
   root.classList.toggle('dark', mode === 'sombre')
-  root.dataset.ui = uiStyle
-  if (uiStyle === 'luxe') applyAppleAccent(mode)
-  else applyAccent(accentColor, mode)
+  applyAccent(accentColor, mode)
   window.setTimeout(() => root.classList.remove('theme-switching'), 320)
 }
 
@@ -73,9 +70,6 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const location = useLocation()
   const coach = getCoach(settings.coachId)
-  // Le halo bleu de l'interface Luxe suit le pointeur dans les menus, mais
-  // jamais pendant une partie : /jouer reste une surface de jeu calme.
-  const showPointerGlow = settings.uiStyle === 'luxe' && !location.pathname.startsWith('/jouer')
   /** Le menu mobile se ferme au clic, même quand le chemin ne change pas. */
   const closeMenu = () => setMenuOpen(false)
 
@@ -84,14 +78,14 @@ export default function App() {
   }, [settings.animationSpeed])
 
   useEffect(() => {
-    applyAppearance(settings.theme, settings.accentColor, settings.uiStyle)
+    applyAppearance(settings.theme, settings.accentColor)
     if (settings.theme !== 'auto') return
     // Suivi des changements de préférence système en mode auto
     const mq = window.matchMedia('(prefers-color-scheme: light)')
-    const onChange = () => applyAppearance('auto', settings.accentColor, settings.uiStyle)
+    const onChange = () => applyAppearance('auto', settings.accentColor)
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
-  }, [settings.theme, settings.accentColor, settings.uiStyle])
+  }, [settings.theme, settings.accentColor])
   useEffect(() => {
     setMenuOpen(false)
     window.scrollTo({ top: 0 })
@@ -119,7 +113,6 @@ export default function App() {
 
   return (
     <ToastProvider>
-      <PointerGlow enabled={showPointerGlow} />
       <div className="flex min-h-screen">
         <aside
           className="sticky top-0 hidden h-screen w-[260px] shrink-0 flex-col border-r border-[var(--border)] bg-[var(--bg-deep)] px-3.5 py-4 md:flex"

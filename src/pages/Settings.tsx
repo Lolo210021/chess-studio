@@ -59,59 +59,6 @@ export default function SettingsPage() {
       <section className="card space-y-3">
         <h3 className="label">Apparence</h3>
         <div>
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="label">Style d’interface</p>
-            <span className="chip">{settings.uiStyle === 'luxe' ? 'Luxe · Apple' : 'Classique · Atelier'}</span>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="Style d’interface">
-            {([
-              { id: 'studio', name: 'Classique', desc: 'Atelier éditorial : serif, laiton, matières chaudes.', accent: 'var(--accent)' },
-              { id: 'luxe', name: 'Luxe', desc: 'Apple design system : SF, Apple Blue, squircles, noir/gris.', accent: '#0071e3' },
-            ] as const).map((s) => {
-              const active = settings.uiStyle === s.id
-              return (
-                <button
-                  key={s.id}
-                  onClick={() => {
-                    setSetting('uiStyle', s.id)
-                    // Le pack Luxe inclut le plateau Apple par défaut ; un skin
-                    // déjà choisi volontairement n'est pas écrasé.
-                    if (s.id === 'luxe' && settings.boardSkin === 'classic') setSetting('boardSkin', 'luxe')
-                  }}
-                  aria-pressed={active}
-                  className="group rounded-2xl p-2.5 text-left transition-all"
-                  style={{
-                    background: active ? 'var(--accent-soft)' : 'var(--surface-2)',
-                    boxShadow: active ? 'inset 0 0 0 1px var(--accent-line)' : 'inset 0 0 0 1px transparent',
-                  }}
-                >
-                  <div
-                    className="mb-2 flex h-16 items-end gap-1.5 overflow-hidden rounded-xl p-2"
-                    style={s.id === 'luxe'
-                      ? { background: 'linear-gradient(145deg, #f5f5f7, #e8e8ed)', boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.06)' }
-                      : { background: 'linear-gradient(145deg, #171614, #0c0b0a)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.06)' }}
-                    aria-hidden
-                  >
-                    <span className="h-7 flex-1 rounded-lg" style={{ background: s.id === 'luxe' ? 'rgba(255,255,255,.75)' : '#c9a86a33', boxShadow: s.id === 'luxe' ? '0 6px 16px rgba(0,0,0,.12)' : 'none' }} />
-                    <span className="h-10 w-10 rounded-lg" style={{ background: s.id === 'luxe' ? '#fff' : '#c9a86a', boxShadow: s.id === 'luxe' ? '0 10px 24px rgba(0,0,0,.18)' : 'none' }} />
-                    <span className="h-5 w-8 rounded-md" style={{ background: s.id === 'luxe' ? '#0a84ff' : '#f1eee7' }} />
-                  </div>
-                  <p className="flex items-center justify-between text-[12.5px] font-semibold">
-                    {s.name}
-                    {active && <span className="text-[var(--accent)]" aria-hidden><Icon name="check" size={13} /></span>}
-                  </p>
-                  <p className="mt-0.5 text-[10.5px] leading-snug text-[var(--text-dim)]">{s.desc}</p>
-                </button>
-              )
-            })}
-          </div>
-          <p className="mt-1.5 text-[11.5px] text-[var(--text-dim)]">
-            {settings.uiStyle === 'luxe'
-              ? 'Luxe suit le design system Apple : noir et gris clair, SF, Apple Blue, surfaces solides et squircles (courbure continue). Verre réservé à la navigation.'
-              : 'Classique conserve l’identité Atelier : serif éditorial, surfaces opaques et accent laiton.'}
-          </p>
-        </div>
-        <div>
           <p className="label mb-2">Thème</p>
           <div className="segmented w-full" role="group" aria-label="Thème">
             {([
@@ -142,9 +89,8 @@ export default function SettingsPage() {
           </div>
           <p className="mt-1.5 text-[11.5px] text-[var(--text-dim)]">La vitesse s’applique au glissement des pièces, pas à la durée de la partie.</p>
         </div>
-        {settings.uiStyle === 'studio' ? (
-          <div>
-            <p className="label mb-2">Couleur d’accent</p>
+        <div>
+          <p className="label mb-2">Couleur d’accent</p>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Couleur d’accent">
               {ACCENTS.map((a) => {
                 const active = (settings.accentColor ?? 'laiton') === a.id
@@ -173,15 +119,6 @@ export default function SettingsPage() {
             </div>
             <p className="mt-1.5 text-[11.5px] text-[var(--text-dim)]">{getAccent(settings.accentColor).description} Appliqué immédiatement, mémorisé sur cet appareil.</p>
           </div>
-        ) : (
-          <div className="rounded-xl px-3 py-2.5" style={{ background: 'var(--surface-2)' }}>
-            <p className="text-[12.5px] font-semibold">Apple Blue · #0071e3</p>
-            <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--text-dim)]">
-              Luxe suit le design system Apple : un seul accent chromatique, réservé aux actions.
-              Les 12 accents personnalisés restent disponibles en style Classique.
-            </p>
-          </div>
-        )}
         <div>
           <p className="label mb-2">Skin d’échiquier</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

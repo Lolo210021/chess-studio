@@ -16,13 +16,11 @@ export function AnimatedHero() {
   const board = fenToBoard(HERO_FEN)
   return (
     <div className="relative">
-      {settings.uiStyle !== 'luxe' && (
-        <div
-          className="pointer-events-none absolute -inset-6 rounded-[28px] opacity-70 blur-2xl"
-          style={{ background: 'radial-gradient(closest-side, var(--accent-soft), transparent)' }}
-          aria-hidden
-        />
-      )}
+      <div
+        className="pointer-events-none absolute -inset-6 rounded-[28px] opacity-70 blur-2xl"
+        style={{ background: 'radial-gradient(closest-side, var(--accent-soft), transparent)' }}
+        aria-hidden
+      />
       <div className="float-soft relative board-frame" style={{ padding: 7 }}>
         <div className="overflow-hidden rounded-[10px]" aria-hidden>
           <div className="grid grid-cols-8">

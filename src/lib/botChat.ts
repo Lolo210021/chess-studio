@@ -161,13 +161,13 @@ const SPONTANEOUS: Partial<Record<ChatEvent, Partial<Record<Personality, string[
     equilibre: ['Nulle. Belle partie équilibrée.', 'Fair-play !'],
   },
   thinking: {
-    agressif: ['Réfléchissons à votre exécution…', 'Je cherche comment percer…'],
-    positionnel: ['Un instant, j’améliore ma pire pièce…', 'Je restructure…'],
-    defensif: ['Je consolide mes arrière-gardes…', 'Vérifions que rien ne fuit…'],
-    tactique: ['Calcul en cours…', 'Je vérifie trois variantes…'],
-    pragmatique: ['Je choisis le coup le plus sain…', 'Simple. Efficace. Patiente.'],
-    creatif: ['Cherchons quelque chose de mémorable…', 'Et si… non. Ou si ?'],
-    equilibre: ['Je réfléchis…', 'Un instant…'],
+    agressif: ['Vous êtes à ma merci… regardez bien vos cases faibles.', 'Attendez… la pression monte.'],
+    positionnel: ['Vos cases faibles ne disparaîtront pas toutes seules…', 'Je travaille la structure, patiemment.'],
+    defensif: ['Je resserre mes lignes avant de respirer…', 'Rien ne passe, croyez-moi.'],
+    tactique: ['Une idée circule… vous allez voir.', 'Je compare deux variantes, une est mauvaise pour vous.'],
+    pragmatique: ['Le coup le plus sain arrive…', 'Pas de fantaisie ici. Une décision solide.'],
+    creatif: ['Et si on rendait cette position mémorable…', 'Il y a un coup que vous ne verrez pas venir.'],
+    equilibre: ['Prenez le temps de respirer, je prends le mien.', 'Un bon café se déguste lentement — ce coup aussi.'],
   },
 }
 

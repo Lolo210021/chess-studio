@@ -46,7 +46,7 @@ publiques, pas d’un scraping complet.
 3. **Mode aveugle** : masque les glyphes de pièces sans modifier la position,
    les coups légaux ni l’historique.
 4. **Copier FEN / PGN** avec presse-papiers moderne et repli `textarea`.
-5. **Interface Luxe** : design system Apple, voir `docs/UI-LUXE.md`.
+5. ~~Interface Luxe~~ : retirée en v0.9.0.
 6. **Puzzle Sprint** : trois minutes, chrono réel, score, enchaînement
    automatique ; le reste de la page Puzzles reste inchangé hors sprint.
 7. **Explorateur d’ouverture local** : `bookAt(fen)` alimente des puces de

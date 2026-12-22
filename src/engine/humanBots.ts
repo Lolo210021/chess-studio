@@ -12,9 +12,16 @@
  */
 
 import { Chess } from 'chess.js'
-import { findBestMove } from './simpleEngine'
+import { SimpleEngine } from './workerClient'
 import type { EngineResult } from './types'
 import type { BotProfile } from '../types'
+
+/**
+ * Instance moteur partagée : la recherche part dans un Web Worker quand il
+ * est disponible (FULGURANCE : le fil principal n'est jamais bloqué) et sur
+ * le fil principal de façon coopérative sinon (file://).
+ */
+const engine = new SimpleEngine()
 
 /** Délai total simulé (réflexion + réaction), tiré dans l'intervalle du bot. */
 export function humanThinkDelayMs(bot: BotProfile): number {
@@ -45,8 +52,9 @@ function plausibleMove(game: Chess): { lan: string; san: string } | null {
 /**
  * Choix du coup pour un bot humain. Asynchrone : le délai de réflexion
  * (intervalle `reactionMs`) est inclus, comme un vrai temps de pensée.
+ * `options.skipReactionDelay` court-circuite ce délai (tests, batch).
  */
-export async function pickHumanMove(fen: string, bot: BotProfile): Promise<EngineResult> {
+export async function pickHumanMove(fen: string, bot: BotProfile, options?: { skipReactionDelay?: boolean }): Promise<EngineResult> {
   const traits = bot.human ?? { mistakeChance: 0.12, softErrorChance: 0.2, mateAwareness: 0.7, reactionMs: [600, 1800] as [number, number] }
   const game = new Chess(fen)
   const moves = game.moves({ verbose: true })
@@ -62,6 +70,12 @@ export async function pickHumanMove(fen: string, bot: BotProfile): Promise<Engin
     nodes: base?.nodes ?? 0,
   })
 
+  // Le temps de réaction arrive AVANT le calcul : un humain « ressent » puis
+  // calcule — et l'interface reste réactive pendant tout le processus.
+  if (!options?.skipReactionDelay) {
+    await new Promise((resolve) => setTimeout(resolve, humanThinkDelayMs(bot)))
+  }
+
   // Les humains voient le mat en 1… la plupart du temps. Quand ils ne le
   // voient pas, ils ne le trouveront pas « par moteur » : le coup matant est
   // écarté du choix final (c'est ça, rater un mat).
@@ -71,7 +85,7 @@ export async function pickHumanMove(fen: string, bot: BotProfile): Promise<Engin
     return finish(mate.lan, mate.san, { mateIn: 1, depth: 1 })
   }
 
-  const res = findBestMove(fen, { depth: bot.depth, timeMs: bot.thinkTimeMs, multipv: 3 })
+  const res = await engine.getBestMove(fen, { depth: bot.depth, timeMs: bot.thinkTimeMs, multipv: 3 })
   const root = (res.rootMoves ?? []).filter((line) => !mate || line.uci !== mate.lan || spotted).slice(0, 3)
   const roll = Math.random()
 

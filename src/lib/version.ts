@@ -11,7 +11,7 @@
  *
  * Studio Engine et Maestro suivent leurs propres politiques, indépendantes.
  */
-export const APP_VERSION = '0.8.3'
+export const APP_VERSION = '0.9.0'
 export const APP_VERSION_SUFFIX = 'alpha'
 export const APP_CODENAME = 'Salle de Bal'
 export { STUDIO_ENGINE_VERSION } from '../engine/studio/types'
@@ -27,6 +27,17 @@ export interface VersionEntry {
 
 /** Historique complet de l'application, du plus récent au plus ancien. */
 export const CHANGELOG: VersionEntry[] = [
+  {
+    version: '0.9.0',
+    date: 'version courante',
+    highlights: [
+      'Style d’interface « Luxe » retiré : Chess Studio retrouve et garde son identité « Atelier » (serif éditorial, 12 accents personnalisables, surfaces opaques) — halo de pointeur, accent Apple et sélecteur de style supprimés',
+      'FULGURANCE v2 — moteur anti-latence réimplémenté : pré-chauffe des coups légaux de la position courante ET de chaque position fille (le clic ne déclenche jamais de calcul), cache LRU borné à 64 positions, file d’envoi asynchrone acceptant les tâches asynchrones, réception idempotente et compteurs réels consultables ; intégré au jeu local (Play) et au jeu en ligne (OnlinePlay)',
+      'CX corrigé : la recherche passe désormais par le Web Worker (plus aucun blocage du fil principal pendant sa réflexion) et le temps de réaction arrive avant le calcul, comme un vrai joueur',
+      'Les bots n’annoncent plus leur réflexion à chaque coup : réplique de temps en temps seulement, jamais deux coups de suite, et la banque « réflexion » réécrite — fini le « Je réfléchis… » robotique',
+      'Accueil : la carte « Le Coach » remplacée par une carte CX — citation et explication de ce qu’est le bot humain',
+    ],
+  },
   {
     version: '0.8.3',
     date: 'version courante',
