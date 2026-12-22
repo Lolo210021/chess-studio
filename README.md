@@ -73,22 +73,26 @@ Coque, découpage par route et service du build : [`docs/ARCHITECTURE.md`](docs/
 
 Aucune clé API n'est durecodée dans le code. Le projet n'utilise pas de variables d'environnement côté client — tout le traitement IA s'effectue localement dans le navigateur. Voir `.env.example` et `.gitignore` à la racine du projet pour la configuration sûre des dépendances.
 
-## Releases (une par plateforme)
+## Releases (une par plateforme, construites localement)
 
-Chaque plateforme a son **fichier de release dédié** (workflow GitHub Actions) et sa **propre release** contenant uniquement les fichiers de sa plateforme :
+Chaque plateforme a **sa propre release** GitHub contenant uniquement les fichiers de sa plateforme. Les releases sont construites **localement** (pas de CI) avec les scripts suivants, puis publiées avec `gh release create` :
 
-| Plateforme | Workflow | Fichiers publiés | Tag de release |
+| Plateforme | Commande locale | Fichiers produits | Tag de release |
 |---|---|---|---|
-| Android | `release-android.yml` | APK (~19 Mo) | `android-v<version>` |
-| Windows | `release-windows.yml` | installeur NSIS + portable `.exe` | `windows-v<version>` |
-| Linux | `release-linux.yml` | `.AppImage` + `.deb` | `linux-v<version>` |
-| macOS | `release-macos.yml` | `.dmg` | `macos-v<version>` |
+| Android | `./scripts/android-build.sh` | APK (~19 Mo) | `android-v<version>` |
+| Windows (x64) | `npm run release:win` | installeur NSIS `Setup .exe` + portable `.exe` | `windows-v<version>` |
+| Linux (x64) | `npm run release:linux` | `.AppImage` + archive `.tar.gz` | `linux-v<version>` |
+| macOS (arm64 + Intel) | `npm run release:mac` | deux `.dmg` (Apple Silicon, Intel) | `macos-v<version>` |
 
-**Publier une release** : onglet *Actions* du dépôt → choisir le workflow de la plateforme → *Run workflow* → saisir la version (ex. `0.9.1`). Le workflow construit les fichiers et les attache automatiquement à sa release.
+**Ce que fait chaque fichier (vérifié, pas supposé)** :
+- **APK Android** : application installable sur Android (Capacitor). Debug, non signé — autoriser les sources inconnues.
+- **`Setup .exe` (Windows)** : installeur NSIS authentique (`PE32 executable … Nullsoft Installer`). Installe dans Program Files, crée raccourcis + désinstalleur.
+- **`.exe` portable (Windows)** : même application, zéro installation — le fichier s'auto-extrait et lance l'app.
+- **`.AppImage` (Linux)** : exécutable ELF x86-64 autonome — `chmod +x` puis double-clic, fonctionne sur toutes les distributions récentes.
+- **`.tar.gz` (Linux)** : archive à extraire ; alternative à l'AppImage. (Le paquet `.deb` est possible sur une machine Linux native, mais l'outil `ar` de macOS ne sait pas le construire.)
+- **`.dmg` (macOS)** : image disque — l'ouvrir et glisser Chess Studio dans Applications. Signé avec l'identité locale (non notarisé) : clic droit → Ouvrir au premier lancement.
 
-- Desktop (Windows/Linux/macOS) : le cœur reste l'app web `dist/` chargée par Electron (`desktop/main.cjs`, hash router → aucun serveur) ; packaging via electron-builder (`npm run release:win|linux|mac` localement). Binaires **non signés** (SmartScreen/Gatekeeper peuvent avertir).
-- Android : construit par le script officiel `scripts/android-build.sh` (Java 17 inclus).
-- Exemple de release déjà publiée : [`android-v0.9.1`](https://github.com/Lolo210021/chess-studio/releases/tag/android-v0.9.1).
+Tous les desktops chargent la même app web `dist/` via Electron (`desktop/main.cjs`, hash router → aucun serveur, aucune donnée envoyée). Versions déjà publiées : [`android-v0.9.1`](https://github.com/Lolo210021/chess-studio/releases/tag/android-v0.9.1), [`windows-v0.9.1`](https://github.com/Lolo210021/chess-studio/releases/tag/windows-v0.9.1), [`linux-v0.9.1`](https://github.com/Lolo210021/chess-studio/releases/tag/linux-v0.9.1), [`macos-v0.9.1`](https://github.com/Lolo210021/chess-studio/releases/tag/macos-v0.9.1).
 
 > Le site de présentation (dossier `website/`) vit désormais **hors du dépôt**, dans `~/Chess Studio Extras/website` — Chess Studio ne versionne que l'application.
 

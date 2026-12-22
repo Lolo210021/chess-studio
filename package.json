@@ -2,6 +2,7 @@
   "name": "chess-studio",
   "private": true,
   "version": "0.9.1",
+  "author": "Lolo210021 <332605967+Lolo210021@users.noreply.github.com>",
   "type": "module",
   "main": "desktop/main.cjs",
   "scripts": {
@@ -11,9 +12,9 @@
     "test": "vitest run",
     "typecheck": "tsc -b --noEmit",
     "android:build": "./scripts/android-build.sh",
-    "release:win": "electron-builder --win nsis portable",
-    "release:linux": "electron-builder --linux AppImage deb",
-    "release:mac": "electron-builder --mac dmg",
+    "release:win": "electron-builder --win nsis portable --x64",
+    "release:linux": "electron-builder --linux AppImage tar.gz --x64",
+    "release:mac": "electron-builder --mac dmg --arm64 --x64",
     "assets:ort": "node -e \"const fs=require('node:fs');const names=['ort-wasm-simd-threaded.asyncify.mjs','ort-wasm-simd-threaded.asyncify.wasm'];fs.mkdirSync('public/ort',{recursive:true});for(const name of names)fs.copyFileSync('node_modules/onnxruntime-web/dist/'+name,'public/ort/'+name)\""
   },
   "dependencies": {
