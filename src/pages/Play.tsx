@@ -16,13 +16,13 @@ import { evaluate } from '../engine/simpleEngine'
 import { analyzeFast } from '../engine'
 import { playSound } from '../lib/sounds'
 import { EvalBar } from '../components/analysis/EvalBar'
-import { gameStatus, newId, uciToMove, classifyMove, replaySan, materialBalance, materialScore } from '../lib/chessUtils'
+import { gameStatus, newId, uciToMove, replaySan, materialBalance, materialScore } from '../lib/chessUtils'
 import { parseSharedFen, shareUrlForFen } from '../lib/sharing'
 import { formatMoveSeconds } from '../lib/moveTiming'
 import { PIECE_VALUES } from '../engine/simpleEngineAnalysis'
 import { findHangingPieces } from '../lib/coach'
 import { isBookMove, openingName, bookAt } from '../lib/openings'
-import { evalToWhiteCp } from '../lib/gameReview'
+import { evalToWhiteCp, classifyMove as classifyMoveDecision, isSacrifice } from '../lib/gameReview'
 import { Fulgurance, type FulguranceStats } from '../lib/fulgurance'
 import { AdaptiveCoach } from '../lib/adaptiveCoach'
 import { requiresBotSelection, gameModeOf, gameOpponentShort } from '../lib/gameSetup'
@@ -786,13 +786,14 @@ export default function PlayPage() {
       const ply = g.history().length
       const fenBefore = fenBeforeRef.current
       const moverWhite = mv.color === 'w'
-      const sacrifice = (() => {
-        const moverValue = PIECE_VALUES[mv.piece] ?? 0
-        const capturedValue = mv.captured ? (PIECE_VALUES[mv.captured] ?? 0) : 0
-        // Un sacrifice exige une vraie capture d'une pièce moins chère
-        // (un coup tranquille de cavalier n'est PAS un sacrifice).
-        return Boolean(mv.captured) && moverValue - capturedValue >= 100
-      })()
+      const moverValue = PIECE_VALUES[mv.piece] ?? 0
+      const capturedValue = mv.captured ? (PIECE_VALUES[mv.captured] ?? 0) : 0
+      // Sacrifice « en prise » : pièce ≥ cavalier offrite (même mesure que la revue).
+      const sacrifice = isSacrifice(g.fen(), mv.to, moverValue, capturedValue)
+      // Difficile à trouver : sacrifice SILENCIEUX (ni échec ni prise), pièce entière offerte.
+      const hardToFind = !mv.san.includes('+') && !mv.san.includes('#') && !mv.captured && moverValue >= 300
+      // Coup forcé : un seul coup légal dans la position avant.
+      const forced = new Chess(fenBefore).moves().length === 1
       // Coup théorique : reconnu par le livre, sans dépendre du moteur.
       const theory = isBookMove(fenBefore, uci)
       const afterFen = g.fen()
@@ -825,12 +826,23 @@ export default function PlayPage() {
         if (wB == null || wA == null) return
         const loss = Math.max(0, moverWhite ? wB - wA : wA - wB)
         const isBest = before[0]?.bestMoveUci === uci
-        let cls: import('../types').MoveEvaluation['classification']
-        if (loss <= 20 && sacrifice && wA >= -50) cls = 'brillant'
-        else if (loss <= 30 && sacrifice) cls = 'excellent'
-        else if (loss <= 20) cls = isBest ? 'meilleur' : 'excellent'
-        else if (loss < 50) cls = 'bon'
-        else cls = classifyMove(loss)
+        // Classification partagée avec la revue (sémantique : brillant =
+        // sacrifice intelligent ET difficile à trouver, gaffe = rend perdant,
+        // forcé = un seul coup légal, etc.).
+        const mateMover = (a: typeof first, white: boolean) =>
+          a?.mateIn != null ? (white ? a.mateIn > 0 : a.mateIn < 0) : false
+        const cls = classifyMoveDecision({
+          loss,
+          book: theory,
+          forced,
+          best: isBest,
+          sacrifice,
+          hardToFind,
+          mateBefore: mateMover(before[0] ?? null, moverWhite),
+          mateAfter: mateMover(after[0] ?? null, moverWhite),
+          evalBeforeMover: moverWhite ? wB : -wB,
+          evalAfterMover: moverWhite ? wA : -wA,
+        })
         setPlayBadges((prev) => new Map(prev).set(ply, cls))
         if (cls === 'brillant') playSound('brilliant', settings.sounds, settings.soundTheme)
         // Conversation : le bot commente les coups (joueur et siens) avec la
@@ -839,7 +851,7 @@ export default function PlayPage() {
           const isPlayerMove = mv.color === (playerColor === 'white' ? 'w' : 'b')
           const personality = (botRef.current.personality ?? 'equilibre')
           if (isPlayerMove) {
-            const kind = cls as 'brillant' | 'excellent' | 'meilleur' | 'bon' | 'imprecision' | 'erreur' | 'gaffe' | 'coupManque'
+            const kind = cls as Exclude<import('../types').MoveEvaluation['classification'], 'inconnu'>
             announceMoveReaction(ply, botReact(kind, personality))
           } else {
             const line = g.isCheck()
@@ -1654,16 +1666,16 @@ export default function PlayPage() {
                 aria-label="Annuler le dernier coup"
                 data-tip="Annuler le coup (Ctrl+Z ou U)"
               >
-                <Icon name="undo" size={14} /> Annuler
+                <Icon name="undo" size={14} /> <span className="hidden sm:inline">Annuler</span>
               </button>
-              <button className="icon-btn" onClick={() => nav(0)} aria-label="Premier coup"><Icon name="first" size={15} /></button>
+              <button className="icon-btn hidden sm:inline-flex" onClick={() => nav(0)} aria-label="Premier coup"><Icon name="first" size={15} /></button>
               <button className="icon-btn" onClick={() => nav(viewPly - 1)} aria-label="Coup précédent"><Icon name="left" size={15} /></button>
               <button className="icon-btn" onClick={() => nav(viewPly + 1)} aria-label="Coup suivant"><Icon name="right" size={15} /></button>
-              <button className="icon-btn" onClick={() => nav(moves.length)} aria-label="Dernier coup"><Icon name="last" size={15} /></button>
-              <span className="mx-1 h-4 w-px bg-[var(--border)]" aria-hidden />
-              <button className="icon-btn" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} aria-label="Retourner l’échiquier" data-tip="Retourner (F)"><Icon name="flip" size={15} /></button>
-              <button className="icon-btn" aria-pressed={blindfold} onClick={() => setBlindfold((b) => !b)} aria-label="Mode aveugle" data-tip="Masquer les pièces"><Icon name={blindfold ? 'eyeOff' : 'eye'} size={15} /></button>
-              <button className="icon-btn" aria-pressed={zen} onClick={() => setZen((z) => !z)} aria-label="Mode zen" data-tip="Mode zen"><Icon name="monitor" size={15} /></button>
+              <button className="icon-btn hidden sm:inline-flex" onClick={() => nav(moves.length)} aria-label="Dernier coup"><Icon name="last" size={15} /></button>
+              <span className="mx-1 hidden h-4 w-px bg-[var(--border)] sm:block" aria-hidden />
+              <button className="icon-btn hidden sm:inline-flex" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} aria-label="Retourner l’échiquier" data-tip="Retourner (F)"><Icon name="flip" size={15} /></button>
+              <button className="icon-btn hidden sm:inline-flex" aria-pressed={blindfold} onClick={() => setBlindfold((b) => !b)} aria-label="Mode aveugle" data-tip="Masquer les pièces"><Icon name={blindfold ? 'eyeOff' : 'eye'} size={15} /></button>
+              <button className="icon-btn hidden sm:inline-flex" aria-pressed={zen} onClick={() => setZen((z) => !z)} aria-label="Mode zen" data-tip="Mode zen"><Icon name="monitor" size={15} /></button>
               <button className="icon-btn" aria-pressed={paused} onClick={() => setPaused((p) => !p)} aria-label={paused ? 'Reprendre' : 'Pause'}><Icon name={paused ? 'play' : 'pause'} size={15} /></button>
             </div>
           </div>
@@ -1726,7 +1738,7 @@ export default function PlayPage() {
               </div>
             )}
             <MoveHistory moves={moves} currentPly={viewPly} onSelect={nav} badges={playBadges} />
-            <div className="mt-3 flex items-center justify-between border-t border-[var(--border)] pt-2.5 text-[10.5px] text-[var(--text-dim)]">
+            <div className="mt-3 hidden items-center justify-between border-t border-[var(--border)] pt-2.5 text-[10.5px] text-[var(--text-dim)] sm:flex">
               <span>← → historique · U / Ctrl+Z annuler · F retourner · Z zen · B aveugle · P pause</span>
             </div>
           </div>

@@ -33,12 +33,22 @@ Deux différences structurantes à résoudre avant toute fusion :
 
 1. **Étape 1 — faite (ce document)** : figer l'état des lieux et les deux
    points de friction. Aucun code touché.
-2. **Étape 2 — contrat commun** : introduire `src/engine/unified.ts` avec un
-   type `UnifiedEngine { analyze(fen, opts): UnifiedAnalysis ; name: string }`,
-   où `UnifiedAnalysis` reprend `EngineAnalysis` + `rootMoves?`.
-   Conventions : score **blancs**, PV en SAN + UCI. Un adapter-fin chacun
-   pour Studio Engine et Stockfish. Tests : équivalence des sorties sur une
-   batterie de FEN fixes (mat en 1, promotion, position calme).
+2. **Étape 2 — faite (0.9.2, Studio Engine 5)** : `src/engine/unified.ts` avec
+   `UnifiedEngine { analyze(fen, opts): UnifiedAnalysis ; name }`,
+   `UnifiedAnalysis` reprend le score **blancs** + `rootMoves?` optionnel +
+   PV en SAN et UCI. Adaptateurs fins `unifiedFromStudio` /
+   `unifiedFromStockfish` / `unifiedFromEngine`, et conversion retour
+   `unifiedToAnalysisList` vers le contrat d'affichage de l'app. La friction
+   multipv est résolue côté Stockfish : `setoption name MultiPV` posé avant
+   chaque recherche (jusqu'à 4 lignes), parseur UCI extrait dans un
+   collecteur pur (`UciInfoCollector`) testé sans worker.
+   `analyzeWithFallback` (`src/engine/index.ts`) passe par le contrat unifié
+   avec `multipv: 3` : l'onglet Analyse affiche désormais de vraies
+   multi-lignes Stockfish. Tests : `src/engine/__tests__/unified.test.ts`
+   (mat en 1 blanc → +1, mat en 1 noir → -1, promotion, position calme,
+   roundtrip des scores de mat, multi-PV UCI synthétique). **Reste** : les
+   pages ne consomment pas encore toutes le contrat (Play/Arène gardent
+   `ChessEngine`), l'orchestration finale est aux étapes 4-5.
 3. **Étape 3 — évaluateur remplaçable** : extraire derrière une interface
    `Evaluator { evaluate(game): number }` ce que `searchCore.ts` appelle dans
    `evaluation.ts`, pour pouvoir brancher plus tard une évaluation externe

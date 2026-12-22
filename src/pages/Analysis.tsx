@@ -10,7 +10,7 @@ import { Icon } from '../components/ui/Icon'
 import { gameOpponentShort } from '../lib/gameSetup'
 import { useToast } from '../components/ui/Toast'
 import { useStore } from '../store/useStore'
-import { analyzeFast, analyzeWithFallback } from '../engine'
+import { analyzeWithFallback } from '../engine'
 import { CLASSIFICATION_LABELS, gameStatus, parsePgn, replaySan, validateFen } from '../lib/chessUtils'
 import { reviewGame, type GameReview } from '../lib/gameReview'
 import { bookAt } from '../lib/openings'
@@ -29,6 +29,7 @@ const CLASS_COLOR: Record<MoveClassification, string> = {
   erreur: '#e08b32',
   gaffe: '#cf5350',
   coupManque: '#cf5350',
+  force: '#8a8a8a',
   inconnu: 'transparent',
 }
 
@@ -180,10 +181,9 @@ export default function AnalysisPage() {
       const result = await reviewGame({
         startFen,
         moves,
-        analyze: async (fen) => {
-          const res = await analyzeFast(fen, 500)
-          return res[0] ?? null
-        },
+        // Contrat unifié (Studio Engine 5) : analyse multi-lignes — la 2ᵉ
+        // ligne sert à détecter le « seul bon coup de la position ».
+        analyze: (fen) => analyzeWithFallback(fen, settings.analysisDepth, 500),
         onProgress: (done, total) => setProgress({ done, total }),
         shouldStop: () => abortRef.current,
       })

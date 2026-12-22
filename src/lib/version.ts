@@ -11,7 +11,7 @@
  *
  * Studio Engine et Maestro suivent leurs propres politiques, indépendantes.
  */
-export const APP_VERSION = '0.9.1'
+export const APP_VERSION = '0.9.2'
 export const APP_VERSION_SUFFIX = 'alpha'
 export const APP_CODENAME = 'Salle de Bal'
 export { STUDIO_ENGINE_VERSION } from '../engine/studio/types'
@@ -27,6 +27,20 @@ export interface VersionEntry {
 
 /** Historique complet de l'application, du plus récent au plus ancien. */
 export const CHANGELOG: VersionEntry[] = [
+  {
+    version: '0.9.2',
+    date: 'version courante',
+    highlights: [
+      'Studio Engine 5 — fusion Studio Engine ↔ Stockfish : les deux moteurs répondent désormais au même contrat d\u2019analyse (src/engine/unified.ts) — score toujours du point de vue des blancs, variantes racine en SAN + UCI, conversion faite une seule fois à la frontière ; l\u2019analyse multi-lignes (Maestro, onglet Analyse) utilise ce contrat commun',
+      'Stockfish gagne un vrai multi-variantes : l\u2019adaptateur UCI pose `setoption name MultiPV` et agrège les lignes — l\u2019Analyse affiche jusqu\u2019à 3 lignes Stockfish au lieu d\u2019une seule auparavant ; le parseur UCI est un collecteur pur, testé sans worker',
+      'CX 1.1 : variété d\u2019ouverture (les imperfections douces sont élargies dans les 8 premiers demi-coups, comme un joueur qui connaît plusieurs coups de théorie) et conscience de finale (plateau simplifié ≤ 10 pièces : erreurs franches deux fois plus rares, meilleure vision des mats) — toujours sans triche, coups légaux mesurés avec chess.js',
+      'Revue de partie refondue — la précision et la classification des coups suivent désormais la sémantique exacte : coup forcé (un seul coup légal, ni mérite ni faute, exclu de la précision), brillant = sacrifice intelligent ET difficile à trouver (silencieux : ni échec ni prise, pièce entière offerte), très bon coup = rend la position gagnante ou seul bon coup de la position (écart mesuré avec la 2ᵉ ligne du moteur), gaffe = rend la position perdante, erreur = avantage net à l\u2019adversaire sans perdre, bon coup = neutre, imprécision = croisement bon coup/erreur (léger avantage adverse) ; la précision est calculée par coups sur les chances de victoire (formule Lichess publiée) au lieu d\u2019une décroissance de la perte moyenne — la même classification est utilisée en direct dans la partie et dans la revue',
+      'Interface mobile repensée : barre d\u2019onglets en bas de l\u2019écran (Accueil, Jouer, Puzzles, Analyse, Plus) à la place du menu hamburger, feuille de menu coulissante avec les liens secondaires, header épuré, échiquier en pleine largeur en portrait, contrôles de partie réduits à l\u2019essentiel sur téléphone (Annuler, précédent, suivant, pause — le reste vit dans l\u2019onglet Options), espacements et cartes resserrés, cibles tactiles ≥ 44 px, respect de la safe-area iPhone — l\u2019identité « Atelier » (palette, typographie, accents) est inchangée et le desktop n\u2019a pas bougé',
+      'Jeu de pièces entièrement redessiné (toutes plateformes) : silhouettes Staunton affinées avec socle à deux niveaux harmonisé sur les six pièces, et un cavalier reconstruit de A à Z — profil de cheval lisible (chanfrein net, double oreille, crinière au trait, encolure puissante), vérifié visuellement à 130 px comme à 30 px sur cases claires et sombres ; la famille géométrique reçoit le même cavalier anguleux, les ornements signature des skins sont réalignés sur la nouvelle géométrie',
+      'Accueil : les nouveautés décrivent la version courante (Studio Engine 5, CX 1.1) au lieu des anciennes entrées',
+      'README clarifié : Chess Studio est explicitement présenté comme un work in progress (alpha 0.9.2), Studio Engine 5 documenté comme fusion en cours',
+    ],
+  },
   {
     version: '0.9.1',
     date: 'version courante',
@@ -199,8 +213,19 @@ export const CHANGELOG: VersionEntry[] = [
  */
 export const ENGINE_CHANGELOG: VersionEntry[] = [
   {
-    version: '4.1.0',
+    version: '5.0.0',
     date: 'moteur actuel',
+    highlights: [
+      'Fusion Studio Engine ↔ Stockfish (étape 2 de docs/engine-fusion.md) : contrat commun src/engine/unified.ts — UnifiedEngine.analyze() renvoie une UnifiedAnalysis avec score du point de vue des blancs, PV en SAN + UCI et variantes racine optionnelles (repli mono-PV)',
+      'Adaptateurs fins pour les deux moteurs : les conversions de perspective (camp au trait → blancs) et de mat sont faites une seule fois, à la frontière du contrat',
+      'Stockfish : support réel du multi-variantes UCI (setoption name MultiPV jusqu\u2019à 4 lignes) ; le parseur devient un collecteur UCI pur, couvert par des tests sans worker (multi-PV, mats, profondeurs décroissantes)',
+      'Tests d\u2019équivalence du contrat sur FEN fixes : mat en 1 blanc (+1) et noir (-1), promotion, position calme (PV légale de bout en bout, rootMoves légaux et uniques)',
+      'Suite prévue (étapes 3-5) : évaluateur remplaçable, greffe progressive de signaux Stockfish dans l\u2019évaluation Studio, orchestration finale',
+    ],
+  },
+  {
+    version: '4.1.0',
+    date: 'génération précédente',
     highlights: [
       'Évaluation taperée : PST de milieu de jeu et de finale interpolées par phase, matériel, paire de fous, tours sur colonnes ouvertes/semi-ouvertes et 7e rangée, pions doublés/isolés/liés/passés, bouclier et colonnes de roi',
       'Mobilité pseudo-légale des deux camps calculée sans génération de coups légaux : le terme de mobilité reste actif dans chaque feuille sans payer le prix de chess.js',

@@ -215,6 +215,7 @@ const CLASSIFICATIONS: readonly MoveClassification[] = [
   'erreur',
   'gaffe',
   'coupManque',
+  'force',
   'inconnu',
 ]
 

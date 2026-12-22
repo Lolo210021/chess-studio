@@ -141,6 +141,7 @@ export type MoveClassification =
   | 'erreur'
   | 'gaffe'
   | 'coupManque'
+  | 'force'
   | 'inconnu'
 
 export interface MoveEvaluation {

@@ -1,10 +1,18 @@
 /**
- * Bots « humains » (catégorie Humain, famille CX) : le but n'est pas la force
- * mais la vraisemblance. Un joueur humain :
+ * Bots « humains » (catégorie Humain, famille CX 1.1) : le but n'est pas la
+ * force mais la vraisemblance. Un joueur humain :
  *  - réfléchit un temps variable et réagit avec un délai ;
  *  - joue parfois un coup médiocre sans s'en rendre compte (erreur franche) ;
  *  - joue souvent le 2e ou 3e meilleur coup (imperfection douce) ;
  *  - rate de temps en temps un mat en 1 évident.
+ *
+ * CX 1.1 (peaufinage) :
+ *  - ouverture : comme un joueur qui connaît plusieurs coups de théorie, le
+ *    tirage « imperfection douce » est élargi dans les huit premiers
+ *    demi-coups (variété d'ouverture) ;
+ *  - finale : quand le plateau est simplifié (≤ 10 pièces hors rois), les
+ *    erreurs franches sont deux fois plus rares et la conscience de mat
+ *    augmente — une position épurée se calcule plus facilement.
  *
  * Implémentation : Studio Engine renvoie les meilleures lignes racine
  * (multi-variantes), CX tire son coup dans cette distribution selon ses
@@ -15,6 +23,9 @@ import { Chess } from 'chess.js'
 import { SimpleEngine } from './workerClient'
 import type { EngineResult } from './types'
 import type { BotProfile } from '../types'
+
+/** Version de la famille CX (bots humains). Peaufinage 1.1 : voir ci-dessus. */
+export const CX_VERSION = '1.1'
 
 /**
  * Instance moteur partagée : la recherche part dans un Web Worker quand il
@@ -161,6 +172,17 @@ export async function pickHumanMove(fen: string, bot: BotProfile, options?: { sk
   const moves = game.moves({ verbose: true })
   if (moves.length === 0) throw new Error('Aucun coup légal')
 
+  // CX 1.1 — phase de jeu : ouverture (variété de théorie) et finale
+  // (plateau simplifié, plus facile à calculer pour un humain).
+  const playedPlies = game.history().length
+  const nonKingPieces = game.board().flat().filter((p) => p && p.type !== 'k').length
+  const isEndgame = nonKingPieces <= 10
+  const mistakeChance = isEndgame ? traits.mistakeChance / 2 : traits.mistakeChance
+  const softErrorChance = Math.min(1, playedPlies < 8 ? traits.softErrorChance * 1.5 : traits.softErrorChance)
+  // La conscience de mat ne remonte que si elle existe déjà : un bot
+  // explicitement « distrait » (mateAwareness 0) le reste, même en finale.
+  const mateAwareness = traits.mateAwareness > 0 && isEndgame ? Math.min(1, traits.mateAwareness + 0.15) : traits.mateAwareness
+
   const finish = (lan: string, san: string, base?: Partial<EngineResult>): EngineResult => ({
     bestMoveUci: lan,
     scoreCp: base?.scoreCp ?? null,
@@ -184,7 +206,7 @@ export async function pickHumanMove(fen: string, bot: BotProfile, options?: { sk
   // voient pas, ils ne le trouveront pas « par moteur » : le coup matant est
   // écarté du choix final (c'est ça, rater un mat).
   const mate = moves.find((m) => m.san.includes('#'))
-  const spotted = mate != null && Math.random() < traits.mateAwareness
+  const spotted = mate != null && Math.random() < mateAwareness
   if (mate && spotted) {
     return finish(mate.lan, mate.san, { mateIn: 1, depth: 1 })
   }
@@ -193,7 +215,7 @@ export async function pickHumanMove(fen: string, bot: BotProfile, options?: { sk
   const root = (res.rootMoves ?? []).filter((line) => !mate || line.uci !== mate.lan || spotted).slice(0, 3)
   const roll = Math.random()
 
-  if (roll < traits.mistakeChance) {
+  if (roll < mistakeChance) {
     // Erreur franche : un coup plausible au hasard (souvent médiocre).
     const mistake = plausibleMove(game)
     if (mistake) return finish(mistake.lan, mistake.san, { depth: res.depth, scoreCp: null })
@@ -207,7 +229,7 @@ export async function pickHumanMove(fen: string, bot: BotProfile, options?: { sk
 
   // Candidat « normal » : erreur douce (2ᵉ/3ᵉ ligne) sinon meilleur coup.
   let chosen: { uci: string; san: string; score: number | null } | null = null
-  if (root.length > 1 && roll - traits.mistakeChance < traits.softErrorChance) {
+  if (root.length > 1 && roll - mistakeChance < softErrorChance) {
     const pickIndex = Math.random() < 0.66 ? 1 : 2
     const line = root[pickIndex] ?? root[1]
     if (line) chosen = { uci: line.uci, san: line.san, score: line.score }

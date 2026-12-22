@@ -38,6 +38,7 @@ const CLASSIFICATION_LABELS: Record<MoveClassification, string> = {
   erreur: 'erreur',
   gaffe: 'gaffe',
   coupManque: 'occasion manquée',
+  force: 'coup forcé',
   inconnu: 'coup non classé',
 }
 
@@ -51,6 +52,7 @@ const CLASSIFICATION_WHY: Record<MoveClassification, string> = {
   erreur: 'Il donne un avantage net à l’adversaire.',
   gaffe: 'Il compromet sérieusement la position.',
   coupManque: 'Une occasion plus forte existait dans la position.',
+  force: 'C’était le seul coup légal : aucune décision à prendre.',
   inconnu: 'L’évaluation du moteur n’est pas encore disponible.',
 }
 

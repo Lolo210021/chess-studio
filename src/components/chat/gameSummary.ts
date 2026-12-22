@@ -39,6 +39,7 @@ const CLASSIFICATION_LABELS: Record<MoveClassification, string> = {
   erreur: 'erreur',
   gaffe: 'gaffe',
   coupManque: 'occasion manquée',
+  force: 'coup forcé',
   inconnu: 'non classé',
 }
 

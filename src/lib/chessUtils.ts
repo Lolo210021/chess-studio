@@ -183,6 +183,7 @@ export const CLASSIFICATION_LABELS: Record<MoveEvaluation['classification'], str
   erreur: 'Erreur ?',
   gaffe: 'Gaffe ??',
   coupManque: 'Coup manqué ✗',
+  force: 'Coup forcé',
   inconnu: '—',
 }
 

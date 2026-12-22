@@ -106,6 +106,15 @@ const REACTIONS: Record<Exclude<MoveClassification, 'inconnu'>, Partial<Record<P
     creatif: ['Le destin du gain… manqué.', 'Une occasion s’est envolée.'],
     equilibre: ['Vous avez manqué un gain.', 'Occasion manquée.'],
   },
+  force: {
+    agressif: ['Forcé. Aucun mérite.', 'Le seul coup, on ne va pas féliciter.'],
+    positionnel: ['Coup forcé — la position décide, pas vous.'],
+    defensif: ['Forcé. Je connais la chanson.'],
+    tactique: ['Le seul coup légal. Pas de génie là-dedans.'],
+    pragmatique: ['Forcé. Je note rien.'],
+    creatif: ['La nécessité parle, pas l’inspiration.'],
+    equilibre: ['C’était forcé, évidemment.'],
+  },
 }
 
 const SPONTANEOUS: Partial<Record<ChatEvent, Partial<Record<Personality, string[]>>>> = {

@@ -17,7 +17,7 @@
  * Chaque changement de version est accompagné d'un backup compressé
  * backups/chess-studio-vX.Y.Z-studio-engine-N.M.0-*.zip.
  */
-export const STUDIO_ENGINE_VERSION = '4.1.0' // 4.1 : évaluation taperée, mobilité pseudo-légale, PVS, LMP, futilité, mop-up renforcé — voir docs/engine-design.md
+export const STUDIO_ENGINE_VERSION = '5.0.0' // 5.0 : fusion Studio Engine ↔ Stockfish — contrat commun src/engine/unified.ts (score blancs, multi-variantes UCI chez Stockfish, PV SAN+UCI), voir docs/engine-fusion.md
 
 /** Personnalités influençant réellement l'évaluation et la recherche. */
 export type Personality =

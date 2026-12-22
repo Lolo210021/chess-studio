@@ -806,6 +806,7 @@ export const MOVE_LABEL: Record<MoveClassification, string> = {
   erreur: 'erreur',
   gaffe: 'gaffe',
   coupManque: 'coup manqué',
+  force: 'coup forcé',
   inconnu: 'coup non classé',
 }
 

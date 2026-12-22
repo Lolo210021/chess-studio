@@ -548,6 +548,59 @@ html[data-anim='aucune'] .animate-move { animation: none !important; transition:
   }
 }
 
+/* ---------- Navigation mobile : barre d'onglets + feuille de menu ---------- */
+.mobile-tabbar {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.tabbar-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 3.25rem;
+  padding-top: 0.3rem;
+  color: var(--text-dim);
+  transition: color 0.15s ease, background-color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.tabbar-item:active { background: var(--surface-2); }
+.tabbar-item.active { color: var(--accent); }
+.tabbar-label {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.mobile-sheet {
+  bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+  animation: sheet-up 0.22s ease;
+}
+@keyframes sheet-up {
+  from { transform: translateY(12px); opacity: 0.6; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* ---------- Mobile (≤ 640 px) : interface resserrée, l'échiquier d'abord ---------- */
+@media (max-width: 640px) {
+  .card { padding: 0.85rem; }
+  .player-bar { padding: 0.22rem 0.45rem; gap: 0.45rem; }
+  .avatar { width: 26px; height: 26px; }
+  .play-layout { gap: 0.7rem; }
+  /* Le pied de page desktop est redondant : version et liens vivent dans la
+     feuille de menu mobile. */
+  main > footer { display: none; }
+  .app-mobile-header {
+    padding-top: calc(0.4rem + env(safe-area-inset-top, 0px));
+  }
+  .icon-btn { height: 2.2rem; width: 2.2rem; }
+}
+/* En portrait, l'échiquier occupe toute la largeur (le budget vertical
+   100dvh reste appliqué en paysage). */
+@media (max-width: 640px) and (orientation: portrait) {
+  .board-frame { max-width: 100% !important; }
+}
+
 /* ---------- Paramètres : section Expérimentale ---------- */
 .experimental-badge {
   display: inline-flex;
@@ -559,6 +612,7 @@ html[data-anim='aucune'] .animate-move { animation: none !important; transition:
 /* ---------- Mode focus (expérimental) : masquer la coque de navigation ---------- */
 body.focus-mode aside[aria-label='Navigation principale'],
 body.focus-mode .app-mobile-header,
+body.focus-mode .mobile-tabbar,
 body.focus-mode footer {
   display: none !important;
 }
@@ -581,6 +635,7 @@ body.focus-mode .play-layout {
 /* ---------- Mode zen : ne garder que la partie ---------- */
 body.zen-mode aside[aria-label='Navigation principale'],
 body.zen-mode .app-mobile-header,
+body.zen-mode .mobile-tabbar,
 body.zen-mode footer,
 body.zen-mode .play-aside,
 body.zen-mode .play-coach-card {

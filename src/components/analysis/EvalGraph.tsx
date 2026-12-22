@@ -28,7 +28,7 @@ export function EvalGraph({ evals, currentPly, onSelect }: Props) {
   const colors: Record<string, string> = {
     brillant: '#2bb3a3', excellent: '#6f9fd8', meilleur: '#8fbf5a', bon: '#94a58b',
     theorie: '#b98a5f', imprecision: '#e6bd3c', erreur: '#e08b32', gaffe: '#cf5350',
-    coupManque: '#cf5350', inconnu: '#8a8a8a',
+    coupManque: '#cf5350', force: '#8a8a8a', inconnu: '#8a8a8a',
   }
 
   return (
@@ -43,7 +43,7 @@ export function EvalGraph({ evals, currentPly, onSelect }: Props) {
       <polygon points={`10,${H / 2} ${points} ${x(n - 1)},${H / 2}`} fill="url(#evalGrad)" />
       <polyline points={points} fill="none" stroke="var(--accent)" strokeWidth="1.8" strokeLinejoin="round" />
       {evals.map((e, i) =>
-        e.classification !== 'bon' && e.classification !== 'inconnu' ? (
+        e.classification !== 'bon' && e.classification !== 'force' && e.classification !== 'inconnu' ? (
           <circle key={i} cx={x(i)} cy={y(e.evalAfterCp ?? 0)} r="4" fill={colors[e.classification]} stroke="var(--surface)" strokeWidth="1.5">
             <title>{`${e.san} : ${e.classification}`}</title>
           </circle>

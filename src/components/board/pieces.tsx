@@ -25,71 +25,91 @@ const STROKE_W = 4
 
 type ShapeFn = (c: PieceColors, sw: number) => ReactNode
 
+/** Trait des détails fins (crinière, fente, bandes) : proportionnel au contour. */
+const detail = (sw: number): number => Math.max(2.2, sw - 1.2)
+
 /** Socle commun à toutes les pièces. */
 const base = (c: PieceColors, sw: number) => (
   <rect x="24" y="83" width="52" height="9" rx="3.5" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
 )
 
+/** Plinthe intermédiaire : harmonise le pied des six pièces (refonte 0.9.2). */
+const foot = (c: PieceColors, sw: number) => (
+  <rect x="27" y="78" width="46" height="5" rx="2" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+)
+
 const SHAPES: Record<string, ShapeFn> = {
-  /* Pion : tête ronde, cou, corps en cloche */
+  /* Pion : tête ronde, collerette, fût effilé */
   p: (c, sw) => (
     <g>
-      <path d="M40 47 C40 58 34 64 30 72 L70 72 C66 64 60 58 60 47 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
-      <circle cx="50" cy="33" r="13" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <circle cx="50" cy="46" r="11" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <path d="M41 60 H59 L57 66 H43 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      <path d="M46 66 C46 72 43 77 40 78 H60 C57 77 54 72 54 66 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      {foot(c, sw)}
       {base(c, sw)}
     </g>
   ),
-  /* Tour : créneaux, corps trapézoïdal, bande */
+  /* Tour : créneaux francs, fût légèrement évasé, bande marquée */
   r: (c, sw) => (
     <g>
-      <path d="M27 19 h10 v8 h9 v-8 h8 v8 h9 v-8 h10 v14 L69 40 H31 L27 33 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
-      <path d="M33 40 L36 66 H64 L67 40 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
-      <rect x="29" y="66" width="42" height="8" rx="2" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <path d="M30 18 H40 V25 H45 V18 H55 V25 H60 V18 H70 V31 L66 36 H34 L30 31 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      <path d="M36 36 L33 72 H67 L64 36 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      <path d="M32 60 H68" stroke={c.stroke} strokeWidth={detail(sw)} strokeLinecap="round" />
+      {foot(c, sw)}
       {base(c, sw)}
     </g>
   ),
-  /* Fou : mitre avec fente, collerette, corps */
+  /* Fou : boule, mitre à fente diagonale, collerette, fût */
   b: (c, sw) => (
     <g>
-      <circle cx="50" cy="17" r="6" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
-      <path d="M50 25 C63 33 68 45 61 56 L39 56 C32 45 37 33 50 25 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
-      <path d="M50 34 L50 50" stroke={c.stroke} strokeWidth={Math.max(2.5, sw - 1)} strokeLinecap="round" />
-      <path d="M38 56 C34 62 33 68 34 72 H66 C67 68 66 62 62 56 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      <circle cx="50" cy="16" r="5.5" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <path d="M50 24 C60 30 65 40 60 51 C57 56 43 56 40 51 C35 40 40 30 50 24 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      <path d="M44 39 L56 31" stroke={c.stroke} strokeWidth={detail(sw)} strokeLinecap="round" />
+      <path d="M40 51 C36 55 35 59 36 63 H64 C65 59 64 55 60 51 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      <path d="M42 63 C42 70 40 75 38 78 H62 C60 75 58 70 58 63 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      {foot(c, sw)}
       {base(c, sw)}
     </g>
   ),
-  /* Cavalier : profil de tête de cheval, crinière, œil */
+  /* Cavalier : profil de cheval à gauche — chanfrein net, double oreille,
+     crinière en trait, encolure puissante. Refonte 0.9.2 (pièce prioritaire). */
   n: (c, sw) => (
     <g>
       <path
-        d="M32 72 C30 60 33 52 40 49 C36 45 35 39 37 33 L29 28 C26 26 28 21 31 21 L40 23 C44 14 54 11 62 16 C72 22 76 36 72 50 C69 61 63 68 60 72 Z"
+        d="M46 78 C44 70 40 64 36 58 C32 55 27 51 24 47 C21 44 20 40 22 37 C25 33 30 29 35 26 C38 24 41 22 43 21 L41 11 L47 17 C48 14 50 13 52 16 L53 21 C57 26 61 33 63 40 C66 50 68 62 67 78 Z"
         fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round"
       />
-      <circle cx="58" cy="30" r="2.6" fill={c.stroke} />
-      <path d="M37 33 L44 34" stroke={c.stroke} strokeWidth={Math.max(2.5, sw - 1)} strokeLinecap="round" />
+      <path d="M52 27 C58 37 62 49 62 61" fill="none" stroke={c.stroke} strokeWidth={detail(sw)} strokeLinecap="round" />
+      <circle cx="37" cy="27" r="2.6" fill={c.stroke} />
+      <path d="M23 40 C25 41 27 42 28 44" fill="none" stroke={c.stroke} strokeWidth={detail(sw)} strokeLinecap="round" />
+      {foot(c, sw)}
       {base(c, sw)}
     </g>
   ),
-  /* Dame : couronne à cinq pointes perlées, corps élancé */
+  /* Dame : couronne à cinq pointes perlées, bandes, corps élancé */
   q: (c, sw) => (
     <g>
-      <circle cx="27" cy="21" r="4" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
-      <circle cx="38" cy="14" r="4" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
-      <circle cx="50" cy="11" r="4.4" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
-      <circle cx="62" cy="14" r="4" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
-      <circle cx="73" cy="21" r="4" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
-      <path d="M29 25 L36 46 H64 L71 25 L63 38 L57 18 L50 38 L43 18 L37 38 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
-      <path d="M36 46 C33 56 33 66 35 72 H65 C67 66 67 56 64 46 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      <circle cx="27" cy="21" r="3.6" fill={c.fill} stroke={c.stroke} strokeWidth={Math.max(2.6, sw - 0.6)} />
+      <circle cx="38" cy="14" r="3.6" fill={c.fill} stroke={c.stroke} strokeWidth={Math.max(2.6, sw - 0.6)} />
+      <circle cx="50" cy="11" r="4" fill={c.fill} stroke={c.stroke} strokeWidth={Math.max(2.6, sw - 0.6)} />
+      <circle cx="62" cy="14" r="3.6" fill={c.fill} stroke={c.stroke} strokeWidth={Math.max(2.6, sw - 0.6)} />
+      <circle cx="73" cy="21" r="3.6" fill={c.fill} stroke={c.stroke} strokeWidth={Math.max(2.6, sw - 0.6)} />
+      <path d="M29 24 L36 46 H64 L71 24 L63 37 L57 19 L50 37 L43 19 L37 37 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      <path d="M36 46 C33 56 33 68 35 78 H65 C67 68 67 56 64 46 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      <path d="M36 58 H64" stroke={c.stroke} strokeWidth={detail(sw)} strokeLinecap="round" />
+      {foot(c, sw)}
       {base(c, sw)}
     </g>
   ),
-  /* Roi : croix, couronne, corps ample */
+  /* Roi : croix, dôme couronné, ceinture, corps ample */
   k: (c, sw) => (
     <g>
-      <rect x="46.5" y="8" width="7" height="20" rx="2" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
-      <rect x="40" y="14.5" width="20" height="7" rx="2" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
-      <path d="M50 30 C38 30 32 38 33 47 L37 72 H63 L67 47 C68 38 62 30 50 30 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
-      <path d="M38 52 H62" stroke={c.stroke} strokeWidth={Math.max(2.5, sw - 1)} strokeLinecap="round" />
+      <rect x="46.5" y="8" width="7" height="20" rx="2" fill={c.fill} stroke={c.stroke} strokeWidth={Math.max(2.6, sw - 0.4)} />
+      <rect x="40" y="14.5" width="20" height="7" rx="2" fill={c.fill} stroke={c.stroke} strokeWidth={Math.max(2.6, sw - 0.4)} />
+      <path d="M50 30 C41 30 35 36 36 44 L38 50 H62 L64 44 C65 36 59 30 50 30 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      <path d="M38 50 C34 58 33 68 35 78 H65 C67 68 66 58 62 50 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round" />
+      <path d="M40 56 H60" stroke={c.stroke} strokeWidth={detail(sw)} strokeLinecap="round" />
+      {foot(c, sw)}
       {base(c, sw)}
     </g>
   ),
@@ -121,9 +141,12 @@ const GEOMETRIC: Record<string, ShapeFn> = {
   ),
   n: (c, sw) => (
     <g>
-      <path d="M30 74 V56 L42 42 L48 22 L64 26 L74 44 L72 74 Z" fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="miter" />
-      <circle cx="58" cy="36" r="2.8" fill={c.stroke} />
-      <rect x="26" y="80" width="48" height="10" rx="2" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
+      <path d="M44 78 L42 62 L34 52 L26 44 L28 36 L36 30 L40 20 L46 12 L52 20 L58 22 L74 44 L74 78 Z"
+        fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="miter" />
+      <circle cx="40" cy="27" r="2.8" fill={c.stroke} />
+      <path d="M46 30 L52 44" stroke={c.stroke} strokeWidth={detail(sw)} strokeLinecap="round" />
+      {foot(c, sw)}
+      <rect x="26" y="83" width="48" height="9" rx="2" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
     </g>
   ),
   q: (c, sw) => (
@@ -211,11 +234,11 @@ function specialMark(type: string, c: PieceColors, accent: string, set: PieceSet
       break
   }
 
-  // Accent sur la pièce elle-même.
-  if (type === 'n') marks.push(<circle key="eye" cx="58" cy="30" r="2.4" fill={accent} />)
-  if (type === 'r') marks.push(<path key="band" d="M34 69 H66" stroke={accent} strokeWidth={1.6} strokeLinecap="round" opacity="0.9" />)
-  if (type === 'b') marks.push(<circle key="tip" cx="50" cy="17" r="2.3" fill={accent} />)
-  if (type === 'p') marks.push(<circle key="collar" cx="50" cy="47" r="2" fill={accent} />)
+  // Accent sur la pièce elle-même (coordonnées alignées sur la refonte 0.9.2).
+  if (type === 'n') marks.push(<circle key="eye" cx="37" cy="27" r="2.4" fill={accent} />)
+  if (type === 'r') marks.push(<path key="band" d="M34 60 H66" stroke={accent} strokeWidth={1.6} strokeLinecap="round" opacity="0.9" />)
+  if (type === 'b') marks.push(<circle key="tip" cx="50" cy="16" r="2.3" fill={accent} />)
+  if (type === 'p') marks.push(<circle key="collar" cx="50" cy="63" r="2" fill={accent} />)
 
   // Les pièces royales portent les ornements les plus visibles du skin.
   if (type === 'q') {

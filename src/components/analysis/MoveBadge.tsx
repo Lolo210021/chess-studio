@@ -17,6 +17,7 @@ const BADGES: Record<MoveClassification, { symbol: string; color: string; bg: st
   erreur: { symbol: '?', color: '#e08b32', bg: 'rgba(224,139,50,.14)' },
   gaffe: { symbol: '??', color: '#cf5350', bg: 'rgba(207,83,80,.16)' },
   coupManque: { symbol: '✗', color: '#cf5350', bg: 'rgba(207,83,80,.14)' },
+  force: { symbol: '⇒', color: '#8a8a8a', bg: 'rgba(138,138,138,.12)' },
   inconnu: null,
 }
 
@@ -38,7 +39,7 @@ export function MoveBadge({ classification, size = 'md' }: { classification: Mov
 
 /** Légende complète des classements de la revue de partie. */
 export function BadgeLegend() {
-  const classes: MoveClassification[] = ['brillant', 'excellent', 'meilleur', 'bon', 'theorie', 'imprecision', 'erreur', 'gaffe', 'coupManque']
+  const classes: MoveClassification[] = ['brillant', 'excellent', 'meilleur', 'bon', 'theorie', 'imprecision', 'erreur', 'gaffe', 'coupManque', 'force']
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-[var(--text-dim)]" aria-label="Légende des badges">
       {classes.map((c) => (

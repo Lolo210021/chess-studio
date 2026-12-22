@@ -6,6 +6,7 @@ import type { ChessEngine, EngineResult } from './types'
 import type { EngineAnalysis } from '../types'
 import { bookMove } from '../lib/openings'
 import { humanThinkDelayMs, pickHumanMove } from './humanBots'
+import { unifiedFromEngine, unifiedToAnalysisList, type UnifiedEngine } from './unified'
 
 export const simpleEngine = new SimpleEngine()
 /** Build léger (WASM ≈ 360 Ko) : prêt en < 1 s, utilisé pour le direct, la revue et les bots forts. */
@@ -313,13 +314,22 @@ export async function chooseBotMove(fen: string, bot: BotProfile): Promise<Engin
 }
 
 /** Analyse avec le meilleur moteur disponible (utilisé par la page Analyse). */
+/**
+ * Analyse multi-lignes via le contrat unifié (Studio Engine 5) : Stockfish
+ * d'abord — désormais avec un vrai multi-variantes UCI (3 lignes) — puis
+ * Studio Engine en repli. Sortie : `EngineAnalysis[]`, score blancs.
+ */
+let unifiedFast: UnifiedEngine | null = null
+
 export async function analyzeWithFallback(fen: string, depth: number, timeMs: number): Promise<EngineAnalysis[]> {
   if (await checkStockfish() && activeStockfish) {
     try {
-      const res = await activeStockfish.analyzePosition(fen, { depth, timeMs })
-      if (res.length) return res
+      unifiedFast ??= unifiedFromEngine(activeStockfish)
+      const unified = await unifiedFast.analyze(fen, { depth, timeMs, multipv: 3 })
+      if (unified.bestMoveUci) return unifiedToAnalysisList(unified)
     } catch {
-      /* repli */
+      unifiedFast = null // worker en échec : on repartira de zéro au prochain appel
+      /* repli Studio Engine */
     }
   }
   return simpleEngine.analyzePosition(fen, { depth, timeMs })

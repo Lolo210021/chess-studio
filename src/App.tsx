@@ -34,6 +34,14 @@ const NAV: { label: string; items: { to: string; label: string; icon: IconName }
   },
 ]
 
+/** Onglets essentiels de la barre mobile (le « Plus » ouvre la feuille de menu). */
+const MOBILE_TABS: { to: string; label: string; icon: IconName }[] = [
+  { to: '/', label: 'Accueil', icon: 'knight' },
+  { to: '/jouer', label: 'Jouer', icon: 'swords' },
+  { to: '/puzzles', label: 'Puzzles', icon: 'target' },
+  { to: '/analyse', label: 'Analyse', icon: 'hat' },
+]
+
 /** Résout le mode 'auto' selon la préférence système. */
 export function resolveTheme(mode: ThemeMode): 'sombre' | 'clair' {
   if (mode === 'auto') {
@@ -194,27 +202,21 @@ export default function App() {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="app-mobile-header sticky top-0 z-30 flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg)]/90 px-4 py-2.5 backdrop-blur md:hidden">
+          <header className="app-mobile-header sticky top-0 z-30 flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg)]/90 px-4 py-2 backdrop-blur md:hidden">
             <NavLink to="/" aria-label="Accueil" onClick={closeMenu}>
               <Brand compact />
             </NavLink>
-            <div className="flex items-center gap-1.5">
-              <span className="chip mono text-[var(--accent)]">{rating}</span>
-              <button
-                className="icon-btn h-9 w-9"
-                aria-expanded={menuOpen}
-                aria-controls="mobile-nav"
-                aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
-                onClick={() => setMenuOpen((o) => !o)}
-              >
-                <Icon name={menuOpen ? 'x' : 'menu'} size={18} />
-              </button>
-            </div>
+            <span className="chip mono text-[var(--accent)]">{rating}</span>
           </header>
 
+          {/* Feuille de menu mobile : ouverte depuis l'onglet « Plus » de la barre. */}
           {menuOpen && (
-            <nav id="mobile-nav" className="border-b border-[var(--border)] bg-[var(--bg-deep)] px-4 pb-4 pt-2 md:hidden">
-              <NavLink to="/jouer" className="side-cta mt-2" onClick={closeMenu}>
+            <div className="fixed inset-0 z-30 bg-black/45 backdrop-blur-[2px] md:hidden" onClick={closeMenu} aria-hidden />
+          )}
+          {menuOpen && (
+            <nav id="mobile-nav" className="mobile-sheet fixed inset-x-0 z-40 max-h-[68vh] overflow-y-auto rounded-t-2xl border-t border-[var(--border)] bg-[var(--bg-deep)] px-4 pb-5 pt-3 shadow-2xl md:hidden" aria-label="Menu mobile">
+              <div className="mx-auto mb-2 h-1 w-10 rounded-full" style={{ background: 'var(--border)' }} aria-hidden />
+              <NavLink to="/jouer" className="side-cta mt-1" onClick={closeMenu}>
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px]" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }} aria-hidden>
                   <Icon name="swords" size={16} />
                 </span>
@@ -235,20 +237,48 @@ export default function App() {
                   ))}
                 </div>
               ))}
-              <div className="mt-4 flex items-center gap-2 border-t border-[var(--border)] pt-3">
-                <NavLink to="/compte" className="nav-link flex-1" onClick={closeMenu}>
-                  <span className="w-4 text-center" aria-hidden><Icon name="user" size={16} /></span>
-                  {account ? account.name : 'Votre compte'}
-                </NavLink>
-                <NavLink to="/parametres" className="nav-link flex-1" onClick={closeMenu}>
-                  <span className="w-4 text-center" aria-hidden><Icon name="gear" size={16} /></span>
-                  Paramètres
-                </NavLink>
+              <div className="mt-3">
+                <p className="mb-1 px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-dim)]">Réglages</p>
+                <div className="flex items-center gap-2">
+                  <NavLink to="/compte" className="nav-link flex-1" onClick={closeMenu}>
+                    <span className="w-4 text-center" aria-hidden><Icon name="user" size={16} /></span>
+                    {account ? account.name : 'Votre compte'}
+                  </NavLink>
+                  <NavLink to="/parametres" className="nav-link flex-1" onClick={closeMenu}>
+                    <span className="w-4 text-center" aria-hidden><Icon name="gear" size={16} /></span>
+                    Paramètres
+                  </NavLink>
+                </div>
+              </div>
+              <div className="mt-4 flex items-center justify-between border-t border-[var(--border)] pt-3 text-[11px] text-[var(--text-dim)]">
+                <NavLink to="/legal" onClick={closeMenu} className="hover:text-[var(--text-soft)]">Mentions légales</NavLink>
+                <NavLink to="/changelog" onClick={closeMenu} className="hover:text-[var(--text-soft)]">Journal des versions</NavLink>
+                <span className="mono">v{APP_VERSION}</span>
               </div>
             </nav>
           )}
 
-          <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-4 pb-16 pt-6 md:px-8 md:pt-8">
+          {/* Barre d'onglets mobile : les destinations essentielles, toujours à portée de pouce. */}
+          <nav className="mobile-tabbar fixed inset-x-0 bottom-0 z-40 flex border-t border-[var(--border)] bg-[var(--bg)]/95 backdrop-blur md:hidden" aria-label="Navigation mobile">
+            {MOBILE_TABS.map((t) => (
+              <NavLink key={t.to} to={t.to} end={t.to === '/'} className={({ isActive }) => `tabbar-item ${isActive ? 'active' : ''}`}>
+                <Icon name={t.icon} size={19} />
+                <span className="tabbar-label">{t.label}</span>
+              </NavLink>
+            ))}
+            <button
+              type="button"
+              className={`tabbar-item ${menuOpen ? 'active' : ''}`}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-nav"
+              onClick={() => setMenuOpen((o) => !o)}
+            >
+              <Icon name={menuOpen ? 'x' : 'menu'} size={19} />
+              <span className="tabbar-label">Plus</span>
+            </button>
+          </nav>
+
+          <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-4 pb-28 pt-4 md:px-8 md:pb-16 md:pt-8">
             <Suspense fallback={<PageFallback />}>
               <div key={location.pathname} className="fade-up">
                 <Outlet />
