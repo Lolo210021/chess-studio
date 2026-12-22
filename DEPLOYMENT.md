@@ -6,6 +6,7 @@ Chess Studio est une application 100 % statique : le dossier `dist/` après
 ## 1. Build
 ```bash
 npm ci
+npm run assets:ort   # copie les runtimes ONNX dans public/ort (non versionnés)
 npm run build
 ```
 
