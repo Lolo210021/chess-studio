@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b --noEmit",
+    "android:build": "./scripts/android-build.sh",
     "site:dev": "node website/dev.mjs",
     "site:build": "vite build --config website/vite.config.ts",
     "site:preview": "vite preview --config website/vite.config.ts",

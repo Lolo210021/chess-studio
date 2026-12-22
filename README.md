@@ -75,12 +75,13 @@ Aucune clé API n'est durecodée dans le code. Le projet n'utilise pas de variab
 
 ## Android
 
-Une version Android de Chess Studio est disponible sous forme d'APK généré via Capacitor.
+Une version Android de Chess Studio est disponible sous forme d'APK généré via Capacitor (plateforme `android/` régénérée avec `npx cap add android`).
 
-- **Fichier** : `android/app/build/outputs/apk/debug/app-debug.apk` (99,7 Mo)
-- **Construction** : `./gradlew :app:assembleDebug` (nécessite Java 17 + Android SDK)
-- **Interface** : Design "Luxe" Apple préservé — squircles (`corner-shape: superellipse(5)`), typographie Iowan Old Style, palette laiton `#c9a86a`
-- **Fonctionnalités** : Parties, puzzles, création, analyse, 55 bots, moteurs Stockfish + Studio Engine, 11 skins
+- **Fichier** : `android/app/build/outputs/apk/debug/app-debug.apk` (~19 Mo)
+- **Construction automatisée** : `./scripts/android-build.sh` (build web → `www/` → `npx cap sync` → correctif Java 17 → `assembleDebug`)
+- **Prérequis** : JDK 17 (`brew install openjdk@17`), Android SDK (`~/Library/Android/sdk`), et `android/local.properties` pointant vers lui
+- **Version** : `versionName` suit la version de l'app (`0.8.1`) — voir `android/app/build.gradle`
 - **Installation** : `adb install android/app/build/outputs/apk/debug/app-debug.apk`
 
 > Note : Ce build est debug. Pour un release APK, une configuration de signature (keystore) est nécessaire.
+> Les fichiers `app/capacitor.build.gradle` et `capacitor-cordova-android-plugins/build.gradle` sont régénérés par Capacitor en Java 21 : le script applique le correctif Java 17 après chaque `cap sync`.

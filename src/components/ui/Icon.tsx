@@ -9,7 +9,7 @@ export type IconName =
   | 'left' | 'right' | 'first' | 'last' | 'trophy' | 'hourglass' | 'x' | 'handshake' | 'clock'
   | 'menu' | 'grid' | 'trash' | 'copy' | 'chat' | 'sun' | 'moon' | 'monitor'
   | 'volume' | 'mute' | 'download' | 'upload' | 'info' | 'plus' | 'minus' | 'search'
-  | 'eye' | 'eyeOff' | 'undo'
+  | 'eye' | 'eyeOff' | 'undo' | 'link'
 
 const PATHS: Record<IconName, React.ReactNode> = {
   bolt: <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" />,
@@ -197,6 +197,12 @@ const PATHS: Record<IconName, React.ReactNode> = {
     <g>
       <path d="M9 14 4 9l5-5" />
       <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+    </g>
+  ),
+  link: (
+    <g>
+      <path d="M10.5 13.5a4 4 0 0 0 5.66 0l3-3a4 4 0 1 0-5.66-5.66l-1.6 1.6" />
+      <path d="M13.5 10.5a4 4 0 0 0-5.66 0l-3 3a4 4 0 1 0 5.66 5.66l1.6-1.6" />
     </g>
   ),
 }

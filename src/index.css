@@ -685,7 +685,9 @@ html[data-ui='luxe'] .rounded-full {
 
 html[data-ui='luxe']:not(.dark) {
   --bg: #f5f5f7;
-  --bg-deep: #000000;
+  /* Verre de navigation clair par défaut : l'ancien `#000000` était un reste
+     d'itération — tout élément utilisant --bg-deep hors sidebar devenait noir. */
+  --bg-deep: rgba(255, 255, 255, 0.8);
   --surface: #ffffff;
   --surface-2: #f5f5f7;
   --surface-3: #e8e8ed;
@@ -1079,7 +1081,10 @@ html[data-ui='luxe'] :focus-visible {
 /* L'accent utilisateur est un concept Classique : Luxe reste Apple Blue. */
 html[data-ui='luxe'] .accent-swatch { opacity: 0.35; }
 
-/* Reduced transparency : les surfaces restent lisibles (pas de noir accidentel). */
+/* Reduced transparency : les surfaces restent lisibles. La navigation opaque
+   suit le thème : blanc presque plein en clair, noir presque plein en sombre
+   (l'ancienne règle unique rendait la sidebar noire avec du texte sombre en
+   mode clair — illisible). */
 @media (prefers-reduced-transparency: reduce) {
   html[data-ui='luxe'] .card,
   html[data-ui='luxe'] .panel,
@@ -1088,8 +1093,14 @@ html[data-ui='luxe'] .accent-swatch { opacity: 0.35; }
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
-  html[data-ui='luxe'] aside[aria-label='Navigation principale'],
-  html[data-ui='luxe'] .app-mobile-header {
+  html[data-ui='luxe']:not(.dark) aside[aria-label='Navigation principale'],
+  html[data-ui='luxe']:not(.dark) .app-mobile-header {
+    background: rgba(255, 255, 255, 0.97) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html[data-ui='luxe'].dark aside[aria-label='Navigation principale'],
+  html[data-ui='luxe'].dark .app-mobile-header {
     background: rgba(0, 0, 0, 0.94) !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;

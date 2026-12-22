@@ -17,6 +17,7 @@ import { analyzeFast } from '../engine'
 import { playSound } from '../lib/sounds'
 import { EvalBar } from '../components/analysis/EvalBar'
 import { gameStatus, newId, uciToMove, classifyMove, replaySan, materialBalance, materialScore } from '../lib/chessUtils'
+import { parseSharedFen, shareUrlForFen } from '../lib/sharing'
 import { PIECE_VALUES } from '../engine/simpleEngineAnalysis'
 import { findHangingPieces } from '../lib/coach'
 import { isBookMove, openingName, bookAt } from '../lib/openings'
@@ -167,6 +168,21 @@ export default function PlayPage() {
     const requested = parseModeQuery(searchParams.get('mode'))
     if (requested) setMode(requested)
   }, [searchParams, phase])
+  // Position partagée : `#/jouer?fen=<FEN>` préremplit « Position de départ ».
+  useEffect(() => {
+    if (phase !== 'setup') return
+    const res = parseSharedFen(searchParams.get('fen'))
+    if (!res) return
+    if (!res.ok) {
+      notify(`Position partagée invalide : ${res.error}`, 'error')
+      return
+    }
+    const entry = { id: 'partage', label: 'Position partagée', fen: res.fen }
+    setSharedStart(entry)
+    setStartId('partage')
+    notify('Position partagée chargée.', 'success')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams])
   const initialBot = botForDefaultLevel(settings.defaultBotLevel)
   const [botId, setBotId] = useState(initialBot.id)
   const [difficulty, setDifficulty] = useState<BotDifficulty>(() => difficultyForLevel(initialBot.level))
@@ -181,6 +197,8 @@ export default function PlayPage() {
   const [customInc, setCustomInc] = useState(2)
   const [startId, setStartId] = useState('start')
   const [panelTab, setPanelTab] = useState<'coups' | 'options'>('coups')
+  /** Position reçue par lien partagé (`#/jouer?fen=…`). */
+  const [sharedStart, setSharedStart] = useState<{ id: string; label: string; fen: string } | null>(null)
 
   const gameRef = useRef(new Chess())
   const [fen, setFen] = useState(gameRef.current.fen())
@@ -533,7 +551,7 @@ export default function PlayPage() {
     const tc = TIME_CONTROLS.find((t) => t.id === tcId) ?? TIME_CONTROLS[0]
     const effectiveTc: TimeControl =
       tc.id === 'custom' ? { id: 'custom', label: `Perso ${customBase}+${customInc}`, baseSeconds: customBase * 60, incrementSeconds: customInc } : tc
-    const start = STARTS.find((s) => s.id === startId) ?? STARTS[0]
+    const start = (startId === 'partage' && sharedStart) ? sharedStart : (STARTS.find((s) => s.id === startId) ?? STARTS[0])
     startFenRef.current = start.fen === STARTS[0].fen ? null : start.fen
     gameRef.current = new Chess(start.fen)
     tcRef.current = effectiveTc
@@ -1020,6 +1038,9 @@ export default function PlayPage() {
   }
 
   const copyFen = () => copyText(gameRef.current.fen(), 'FEN copié.')
+  /** Partage : un lien URL contenant le FEN, rouvrable dans la page Jouer. */
+  const sharePosition = () =>
+    copyText(shareUrlForFen(gameRef.current.fen()), 'Lien de position copié.')
   const copyPgn = () => {
     if (gameRef.current.history().length === 0) {
       notify('Aucun coup à copier.', 'error')
@@ -1360,6 +1381,7 @@ export default function PlayPage() {
                 <h2 className="mb-2 text-[14px] font-semibold">Position de départ</h2>
                 <select className="input max-w-sm" value={startId} onChange={(e) => setStartId(e.target.value)} aria-label="Position de départ">
                   {STARTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                  {sharedStart && <option key={sharedStart.id} value={sharedStart.id}>{sharedStart.label}</option>}
                 </select>
               </div>
             </section>
@@ -1657,6 +1679,7 @@ export default function PlayPage() {
               <Button onClick={takeback} disabled={!canUndo}><Icon name="undo" size={14} /> Annuler le coup</Button>
               <Button onClick={exportCurrentPgn}><Icon name="download" size={14} /> Exporter PGN</Button>
               <Button onClick={copyFen}><Icon name="copy" size={14} /> Copier FEN</Button>
+              <Button onClick={sharePosition}><Icon name="link" size={14} /> Partager la position</Button>
               <Button onClick={copyPgn}><Icon name="copy" size={14} /> Copier PGN</Button>
             </div>
             {settings.advancedAIMoveExplanation && modeRef.current === 'bot' && moveExplanation && (

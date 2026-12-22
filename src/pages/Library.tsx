@@ -7,6 +7,7 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { useToast } from '../components/ui/Toast'
 import type { MoveEvaluation } from '../types'
 import { gameModeOf, gameOpponentShort } from '../lib/gameSetup'
+import { exportAllPgn } from '../lib/sharing'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Icon } from '../components/ui/Icon'
 
@@ -39,7 +40,29 @@ export default function LibraryPage() {
         eyebrow="Archives"
         title="Bibliothèque"
         subtitle="Vos parties restent sur cet appareil. Filtrez, rouvrez dans Maestro ou exportez le PGN."
-        actions={<span className="chip">{games.length} partie{games.length > 1 ? 's' : ''}</span>}
+        actions={
+          <div className="flex items-center gap-2">
+            {filtered.length > 0 && (
+              <Button
+                onClick={() => {
+                  const { content, count } = exportAllPgn(filtered)
+                  if (count === 0) { notify('Aucun PGN à exporter.', 'error'); return }
+                  const blob = new Blob([content], { type: 'text/plain' })
+                  const url = URL.createObjectURL(blob)
+                  const a = document.createElement('a')
+                  a.href = url
+                  a.download = `chess-studio-${count}-parties.pgn`
+                  a.click()
+                  URL.revokeObjectURL(url)
+                  notify(`${count} partie(s) exportée(s).`, 'success')
+                }}
+              >
+                <Icon name="download" size={13} /> Tout exporter
+              </Button>
+            )}
+            <span className="chip">{games.length} partie{games.length > 1 ? 's' : ''}</span>
+          </div>
+        }
       />
 
       <div className="segmented" role="group" aria-label="Filtrer les parties">
