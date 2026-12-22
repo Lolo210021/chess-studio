@@ -49,6 +49,107 @@ function plausibleMove(game: Chess): { lan: string; san: string } | null {
   return { lan: last.lan, san: last.san }
 }
 
+// ----- Tempéraments (style) — biais humains, jamais de triche -----
+
+const PIECE_VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
+
+const moveToObj = (u: string) => ({
+  from: u.slice(0, 2),
+  to: u.slice(2, 4),
+  promotion: u[4] || undefined,
+})
+
+/**
+ * Sacrifice candidat : la pièce qui bouge (≥ cavalier) peut être capturée par
+ * l'adversaire après le coup. Valeur = taille de l'offrande.
+ */
+function sacrificeCandidates(game: Chess): Array<{ lan: string; san: string; value: number }> {
+  const fen = game.fen()
+  const out: Array<{ lan: string; san: string; value: number }> = []
+  for (const m of game.moves({ verbose: true })) {
+    if (m.piece === 'k' || (PIECE_VALUE[m.piece] ?? 0) < 3) continue
+    const probe = new Chess(fen)
+    try {
+      probe.move(moveToObj(m.lan))
+    } catch {
+      continue
+    }
+    const offered = probe.moves({ verbose: true }).some((c) => c.to === m.to && c.captured)
+    if (offered) out.push({ lan: m.lan, san: m.san, value: PIECE_VALUE[m.piece] })
+  }
+  return out
+}
+
+/** Coups qui donnent échec (le SAN de chess.js marque '+' ou '#'). */
+function checkingMoves(game: Chess): Array<{ lan: string; san: string }> {
+  return game
+    .moves({ verbose: true })
+    .filter((m) => m.san.includes('+') || m.san.includes('#'))
+    .map((m) => ({ lan: m.lan, san: m.san }))
+}
+
+/**
+ * Le coup laisse-t-il une pièce (≥ cavalier) en prise gratuite ou gagnante ?
+ * « Gagnante » : la capture rapporte plus que ce qu'elle coûte même en cas
+ * de recapture. Mesure honnête, calculée coup par coup avec chess.js.
+ * Exportée : utilisée par les tests pour vérifier le tempérament « rempart ».
+ */
+export function leavesLoosePiece(fen: string, uci: string): boolean {
+  const probe = new Chess(fen)
+  try {
+    probe.move(moveToObj(uci))
+  } catch {
+    return false
+  }
+  for (const c of probe.moves({ verbose: true })) {
+    if (!c.captured) continue
+    const captured = PIECE_VALUE[c.captured] ?? 0
+    if (captured < 3) continue
+    const after = new Chess(probe.fen())
+    try {
+      after.move({ from: c.from, to: c.to, promotion: c.promotion })
+    } catch {
+      continue
+    }
+    const recapture = after.moves({ verbose: true }).some((r) => r.to === c.to && r.captured)
+    const capturer = PIECE_VALUE[c.piece] ?? 0
+    if (!recapture || capturer < captured) return true
+  }
+  return false
+}
+
+/**
+ * Applique le tempérament du bot au choix final.
+ * Retourne le coup « de style » s'il prend la main, sinon null (le choix
+ * normal du moteur s'applique).
+ */
+function applyStyle(
+  game: Chess,
+  style: NonNullable<NonNullable<BotProfile['human']>['style']>,
+): { lan: string; san: string } | null {
+  if (style === 'sacrificeur') {
+    // Un romantique offre du matériel pour l'initiative, environ un coup sur trois.
+    if (Math.random() >= 0.35) return null
+    const candidates = sacrificeCandidates(game)
+    if (candidates.length === 0) return null
+    const total = candidates.reduce((a, c) => a + c.value, 0)
+    let roll = Math.random() * total
+    for (const c of candidates) {
+      roll -= c.value
+      if (roll <= 0) return c
+    }
+    return candidates[candidates.length - 1]
+  }
+  if (style === 'attaquant') {
+    // Un attaquant saute sur l'échec disponible une fois sur deux, même imparfait.
+    if (Math.random() >= 0.5) return null
+    const checks = checkingMoves(game)
+    if (checks.length === 0) return null
+    return checks[Math.floor(Math.random() * checks.length)]
+  }
+  return null
+}
+
 /**
  * Choix du coup pour un bot humain. Asynchrone : le délai de réflexion
  * (intervalle `reactionMs`) est inclus, comme un vrai temps de pensée.
@@ -72,10 +173,13 @@ export async function pickHumanMove(fen: string, bot: BotProfile, options?: { sk
 
   // Le temps de réaction arrive AVANT le calcul : un humain « ressent » puis
   // calcule — et l'interface reste réactive pendant tout le processus.
+  // Peaufinage : en position quasi forcée (≤ 5 coups légaux), un joueur humain
+  // décide nettement plus vite — le délai est réduit de moitié (bornes du bot).
   if (!options?.skipReactionDelay) {
-    await new Promise((resolve) => setTimeout(resolve, humanThinkDelayMs(bot)))
+    let delay = humanThinkDelayMs(bot)
+    if (moves.length <= 5) delay = Math.round(delay / 2)
+    await new Promise((resolve) => setTimeout(resolve, delay))
   }
-
   // Les humains voient le mat en 1… la plupart du temps. Quand ils ne le
   // voient pas, ils ne le trouveront pas « par moteur » : le coup matant est
   // écarté du choix final (c'est ça, rater un mat).
@@ -95,25 +199,39 @@ export async function pickHumanMove(fen: string, bot: BotProfile, options?: { sk
     if (mistake) return finish(mistake.lan, mistake.san, { depth: res.depth, scoreCp: null })
   }
 
-  if (root.length > 1) {
-    const softRoll = Math.random()
-    // Imperfection douce : 2e meilleur coup (~2/3), 3e (~1/3).
-    const pickIndex = softRoll < 0.66 ? 1 : 2
+  // Tempérament : sacrificeur / attaquant peuvent prendre la main sur le
+  // moteur (toujours des coups légaux et plausibles — c'est un choix humain,
+  // pas une faute de calcul).
+  const styleMove = applyStyle(game, traits.style ?? 'equilibre')
+  if (styleMove) return finish(styleMove.lan, styleMove.san, { depth: res.depth, scoreCp: null })
+
+  // Candidat « normal » : erreur douce (2ᵉ/3ᵉ ligne) sinon meilleur coup.
+  let chosen: { uci: string; san: string; score: number | null } | null = null
+  if (root.length > 1 && roll - traits.mistakeChance < traits.softErrorChance) {
+    const pickIndex = Math.random() < 0.66 ? 1 : 2
     const line = root[pickIndex] ?? root[1]
-    if (roll - traits.mistakeChance < traits.softErrorChance && line) {
-      return finish(line.uci, line.san, { depth: res.depth, scoreCp: line.score })
+    if (line) chosen = { uci: line.uci, san: line.san, score: line.score }
+  }
+  if (!chosen && res.bestMoveUci && (!mate || res.bestMoveUci !== mate.lan || spotted)) {
+    chosen = { uci: res.bestMoveUci, san: res.pvSan[0] ?? res.bestMoveUci, score: res.scoreCp }
+  }
+  if (!chosen && root.length > 0) {
+    chosen = { uci: root[0].uci, san: root[0].san, score: root[0].score }
+  }
+
+  if (chosen) {
+    // Rempart : un défensif ne joue pas un coup qui laisse une pièce (≥
+    // cavalier) en prise gratuite ou gagnante quand une alternative sûre existe.
+    if (traits.style === 'rempart' && leavesLoosePiece(fen, chosen.uci)) {
+      const safeLine = root.find((line) => !leavesLoosePiece(fen, line.uci))
+      if (safeLine) return finish(safeLine.uci, safeLine.san, { depth: res.depth, scoreCp: safeLine.score })
+      // Toutes les lignes racine sont douteuses : chercher un coup sûr
+      // parmi tous les coups légaux (défensif = patient).
+      for (const m of game.moves({ verbose: true })) {
+        if (!leavesLoosePiece(fen, m.lan)) return finish(m.lan, m.san, { depth: res.depth, scoreCp: null })
+      }
     }
-  }
-
-  if (res.bestMoveUci && (!mate || res.bestMoveUci !== mate.lan || spotted)) {
-    const san = res.pvSan[0] ?? res.bestMoveUci
-    return finish(res.bestMoveUci, san, { depth: res.depth, scoreCp: res.scoreCp, mateIn: res.mateIn, nodes: res.nodes })
-  }
-
-  // Mat non repéré : coup « humain » parmi les alternatives ou un coup plausible.
-  if (root.length > 0) {
-    const line = root[0]
-    return finish(line.uci, line.san, { depth: res.depth, scoreCp: line.score })
+    return finish(chosen.uci, chosen.san, { depth: res.depth, scoreCp: chosen.score })
   }
   const fallback = plausibleMove(game)
   if (!fallback) throw new Error('Aucun coup légal')

@@ -30,6 +30,8 @@ const DEFAULT_SETTINGS: Settings = {
   advancedAICustomInstructions: '',
   focusMode: false,
   dailyPuzzle: false,
+  fulguranceTelemetry: false,
+  moveTiming: false,
 }
 
 const DEFAULT_STATS: LocalStats = {

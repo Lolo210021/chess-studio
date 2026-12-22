@@ -20,12 +20,12 @@ const LazyBoard = lazy(() => import('../components/board/Board').then((m) => ({ 
 
 /**
  * Nombre de bots annoncés (vérifié : BOTS.length dans src/engine/index.ts).
- * Importer le barrel moteur depuis l'accueil tirait ses 55 profils, l'adaptateur
+ * Importer le barrel moteur depuis l'accueil tirait ses 61 profils, l'adaptateur
  * Stockfish et le client worker (+22 kB et +15 kB avant le premier écran) pour
  * n'afficher qu'un compteur. Le chiffre est donc tenu ici, à mettre en phase
  * avec BOTS ; la source unique idéale serait un module de données bots partagé.
  */
-const BOT_COUNT = 55
+const BOT_COUNT = 61
 
 interface Feature {
   to: string
@@ -78,9 +78,6 @@ export default function HomePage() {
           <div className="home-hero-actions mt-7 flex flex-wrap items-center gap-2.5">
             <button className="btn-primary px-5 py-2.5" onClick={() => navigate('/jouer')}>
               <Icon name="swords" size={15} /> Jouer une partie
-            </button>
-            <button className="btn-secondary px-5 py-2.5" onClick={() => navigate('/jouer?mode=coach')}>
-              <Icon name="hat" size={15} /> Le Coach
             </button>
             <button className="btn-secondary px-5 py-2.5" onClick={() => navigate('/puzzles')}>
               <Icon name="target" size={15} /> Explorer les puzzles
@@ -144,7 +141,8 @@ export default function HomePage() {
               CX est le bot humain de Chess Studio : il réagit avec un vrai temps de réflexion, commet des erreurs
               plausibles, choisit parfois le 2ᵉ ou 3ᵉ meilleur coup — et rate de temps en temps un mat en 1 évident.
               Contrairement à un moteur, il ne calcule pas parfaitement : du Cadet (800 Elo) au Vétéran (1650),
-              il pense, hésite et agit comme un joueur en chair et en os.
+              il pense, hésite et agit comme un joueur en chair et en os — avec ses tempéraments : Sacrifice
+              offre du matériel, Rempart verrouille, Flamme fonce sur le roi.
             </span>
             <span className="mt-3 flex flex-wrap gap-1.5">
               <span className="chip chip-accent">Temps de réaction</span>

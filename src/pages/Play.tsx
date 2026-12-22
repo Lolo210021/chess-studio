@@ -18,11 +18,12 @@ import { playSound } from '../lib/sounds'
 import { EvalBar } from '../components/analysis/EvalBar'
 import { gameStatus, newId, uciToMove, classifyMove, replaySan, materialBalance, materialScore } from '../lib/chessUtils'
 import { parseSharedFen, shareUrlForFen } from '../lib/sharing'
+import { formatMoveSeconds } from '../lib/moveTiming'
 import { PIECE_VALUES } from '../engine/simpleEngineAnalysis'
 import { findHangingPieces } from '../lib/coach'
 import { isBookMove, openingName, bookAt } from '../lib/openings'
 import { evalToWhiteCp } from '../lib/gameReview'
-import { Fulgurance } from '../lib/fulgurance'
+import { Fulgurance, type FulguranceStats } from '../lib/fulgurance'
 import { AdaptiveCoach } from '../lib/adaptiveCoach'
 import { requiresBotSelection, gameModeOf, gameOpponentShort } from '../lib/gameSetup'
 import { botLine, botReplyTo, botReact } from '../lib/botChat'
@@ -204,6 +205,11 @@ export default function PlayPage() {
   const gameRef = useRef(new Chess())
   /** FULGURANCE : moteur anti-latence (coups légaux pré-calculés). */
   const fulguranceRef = useRef(new Fulgurance())
+  /** Expérimental : télémétrie FULGURANCE affichée dans la partie. */
+  const [fulguranceStats, setFulguranceStats] = useState<FulguranceStats | null>(null)
+  /** Expérimental : temps réel écoulé entre deux coups consécutifs. */
+  const [lastMoveMs, setLastMoveMs] = useState<number | null>(null)
+  const lastPositionTsRef = useRef<number>(0)
   const [fen, setFen] = useState(gameRef.current.fen())
   const [moves, setMoves] = useState<string[]>([])
   const [viewPly, setViewPly] = useState(0)
@@ -734,6 +740,7 @@ export default function PlayPage() {
     (uci: string) => {
       const g = gameRef.current
       fenBeforeRef.current = g.fen()
+      const moveStartTs = performance.now()
       let mv: ReturnType<Chess['move']>
       try {
         mv = g.move(uciToMove(uci))
@@ -756,6 +763,15 @@ export default function PlayPage() {
       setMoves(g.history())
       setFen(g.fen())
       setViewPly(g.history().length)
+      // Chronométrage par coup (expérimental) : temps réel entre le coup
+      // précédent et celui-ci. Au premier coup, on pose seulement la base.
+      if (g.history().length === 1) {
+        lastPositionTsRef.current = moveStartTs
+        setLastMoveMs(null)
+      } else if (lastPositionTsRef.current > 0) {
+        setLastMoveMs(moveStartTs - lastPositionTsRef.current)
+        lastPositionTsRef.current = moveStartTs
+      }
       if (modeRef.current === 'duo' && settings.autoFlip) setOrientation(g.turn() === 'w' ? 'white' : 'black')
       setBotHint(null)
       addIncrement()
@@ -1060,7 +1076,8 @@ export default function PlayPage() {
   useEffect(() => {
     if (phase !== 'playing' || paused || endInfo) return
     fulguranceRef.current.prewarm(gameRef.current)
-  }, [fen, phase, paused, endInfo])
+    if (settings.fulguranceTelemetry) setFulguranceStats({ ...fulguranceRef.current.stats() })
+  }, [fen, phase, paused, endInfo, settings.fulguranceTelemetry])
 
   // Coup du bot (modes bot et coach)
   useEffect(() => {
@@ -1598,6 +1615,22 @@ export default function PlayPage() {
               <span className="text-[var(--text-dim)]">· coup {moveNumber}</span>
               {opening && <span className="chip chip-accent hidden sm:inline-flex">{opening}</span>}
               {settings.focusMode && <span className="chip hidden sm:inline-flex">Mode focus</span>}
+              {settings.moveTiming && lastMoveMs != null && (
+                <span
+                  className="chip hidden sm:inline-flex"
+                  title="Temps réel écoulé entre ce coup et le précédent (expérimental)"
+                >
+                  <Icon name="clock" size={12} /> {formatMoveSeconds(lastMoveMs)}
+                </span>
+              )}
+              {settings.fulguranceTelemetry && fulguranceStats && (
+                <span
+                  className="chip hidden sm:inline-flex"
+                  title="Compteurs réels du moteur anti-latence (expérimental)"
+                >
+                  FULGURANCE · {fulguranceStats.positionsPrecomputed} positions · {fulguranceStats.instantPlays} instantanés
+                </span>
+              )}
             </p>
             <div className="flex flex-wrap items-center gap-1" role="navigation" aria-label="Navigation dans la partie">
               <button

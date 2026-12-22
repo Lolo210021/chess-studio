@@ -63,6 +63,15 @@ export interface BotHumanTraits {
   mateAwareness: number
   /** Réflexion + réaction simulées, en ms, tirées dans cet intervalle. */
   reactionMs: [number, number]
+  /**
+   * Tempérament du joueur : modifie le choix final sans jamais tricher
+   * (tous les coups restent légaux et plausibles).
+   *  - equilibre   : CX de référence, aucun biais.
+   *  - sacrificeur : aime offrir du matériel pour l'initiative.
+   *  - rempart     : défensif — ne laisse presque rien en prise.
+   *  - attaquant   : cherche les échecs et la campagne du roi adverse.
+   */
+  style?: 'equilibre' | 'sacrificeur' | 'rempart' | 'attaquant'
 }
 
 export interface GameRecord {
@@ -209,6 +218,10 @@ export interface Settings {
   focusMode: boolean
   /** Expérimental : puzzle du jour proposé sur l'accueil. */
   dailyPuzzle: boolean
+  /** Expérimental : télémétrie FULGURANCE (compteurs anti-latence) dans la partie. */
+  fulguranceTelemetry: boolean
+  /** Expérimental : chronométrage du temps passé par coup, affiché dans la partie. */
+  moveTiming: boolean
 }
 
 export interface PuzzleStats {

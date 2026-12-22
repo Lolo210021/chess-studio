@@ -23,7 +23,7 @@ npm run preview    # sert dist/ sur http://localhost:4173
 
 ## Fonctionnalités
 
-- **Jouer** : 58 bots — dont la catégorie « Humain » avec les bots **CX** (jeu non parfait : temps de réaction, erreurs plausibles, mats ratés) — et 10 personnalités de moteur, 3 modes (vs bot, coach adaptatif, deux joueurs), 5 coachs à voix et styles distincts, 12 accents, départs alternatifs, horloges, annulation, indice, copie FEN/PGN, partage de position par lien, sauvegarde automatique.
+- **Jouer** : 61 bots — dont la catégorie « Humain » avec la famille **CX** (jeu non parfait : temps de réaction, erreurs plausibles, mats ratés) et ses tempéraments — **CX Sacrifice** (gambits), **CX Rempart** (défensif, ne laisse rien en prise), **CX Flamme** (attaquant, échecs et pression sur le roi) — et 10 personnalités de moteur, 3 modes (vs bot, coach adaptatif, deux joueurs), 5 coachs à voix et styles distincts, 12 accents, départs alternatifs, horloges, annulation, indice, copie FEN/PGN, partage de position par lien, sauvegarde automatique.
 
 - **Conversation des bots** : mini-IA statistique embarquée (classifieur bayésien d'intentions + répliques pré-écrites), 100 % locale, sans modèle ni réseau — c'est elle qui répond **toujours** dans le chat de partie. Un **modèle de synthèse local optionnel** (Paramètres → Expérimentale) sert uniquement au **résumé de fin de partie** et à l'**explication du dernier coup** ; il n'est chargé que si l'une de ces deux fonctions est activée. WebLLM (WebGPU) reste le moteur principal avec trois modèles : Qwen2.5 1.5B Instruct (défaut), Gemma 3 1B Instruct et SmolLM2 360M Instruct ultra-léger. Sans WebGPU, le client bascule automatiquement sur Transformers.js (Qwen2.5 0.5B par défaut). Téléchargement unique par modèle puis cache navigateur ; exécution entièrement locale.
 
@@ -34,6 +34,8 @@ npm run preview    # sert dist/ sur http://localhost:4173
 - **Onze skins de plateau** avec un jeu de pièces dédié et une **pièce signature** (joyau, nœud de bois, anneau, perle, œil de lune, facettes, encre, cristal, émeraude, palissandre, givre). Détails : [`docs/SKINS.md`](docs/SKINS.md).
 
 - **Puzzles** : plus de 3 400 problèmes intégrés et générés (mats, fourchettes, promotions — les puzzles générés incluent des variantes miroir et sont mélangés à chaque régénération), progression, filtres, indices, score local, **Puzzle Sprint 3 minutes** avec enchaînement automatique.
+
+- **Expérimental** : modèle de synthèse local (résumé de fin de partie, explication du dernier coup), mode focus, puzzle du jour, **télémétrie FULGURANCE** (compteurs anti-latence réels dans la partie) et **chronométrage par coup** (temps réel entre deux coups). Tout est désactivé par défaut.
 
 - **Ouvertures** : livre local de 20 lignes, nom d'ouverture, **coups théoriques cliquables** dans la partie, badges de théorie et revue qui exclut le livre de la précision.
 

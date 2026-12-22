@@ -11,7 +11,7 @@
  *
  * Studio Engine et Maestro suivent leurs propres politiques, indépendantes.
  */
-export const APP_VERSION = '0.9.0'
+export const APP_VERSION = '0.9.1'
 export const APP_VERSION_SUFFIX = 'alpha'
 export const APP_CODENAME = 'Salle de Bal'
 export { STUDIO_ENGINE_VERSION } from '../engine/studio/types'
@@ -27,6 +27,16 @@ export interface VersionEntry {
 
 /** Historique complet de l'application, du plus récent au plus ancien. */
 export const CHANGELOG: VersionEntry[] = [
+  {
+    version: '0.9.1',
+    date: 'version courante',
+    highlights: [
+      'Famille CX élargie à six bots avec des tempéraments : CX Sacrifice (offre du matériel pour l’initiative, ~1 coup sur 3), CX Rempart (défensif — ne joue jamais un coup qui laisse une pièce en prise gratuite ou gagnante quand une alternative sûre existe), CX Flamme (attaquant — saute sur les échecs disponibles une fois sur deux, même imparfaits). Biais humains honnêtes : tous les coups restent légaux et mesurés coup par coup avec chess.js',
+      'CX peaufiné : réflexion raccourcie de moitié dans les positions quasi forcées (≤ 5 coups légaux), comme un joueur qui voit vite le seul coup',
+      'Deux nouvelles fonctionnalités expérimentales : télémétrie FULGURANCE (compteurs réels du moteur anti-latence dans la partie) et chronométrage par coup (temps réel écoulé entre deux coups, affiché à côté du dernier coup)',
+      'Accueil : le bouton « Le Coach » retiré du héros ; la carte CX est la seule mise en avant',
+    ],
+  },
   {
     version: '0.9.0',
     date: 'version courante',

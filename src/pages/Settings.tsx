@@ -297,9 +297,9 @@ export default function SettingsPage() {
           <div>
             <h3 className="label">Expérimentale</h3>
             <p className="mt-1 text-[11.5px] text-[var(--text-dim)]">
-              Modèle de synthèse local pour le résumé de fin de partie et l’explication du dernier coup, plus deux
-              explorations : mode focus et puzzle du jour. Le chat des parties reste toujours assuré par la mini-IA
-              locale, sans modèle de langage. Tout est désactivé par défaut.
+              Modèle de synthèse local pour le résumé de fin de partie et l’explication du dernier coup, plus quatre
+              explorations : mode focus, puzzle du jour, télémétrie FULGURANCE et chronométrage par coup. Le chat des
+              parties reste toujours assuré par la mini-IA locale, sans modèle de langage. Tout est désactivé par défaut.
             </p>
           </div>
           <span className="chip">
@@ -309,6 +309,8 @@ export default function SettingsPage() {
               settings.advancedAIMoveExplanation,
               settings.focusMode,
               settings.dailyPuzzle,
+              settings.fulguranceTelemetry,
+              settings.moveTiming,
             ].filter(Boolean).length} active(s)
           </span>
         </div>
@@ -335,6 +337,24 @@ export default function SettingsPage() {
           <p className="text-[11px] leading-relaxed text-[var(--text-dim)]">
             Affiche sur l’accueil un puzzle choisi pour la journée (même position pour tous les joueurs ce jour-là)
             et jouable directement, sans quitter la page.
+          </p>
+          <Toggle
+            checked={settings.fulguranceTelemetry}
+            onChange={(v) => setSetting('fulguranceTelemetry', v)}
+            label="Télémétrie FULGURANCE dans la partie"
+          />
+          <p className="text-[11px] leading-relaxed text-[var(--text-dim)]">
+            Affiche les compteurs réels du moteur anti-latence pendant la partie : positions pré-calculées, coups
+            joués par le chemin instantané, envois en file. Mesures honnêtes, rien d’estimé.
+          </p>
+          <Toggle
+            checked={settings.moveTiming}
+            onChange={(v) => setSetting('moveTiming', v)}
+            label="Chronométrage par coup"
+          />
+          <p className="text-[11px] leading-relaxed text-[var(--text-dim)]">
+            Mesure le temps réellement passé entre deux coups de la partie et l’affiche à côté du dernier coup
+            joué — utile pour repérer les coups joués au cœur vs les coups longs de réflexion.
           </p>
         </div>
       </section>

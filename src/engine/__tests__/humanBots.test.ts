@@ -10,13 +10,13 @@ import {
   difficultyForLevel,
   chooseBotMove,
 } from '../index'
-import { humanThinkDelayMs, pickHumanMove } from '../humanBots'
+import { humanThinkDelayMs, pickHumanMove, leavesLoosePiece } from '../humanBots'
 import type { BotProfile } from '../../types'
 
 // La recherche CX passe par le repli « fil principal coopératif » en test
 // (pas de Web Worker sous vitest) : ~250 ms par coup, les boucles de 20-30
 // appels dépassent le timeout par défaut.
-vi.setConfig({ testTimeout: 30_000 })
+vi.setConfig({ testTimeout: 60_000 })
 
 /** Position où une tour blanche capture une dame noire libre en d5 : la prise est trivialement meilleure. */
 const FREE_QUEEN = '4k3/pppppppp/8/3q4/8/5P2/PPP1PPPP/3RK3 w - - 0 1'
@@ -137,5 +137,65 @@ describe('temps de réflexion humain', () => {
     const res = await chooseBotMove(FREE_QUEEN, cx)
     const legal = new Chess(FREE_QUEEN).moves({ verbose: true }).map((m) => m.lan)
     expect(legal).toContain(res.bestMoveUci)
+  })
+})
+
+describe('tempéraments CX (styles)', () => {
+  const opts = { skipReactionDelay: true }
+  const botOf = (id: string, overrides: Partial<NonNullable<BotProfile['human']>> = {}): BotProfile => {
+    const base = BOTS.find((b) => b.id === id)!
+    return { ...base, human: { ...base.human!, ...overrides } } as BotProfile
+  }
+
+  it('l\u2019écurie CX compte 6 bots, un seul par tempérament', () => {
+    const cx = BOTS.filter((b) => b.category === 'humain')
+    expect(cx.map((b) => b.id).sort()).toEqual(
+      ['cx', 'cx-cadet', 'cx-flamme', 'cx-rempart', 'cx-sacrifice', 'cx-veteran'].sort(),
+    )
+    expect(cx.filter((b) => b.human?.style === 'sacrificeur').map((b) => b.id)).toEqual(['cx-sacrifice'])
+    expect(cx.filter((b) => b.human?.style === 'rempart').map((b) => b.id)).toEqual(['cx-rempart'])
+    expect(cx.filter((b) => b.human?.style === 'attaquant').map((b) => b.id)).toEqual(['cx-flamme'])
+    // Tri par Elo croissant dans l'ordre de déclaration.
+    const elos = cx.map((b) => b.elo)
+    expect([...elos].sort((a, b) => a - b)).toEqual(elos)
+  })
+
+  it('CX Sacrifice offre du matériel régulièrement (légal, jamais systématique)', async () => {
+    const bot = botOf('cx-sacrifice', { mistakeChance: 0, softErrorChance: 0 })
+    const fen = '4k3/3r4/8/8/8/8/PPP2PPP/3QK3 w - - 0 1'
+    const legal = new Chess(fen).moves({ verbose: true }).map((m) => m.lan)
+    let sacrifices = 0
+    for (let i = 0; i < 24; i++) {
+      const res = await pickHumanMove(fen, bot, opts)
+      expect(legal).toContain(res.bestMoveUci)
+      // Dame offerte sur la colonne d à la tour d7 (sauf d1d7 qui GAGNE la tour).
+      if (res.bestMoveUci!.startsWith('d1d') && res.bestMoveUci !== 'd1d7') sacrifices++
+    }
+    expect(sacrifices).toBeGreaterThanOrEqual(3)
+    expect(sacrifices).toBeLessThanOrEqual(22)
+  })
+
+  it('CX Rempart ne laisse jamais une pièce en prise (hors erreur franche)', async () => {
+    const bot = botOf('cx-rempart', { mistakeChance: 0 })
+    const fen = '4k3/3q4/8/8/8/8/8/4K2R w - - 0 1'
+    for (let i = 0; i < 20; i++) {
+      const res = await pickHumanMove(fen, bot, opts)
+      expect(leavesLoosePiece(fen, res.bestMoveUci!), `coup lâche joué : ${res.bestMoveUci}`).toBe(false)
+    }
+  })
+
+  it('CX Flamme saute sur les échecs disponibles (même imparfaits), sans excès', async () => {
+    const bot = botOf('cx-flamme', { mistakeChance: 0, softErrorChance: 0 })
+    const fen = '4k3/8/8/3q4/8/8/8/R3K3 w - - 0 1'
+    const legal = new Chess(fen).moves({ verbose: true }).map((m) => m.lan)
+    let checks = 0
+    for (let i = 0; i < 24; i++) {
+      const res = await pickHumanMove(fen, bot, opts)
+      expect(legal).toContain(res.bestMoveUci)
+      // Ra8+ est le seul échec de la position — et il perd la tour (d5-a8).
+      if (res.bestMoveUci === 'a1a8') checks++
+    }
+    expect(checks).toBeGreaterThanOrEqual(4)
+    expect(checks).toBeLessThanOrEqual(21)
   })
 })
