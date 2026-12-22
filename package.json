@@ -1,8 +1,9 @@
 {
   "name": "chess-studio",
   "private": true,
-  "version": "0.8.1",
+  "version": "0.9.1",
   "type": "module",
+  "main": "desktop/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -10,9 +11,9 @@
     "test": "vitest run",
     "typecheck": "tsc -b --noEmit",
     "android:build": "./scripts/android-build.sh",
-    "site:dev": "node website/dev.mjs",
-    "site:build": "vite build --config website/vite.config.ts",
-    "site:preview": "vite preview --config website/vite.config.ts",
+    "release:win": "electron-builder --win nsis portable",
+    "release:linux": "electron-builder --linux AppImage deb",
+    "release:mac": "electron-builder --mac dmg",
     "assets:ort": "node -e \"const fs=require('node:fs');const names=['ort-wasm-simd-threaded.asyncify.mjs','ort-wasm-simd-threaded.asyncify.wasm'];fs.mkdirSync('public/ort',{recursive:true});for(const name of names)fs.copyFileSync('node_modules/onnxruntime-web/dist/'+name,'public/ort/'+name)\""
   },
   "dependencies": {
@@ -32,11 +33,42 @@
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.19",
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8",
     "jsdom": "^31.0.1",
     "postcss": "^8.4.39",
     "tailwindcss": "^3.4.7",
     "typescript": "^5.5.4",
     "vite": "^5.3.4",
     "vitest": "^2.0.5"
+  },
+  "build": {
+    "appId": "chess.studio",
+    "productName": "Chess Studio",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "desktop/main.cjs"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Game"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ]
+    }
   }
 }

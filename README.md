@@ -73,6 +73,25 @@ Coque, découpage par route et service du build : [`docs/ARCHITECTURE.md`](docs/
 
 Aucune clé API n'est durecodée dans le code. Le projet n'utilise pas de variables d'environnement côté client — tout le traitement IA s'effectue localement dans le navigateur. Voir `.env.example` et `.gitignore` à la racine du projet pour la configuration sûre des dépendances.
 
+## Releases (une par plateforme)
+
+Chaque plateforme a son **fichier de release dédié** (workflow GitHub Actions) et sa **propre release** contenant uniquement les fichiers de sa plateforme :
+
+| Plateforme | Workflow | Fichiers publiés | Tag de release |
+|---|---|---|---|
+| Android | `release-android.yml` | APK (~19 Mo) | `android-v<version>` |
+| Windows | `release-windows.yml` | installeur NSIS + portable `.exe` | `windows-v<version>` |
+| Linux | `release-linux.yml` | `.AppImage` + `.deb` | `linux-v<version>` |
+| macOS | `release-macos.yml` | `.dmg` | `macos-v<version>` |
+
+**Publier une release** : onglet *Actions* du dépôt → choisir le workflow de la plateforme → *Run workflow* → saisir la version (ex. `0.9.1`). Le workflow construit les fichiers et les attache automatiquement à sa release.
+
+- Desktop (Windows/Linux/macOS) : le cœur reste l'app web `dist/` chargée par Electron (`desktop/main.cjs`, hash router → aucun serveur) ; packaging via electron-builder (`npm run release:win|linux|mac` localement). Binaires **non signés** (SmartScreen/Gatekeeper peuvent avertir).
+- Android : construit par le script officiel `scripts/android-build.sh` (Java 17 inclus).
+- Exemple de release déjà publiée : [`android-v0.9.1`](https://github.com/Lolo210021/chess-studio/releases/tag/android-v0.9.1).
+
+> Le site de présentation (dossier `website/`) vit désormais **hors du dépôt**, dans `~/Chess Studio Extras/website` — Chess Studio ne versionne que l'application.
+
 ## Android
 
 Une version Android de Chess Studio est disponible sous forme d'APK généré via Capacitor (plateforme `android/` régénérée avec `npx cap add android`).
@@ -80,7 +99,7 @@ Une version Android de Chess Studio est disponible sous forme d'APK généré vi
 - **Fichier** : `android/app/build/outputs/apk/debug/app-debug.apk` (~19 Mo)
 - **Construction automatisée** : `./scripts/android-build.sh` (build web → `www/` → `npx cap sync` → correctif Java 17 → `assembleDebug`)
 - **Prérequis** : JDK 17 (`brew install openjdk@17`), Android SDK (`~/Library/Android/sdk`), et `android/local.properties` pointant vers lui
-- **Version** : `versionName` suit la version de l'app (`0.8.1`) — voir `android/app/build.gradle`
+- **Version** : `versionName` suit la version de l'app (`0.9.1`) — voir `android/app/build.gradle`
 - **Installation** : `adb install android/app/build/outputs/apk/debug/app-debug.apk`
 
 > Note : Ce build est debug. Pour un release APK, une configuration de signature (keystore) est nécessaire.

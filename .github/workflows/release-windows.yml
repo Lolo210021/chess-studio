@@ -1,0 +1,61 @@
+name: Release Windows (exe)
+
+# Release dédiée à Windows : installeur NSIS + exécutable portable,
+# construits par electron-builder (app web dist/ chargée via file:// —
+# hash router, aucun serveur requis).
+#
+# Déclenchement : manuel (workflow_dispatch) avec le numéro de version.
+# Release créée : « Chess Studio <version> — Windows », tag windows-v<version>.
+# NB : binaires non signés (aucun certificat de signature disponible).
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version (ex. 0.9.1)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Construire l'application web
+        run: npm run build
+
+      - name: Packager Windows (NSIS + portable)
+        run: npm run release:win
+        env:
+          # Pas de signature de code : publication honnête en non signé.
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Lister les artefacts
+        run: Get-ChildItem release -Name *.exe
+
+      - name: Publier la release Windows
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-v${{ inputs.version }}
+          name: Chess Studio ${{ inputs.version }} — Windows
+          body: |
+            Chess Studio ${{ inputs.version }} pour Windows.
+            - Setup (installeur NSIS) : Chess Studio Setup <version>.exe
+            - Portable : Chess Studio <version>.exe
+            Binaires non signés — Windows SmartScreen peut afficher un avertissement.
+            Application 100 % locale — aucun réseau requis.
+          files: |
+            release/*.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
