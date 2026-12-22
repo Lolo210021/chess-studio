@@ -32,3 +32,13 @@ dist/
 # Chess Studio specific
 bench/
 release/
+# IDE
+.idea/
+
+# Build Capacitor (généré par `npm run build && npx cap sync`)
+www/
+
+# Sorties Android
+android/app/build/
+android/.gradle/
+android/local.properties

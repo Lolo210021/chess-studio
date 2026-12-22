@@ -17,10 +17,9 @@ npm run build
 Le routage utilise `createHashRouter` : aucune réécriture d'URL n'est requise.
 
 ## 3. Moteurs (optionnel)
-- `public/stockfish/` contient Stockfish 19 (GPL-3.0) mais **aucun code ne le
-  référence** (le moteur chargé est `public/stockfish-fast/`, Stockfish.js 10).
-  Il reste dans le dépôt source pour l’historique ; le paquet `.deb` l’exclut
-  explicitement (`scripts/build-deb.sh`) pour ne pas livrer ~96 Mo morts.
+- L’ancien dossier `public/stockfish/` (Stockfish 19, ~95 Mo) a été supprimé :
+  aucun code ne le référençait (le moteur chargé est `public/stockfish-fast/`,
+  Stockfish.js 10). Pour le restaurer, voir l’historique git.
 - Moteurs externes (Torch, Lc0…) : placer les builds dans `public/engines/<id>/`,
   puis les activer dans Paramètres → Moteurs open-source externes.
   ⚠ Respectez les licences : chaque moteur est distribué sous la sienne.

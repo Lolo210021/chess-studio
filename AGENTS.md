@@ -15,7 +15,7 @@ par des sous-agents et rendent un rapport vérifiable.
    Jouabilité, historique, horloge, accessibilité, responsive, thèmes,
    cohérence Luxe. Ne touche pas au moteur.
 
-3. **Qualité / bugs** — `src/native/**`, `src/lib/chessUtils.ts`,
+3. **Qualité / bugs** — `src/lib/chessUtils.ts`,
    `src/lib/__tests__/**`, `src/data/*.test.ts`, `src/store/*.test.ts`
    Pont natif, validation FEN, tests manquants, faux positifs, données de
    puzzles. Ne modifie pas les pages ni le moteur.
