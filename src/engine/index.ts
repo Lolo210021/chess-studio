@@ -142,6 +142,16 @@ export const DIFFICULTY_ICONS: Record<BotDifficulty, string> = {
   humain: 'user',
 }
 
+/**
+ * Difficulté d'affichage d'un bot : sa catégorie explicite si elle existe
+ * (CX → « humain »), sinon la difficulté déduite de son niveau.
+ * Source unique utilisée par le regroupement ET par l'interface de jeu —
+ * c'est elle qui empêche l'onglet « Humain » de rebondir vers le niveau brut.
+ */
+export function difficultyOfBot(bot: BotProfile): BotDifficulty {
+  return (bot.category ?? difficultyForLevel(bot.level)) as BotDifficulty
+}
+
 /** Bots groupés par difficulté, triés par force croissante dans chaque groupe.
  *  Un bot peut déclarer sa catégorie (`category`) — c'est ainsi que CX vit
  *  dans son propre groupe « Humain » indépendamment de son niveau brut. */
@@ -153,8 +163,7 @@ export const BOTS_BY_DIFFICULTY: Record<BotDifficulty, BotProfile[]> = {
   humain: [],
 }
 for (const bot of BOTS) {
-  const group = (bot.category ?? difficultyForLevel(bot.level)) as BotDifficulty
-  BOTS_BY_DIFFICULTY[group].push(bot)
+  BOTS_BY_DIFFICULTY[difficultyOfBot(bot)].push(bot)
 }
 for (const d of DIFFICULTY_ORDER) BOTS_BY_DIFFICULTY[d].sort((a, b) => a.elo - b.elo)
 

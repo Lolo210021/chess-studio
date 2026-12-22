@@ -9,7 +9,7 @@ import { Button } from '../components/ui/Button'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { useToast } from '../components/ui/Toast'
 import { useStore } from '../store/useStore'
-import { BOTS, BOTS_BY_DIFFICULTY, DIFFICULTY_ORDER, DIFFICULTY_LABELS, DIFFICULTY_DESCRIPTIONS, DIFFICULTY_ICONS, difficultyForLevel, chooseBotMove, type BotDifficulty } from '../engine'
+import { BOTS, BOTS_BY_DIFFICULTY, DIFFICULTY_ORDER, DIFFICULTY_LABELS, DIFFICULTY_DESCRIPTIONS, DIFFICULTY_ICONS, difficultyForLevel, difficultyOfBot, chooseBotMove, type BotDifficulty } from '../engine'
 import { PERSONALITY_LABELS } from '../engine/studio/types'
 import { Icon, PERSONALITY_ICONS, type IconName } from '../components/ui/Icon'
 import { evaluate } from '../engine/simpleEngine'
@@ -188,10 +188,13 @@ export default function PlayPage() {
   const initialBot = botForDefaultLevel(settings.defaultBotLevel)
   const [botId, setBotId] = useState(initialBot.id)
   const [difficulty, setDifficulty] = useState<BotDifficulty>(() => difficultyForLevel(initialBot.level))
-  // La difficulté affichée suit le bot sélectionné (restauration de partie incluse).
+  // La difficulté affichée suit le bot sélectionné (restauration de partie
+  // incluse) — via sa catégorie explicite s'il en a une (CX → « humain »),
+  // sinon via son niveau. Sans la catégorie, cliquer l'onglet « Humain »
+  // rebondait immédiatement vers la difficulté du niveau du bot CX.
   useEffect(() => {
     const b = BOTS.find((x) => x.id === botId)
-    if (b) setDifficulty(difficultyForLevel(b.level))
+    if (b) setDifficulty(difficultyOfBot(b))
   }, [botId])
   const [colorChoice, setColorChoice] = useState<'white' | 'black' | 'random'>('white')
   const [tcId, setTcId] = useState('none')
@@ -220,6 +223,8 @@ export default function PlayPage() {
   const [thinking, setThinking] = useState(false)
   /** Une réplique « réflexion » vient d'être annoncée : jamais deux de suite. */
   const announcedThinkingRef = useRef(false)
+  /** Liste des bots : remontée en haut à chaque changement de difficulté. */
+  const botListRef = useRef<HTMLDivElement | null>(null)
   const [endInfo, setEndInfo] = useState<{ title: string; detail: string; result: 'white' | 'black' | 'draw' } | null>(null)
   // La modale de fin peut être fermée sans effacer le résultat : le statut de
   // la partie reste « terminée » et les actions de jeu restent désactivées.
@@ -1343,7 +1348,15 @@ export default function PlayPage() {
                         onClick={() => {
                           setDifficulty(d)
                           const group = BOTS_BY_DIFFICULTY[d]
-                          if (group.length && !group.some((b) => b.id === botId)) setBotId(group[group.length - 1].id)
+                          // Si le bot courant n'appartient pas au groupe, on
+                          // prend le premier du groupe (ordre par force) et on
+                          // remonte la liste : navigation fluide, sans saut.
+                          if (group.length && !group.some((b) => b.id === botId)) {
+                            setBotId(group[0].id)
+                            requestAnimationFrame(() => {
+                              if (botListRef.current) botListRef.current.scrollTop = 0
+                            })
+                          }
                         }}
                       >
                         {DIFFICULTY_LABELS[d]}
@@ -1353,7 +1366,7 @@ export default function PlayPage() {
                 </div>
                 <p className="mb-3 text-[12px] text-[var(--text-dim)]">{DIFFICULTY_DESCRIPTIONS[difficulty]}</p>
 
-                <div className="max-h-[300px] overflow-y-auto pr-1" role="listbox" aria-label="Choix du bot">
+                <div ref={botListRef} className="max-h-[300px] overflow-y-auto pr-1" role="listbox" aria-label="Choix du bot">
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {BOTS_BY_DIFFICULTY[difficulty].map((b) => {
                       const active = b.id === botId

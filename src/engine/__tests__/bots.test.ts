@@ -12,6 +12,7 @@ import {
   DIFFICULTY_DESCRIPTIONS,
   DIFFICULTY_ICONS,
   difficultyForLevel,
+  difficultyOfBot,
   chooseBotMove,
 } from '../index'
 import { requiresBotSelection } from '../../lib/gameSetup'
@@ -114,6 +115,25 @@ describe('Choix de bot : comportements différenciés', () => {
       expect(legal.has(res.bestMoveUci ?? ''), `${bot.id} → ${res.bestMoveUci}`).toBe(true)
     }
   }, 60000)
+})
+
+describe('difficultyOfBot — source unique de l\u2019onglet de difficulté', () => {
+  it('les bots CX renvoient « humain », les autres leur niveau', () => {
+    for (const b of BOTS) {
+      if (b.category) expect(difficultyOfBot(b), b.id).toBe(b.category)
+      else expect(difficultyOfBot(b), b.id).toBe(difficultyForLevel(b.level))
+    }
+    const cx = BOTS.find((b) => b.id === 'cx')!
+    const veteran = BOTS.find((b) => b.id === 'cx-veteran')!
+    // C'est la régression corrigée : un bot CX de niveau 6 ne renvoie PAS « difficile ».
+    expect(difficultyForLevel(veteran.level)).toBe('difficile')
+    expect(difficultyOfBot(veteran)).toBe('humain')
+    expect(difficultyOfBot(cx)).toBe('humain')
+    // Cohérence avec le regroupement affiché.
+    for (const b of BOTS) {
+      expect(BOTS_BY_DIFFICULTY[difficultyOfBot(b)].some((x) => x.id === b.id)).toBe(true)
+    }
+  })
 })
 
 describe('Découplage du Coach', () => {
