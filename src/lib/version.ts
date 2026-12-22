@@ -11,7 +11,7 @@
  *
  * Studio Engine et Maestro suivent leurs propres politiques, indépendantes.
  */
-export const APP_VERSION = '0.8.1'
+export const APP_VERSION = '0.8.2'
 export const APP_VERSION_SUFFIX = 'alpha'
 export const APP_CODENAME = 'Salle de Bal'
 export { STUDIO_ENGINE_VERSION } from '../engine/studio/types'
@@ -27,6 +27,18 @@ export interface VersionEntry {
 
 /** Historique complet de l'application, du plus récent au plus ancien. */
 export const CHANGELOG: VersionEntry[] = [
+  {
+    version: '0.8.2',
+    date: 'version courante',
+    highlights: [
+      'Partage de position : bouton « Partager la position » dans la partie (lien #/jouer?fen=…) et préremplissage de la position de départ depuis un lien partagé',
+      'Bibliothèque : « Tout exporter » concatène les PGN des parties filtrées en un seul fichier',
+      'Luxe réparé : la navigation opaque avec « réduire la transparence » restait noire en thème clair (texte illisible) — variantes clair/sombre distinctes ; variable --bg-deep du thème clair corrigée',
+      'Android 0.8.2 : plateforme régénérée de zéro, version alignée sur l’app, script scripts/android-build.sh (correctif Java 17 inclus) — APK debug 18,8 Mo',
+      'Dépôt allégé : node_modules, www, dist, public/stockfish (95 Mo), public/ort et release/ retirés du suivi git — historique réécrit, dépôt de 257 Mo à ~3 Mo',
+      'Suppression des derniers fichiers de l’app native macOS (pont src/native)',
+    ],
+  },
   {
     version: '0.8.1',
     date: 'version courante',
