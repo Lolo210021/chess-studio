@@ -40,11 +40,16 @@ par des sous-agents et rendent un rapport vérifiable.
 - Interface en français, application 100 % locale.
 - Avant chaque push (le hook post-commit pousse automatiquement) : construire
   l'application macOS et l'installer dans `/Applications` —
-  `npm run build && npx electron-builder --mac dir --arm64` puis
+  `npm run build && CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac dir --arm64`
+  puis `codesign --force --deep --sign - "release/mac-arm64/Chess Studio.app"`
+  (signature ad-hoc : NE PAS signer avec le certificat « Apple Development »,
+  Gatekeeper le juge révoqué et l'app est signalée comme malware), puis
   `cp -R "release/mac-arm64/Chess Studio.app" /Applications/` (remplace
-  l'existante). Vérifier ensuite la version dans l'`Info.plist` de l'app
-  installée. Les autres plateformes (Android, Linux, dmg publiés) restent
-  des releases explicites, pas automatiques.
+  l'existante) et `xattr -cr` sur la copie. Vérifier ensuite : signature
+  `adhoc` valide (`codesign --verify --deep --strict`), version dans
+  l'`Info.plist`, et lancement `open -a "Chess Studio"`. Les autres
+  plateformes (Android, Linux, dmg publiés) restent des releases explicites,
+  pas automatiques.
 
 ## Coordination
 
