@@ -38,6 +38,13 @@ par des sous-agents et rendent un rapport vérifiable.
 - Pas de données inventées : toute affirmation doit venir d'une lecture, d'une
   mesure ou d'un test réel.
 - Interface en français, application 100 % locale.
+- Avant chaque push (le hook post-commit pousse automatiquement) : construire
+  l'application macOS et l'installer dans `/Applications` —
+  `npm run build && npx electron-builder --mac dir --arm64` puis
+  `cp -R "release/mac-arm64/Chess Studio.app" /Applications/` (remplace
+  l'existante). Vérifier ensuite la version dans l'`Info.plist` de l'app
+  installée. Les autres plateformes (Android, Linux, dmg publiés) restent
+  des releases explicites, pas automatiques.
 
 ## Coordination
 
