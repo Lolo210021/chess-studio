@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { classifyMove, CLASSIFICATION_LABELS } from '../chessUtils'
 
-describe('classification façon chess.com', () => {
+describe('classification des coups', () => {
   it('couvre toutes les catégories', () => {
     expect(classifyMove(null)).toBe('inconnu')
     expect(classifyMove(0)).toBe('bon')

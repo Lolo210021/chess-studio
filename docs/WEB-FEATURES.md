@@ -1,7 +1,6 @@
 # Veille fonctionnelle — échecs en ligne
 
 Recherche effectuée sur les fonctionnalités des principales applications
-d’échecs (Lichess, Chess.com) avant d’ajouter des fonctions à Chess Studio.
 Les pages publiques de ces sites sont protégées par Cloudflare ; les
 constats ci-dessous viennent des résultats de recherche et des documentations
 publiques, pas d’un scraping complet.
@@ -29,12 +28,7 @@ publiques, pas d’un scraping complet.
 
 - Lichess — fonctionnalités : <https://lichess.org/features>
 - Lichess — mode zen : <https://lichess.org/page/zen>
-- Chess.com — réglages des parties : <https://www.chess.com/help/how-do-i-manage-my-live-chess-settings>
-- Chess.com — premoves : <https://www.chess.com/help/what-are-pre-moves-and-how-do-they-work>
-- Chess.com — affichage des coups légaux : <https://www.chess.com/help/how-do-i-turn-onoff-the-legal-moves-dots-on-the-board>
 - Lichess — Puzzle Storm : <https://lichess.org/storm>
-- Chess.com — animations et vitesse des pièces : <https://www.chess.com/help/how-do-i-change-piece-animations>
-- Chess.com — Opening Explorer : <https://www.chess.com/analysis/explorer>
 
 ## Fonctions ajoutées dans cette passe
 

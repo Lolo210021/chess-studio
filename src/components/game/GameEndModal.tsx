@@ -3,16 +3,16 @@ import { Button } from '../ui/Button'
 import { useDialogFocus } from '../ui/useDialogFocus'
 
 interface Props {
+
   open: boolean
   title: string
   detail: string
   moveCount: number
   onReplay: () => void
-  onAnalyze: () => void
   onClose: () => void
 }
 
-export function GameEndModal({ open, title, detail, moveCount, onReplay, onAnalyze, onClose }: Props) {
+export function GameEndModal({ open, title, detail, moveCount, onReplay, onClose }: Props) {
   const titleId = useId()
   const dialogRef = useDialogFocus(open, onClose)
   if (!open) return null
@@ -45,10 +45,7 @@ export function GameEndModal({ open, title, detail, moveCount, onReplay, onAnaly
         </div>
         <div className="flex flex-col gap-2 border-t border-[var(--border)] p-4">
           <Button variant="primary" onClick={onReplay}>Nouvelle partie</Button>
-          <div className="flex gap-2">
-            <Button className="flex-1" onClick={onAnalyze}>Analyser</Button>
-            <Button className="flex-1" onClick={onClose}>Fermer</Button>
-          </div>
+          <Button onClick={onClose}>Fermer</Button>
         </div>
       </div>
     </div>

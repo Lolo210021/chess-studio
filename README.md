@@ -1,11 +1,11 @@
 # Chess Studio
 
-> **Work in progress.** Chess Studio évolue en continu (version alpha **0.9.2**) : rien n'est figé, les
+> **Work in progress.** Chess Studio évolue en continu (version alpha **0.9.2B**) : rien n'est figé, les
 > fonctionnalités peuvent changer d'une version à l'autre. Le chantier en cours est la **fusion Studio Engine
 > ↔ Stockfish** (Studio Engine 5) — le contrat commun est posé, la greffe progressive se fait mesure après
 > mesure ; voir [`docs/engine-fusion.md`](docs/engine-fusion.md).
 
-Application d'échecs **100 % locale** : parties contre des bots, puzzles, création et analyse de parties. Aucun réseau requis après installation.
+Application d'échecs **100 % locale** : parties contre des bots, puzzles, création de problèmes. Aucun réseau requis après installation (le jeu en ligne est pair-à-pair chiffré).
 
 ## Installation et lancement
 
@@ -26,7 +26,7 @@ npm run preview    # sert dist/ sur http://localhost:4173
 
 ## Fonctionnalités
 
-- **Jouer** : 61 bots — dont la catégorie « Humain » avec la famille **CX 1.1** (jeu non parfait : temps de réaction, erreurs plausibles, mats ratés, variété d'ouverture et conscience de finale) et ses tempéraments — **CX Sacrifice** (gambits), **CX Rempart** (défensif, ne laisse rien en prise), **CX Flamme** (attaquant, échecs et pression sur le roi) — et 10 personnalités de moteur, 3 modes (vs bot, coach adaptatif, deux joueurs), 5 coachs à voix et styles distincts, 12 accents, départs alternatifs, horloges, annulation, indice, copie FEN/PGN, partage de position par lien, sauvegarde automatique.
+- **Jouer** : 60 bots — dont la catégorie « Humain » avec la famille **CX 1.1** (jeu non parfait : temps de réaction, erreurs plausibles, mats ratés, variété d'ouverture et conscience de finale) et ses tempéraments — **CX Sacrifice** (gambits), **CX Rempart** (défensif, ne laisse rien en prise), **CX Flamme** (attaquant, échecs et pression sur le roi) — et 10 personnalités de moteur, 2 modes (vs bot, deux joueurs), 12 accents, départs alternatifs, horloges, annulation, indice, copie FEN/PGN, partage de position par lien, sauvegarde automatique.
 
 - **Mobile** : interface dédiée — barre d'onglets en bas de l'écran, feuille de menu coulissante, échiquier en pleine largeur en portrait, contrôles de partie réduits à l'essentiel. Le desktop et la tablette gardent leur mise en page complète.
 
@@ -42,17 +42,15 @@ npm run preview    # sert dist/ sur http://localhost:4173
 
 - **Expérimental** : modèle de synthèse local (résumé de fin de partie, explication du dernier coup), mode focus, puzzle du jour, **télémétrie FULGURANCE** (compteurs anti-latence réels dans la partie) et **chronométrage par coup** (temps réel entre deux coups). Tout est désactivé par défaut.
 
-- **Ouvertures** : livre local de 20 lignes, nom d'ouverture, **coups théoriques cliquables** dans la partie, badges de théorie et revue qui exclut le livre de la précision.
+- **Ouvertures** : livre local de 20 lignes, nom d'ouverture, **coups théoriques cliquables** dans la partie, badges de théorie et classification qui exclut le livre de la précision.
 
 - **Créer** : éditeur de position, validation sémantique de légalité, test de solution, import/export JSON.
-
-- **Analyse** : import PGN/FEN, parties locales, revue façon chess.com, coups théoriques, précision, moments critiques, export PGN annoté.
 
 ## Moteurs
 
 - **Studio Engine 5** (Web Worker) : fusion en cours avec Stockfish — contrat commun d'analyse (`src/engine/unified.ts`, score blancs, multi-variantes, PV SAN + UCI) ; sous le capot, la recherche maison (alpha-bêta, PVS, table de transposition, quiescence, évaluation taperée, mop-up de finale, 10 personnalités).
 
-- **Stockfish rapide** : build WASM de 360 Ko dans `public/stockfish-fast/`, détecté automatiquement. Il alimente l'analyse en direct et la revue. En son absence, repli sur Studio Engine.
+- **Stockfish rapide** : build WASM de 360 Ko dans `public/stockfish-fast/`, détecté automatiquement. Il alimente les évaluations en direct dans la partie. En son absence, repli sur Studio Engine.
 
 - **Moteurs externes UCI** : chargeables depuis Paramètres, chacun sous sa licence.
 
@@ -67,12 +65,9 @@ Coque, découpage par route et service du build : [`docs/ARCHITECTURE.md`](docs/
 ## Niveau « produit » (v2)
 
 - **Design system** complet : tokens sombres/clairs, focus clavier, tooltips CSS, états vides, skeletons, navigation groupée avec indicateur actif.
-- **Analyse renforcée** : multi-variantes (jusqu'à 4 lignes), moments critiques, aire d'évaluation dégradée, badges chess.com (!!, !, ?!, ?, ??) dans le graphique, le tableau et l'historique.
 - **Elo local** : classement évolutif contre les bots (K=32), courbe de progression sur l'accueil.
-- **Recommandations personnalisées** : déduites des bilans d'analyse réellement enregistrés (bouton « Enregistrer le bilan » dans l'Analyse).
-- **Bibliothèque** : page dédiée pour filtrer, exporter, analyser ou supprimer ses parties, avec bilans affichés.
-- **Replays commentés** : annotations pédagogiques coup par coup sur les parties célèbres.
-- **Coach temps réel** : barre d'évaluation live + conseil de coup sur demande.
+- **Recommandations personnalisées** : déduites des bilans réellement enregistrés sur vos parties.
+- **Bibliothèque** : page dédiée pour filtrer, exporter ou supprimer ses parties, avec bilans affichés.
 
 ## Sécurité
 
@@ -107,7 +102,7 @@ Une version Android de Chess Studio est disponible sous forme d'APK généré vi
 - **Fichier** : `android/app/build/outputs/apk/debug/app-debug.apk` (~19 Mo)
 - **Construction automatisée** : `./scripts/android-build.sh` (build web → `www/` → `npx cap sync` → correctif Java 17 → `assembleDebug`)
 - **Prérequis** : JDK 17 (`brew install openjdk@17`), Android SDK (`~/Library/Android/sdk`), et `android/local.properties` pointant vers lui
-- **Version** : `versionName` suit la version de l'app (`0.9.2`) — voir `android/app/build.gradle`
+- **Version** : `versionName` suit la version de l'app (`0.9.2B`) — voir `android/app/build.gradle`
 - **Installation** : `adb install android/app/build/outputs/apk/debug/app-debug.apk`
 
 > Note : Ce build est debug. Pour un release APK, une configuration de signature (keystore) est nécessaire.

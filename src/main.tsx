@@ -11,7 +11,6 @@ const HomePage = lazy(() => import('./pages/Home'))
 const PlayPage = lazy(() => import('./pages/Play'))
 const PuzzlesPage = lazy(() => import('./pages/Puzzles'))
 const CreatorPage = lazy(() => import('./pages/Creator'))
-const AnalysisPage = lazy(() => import('./pages/Analysis'))
 const SettingsPage = lazy(() => import('./pages/Settings'))
 const StudioEnginePage = lazy(() => import('./pages/StudioEngine'))
 const ArenaPage = lazy(() => import('./pages/Arena'))
@@ -31,7 +30,6 @@ const router = createHashRouter([
       { path: 'jouer', element: <PlayPage /> },
       { path: 'puzzles', element: <PuzzlesPage /> },
       { path: 'createur', element: <CreatorPage /> },
-      { path: 'analyse', element: <AnalysisPage /> },
       { path: 'bibliotheque', element: <LibraryPage /> },
       { path: 'parametres', element: <SettingsPage /> },
       { path: 'moteur', element: <StudioEnginePage /> },

@@ -257,7 +257,7 @@ export async function chooseBotMove(fen: string, bot: BotProfile): Promise<Engin
   // Ouverture crédible : dans les 16 premiers demi-coups, les bots suivent
   // le livre quand la position y figure (les forts presque toujours, les
   // autres souvent). Cela évite les ouvertures absurdes et donne des parties
-  // familières aux joueurs venus de chess.com.
+  // familières aux joueurs habitués aux classements d’analyse.
   if (ply <= 16) {
     const theory = bookMove(fen)
     if (theory && Math.random() < (bot.preferStockfish ? 0.9 : 0.7)) {

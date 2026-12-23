@@ -11,7 +11,7 @@
  *
  * Studio Engine et Maestro suivent leurs propres politiques, indépendantes.
  */
-export const APP_VERSION = '0.9.2'
+export const APP_VERSION = '0.9.2B'
 export const APP_VERSION_SUFFIX = 'alpha'
 export const APP_CODENAME = 'Salle de Bal'
 export { STUDIO_ENGINE_VERSION } from '../engine/studio/types'
@@ -28,16 +28,19 @@ export interface VersionEntry {
 /** Historique complet de l'application, du plus récent au plus ancien. */
 export const CHANGELOG: VersionEntry[] = [
   {
-    version: '0.9.2',
+    version: '0.9.2B',
     date: 'version courante',
     highlights: [
-      'Studio Engine 5 — fusion Studio Engine ↔ Stockfish : les deux moteurs répondent désormais au même contrat d\u2019analyse (src/engine/unified.ts) — score toujours du point de vue des blancs, variantes racine en SAN + UCI, conversion faite une seule fois à la frontière ; l\u2019analyse multi-lignes (Maestro, onglet Analyse) utilise ce contrat commun',
-      'Stockfish gagne un vrai multi-variantes : l\u2019adaptateur UCI pose `setoption name MultiPV` et agrège les lignes — l\u2019Analyse affiche jusqu\u2019à 3 lignes Stockfish au lieu d\u2019une seule auparavant ; le parseur UCI est un collecteur pur, testé sans worker',
+      'La page Analyse est retirée : l\u2019évaluation en direct (barre d\u2019éval et badges de coups dans la partie) et la revue de partie restent inchangées — seule la page séparée disparaît, avec ses graphiques et parties célèbres',
+      'Le cavalier est encore redessiné : tête massive posée sur un cou court et épais (fini le cou de loup), museau émoussé avec naseau, chanfrein net et oreilles courtes — inspiré des cavaliers des sites d\u2019échecs de référence, vérifié visuellement dans les quatre familles de pièces',
+      'Toutes les références à des services tiers nommés (chess.com) sont retirées du README, des docs et des textes de l\u2019application — formulations neutres à la place',
+      'Audit de sécurité et durcissement du jeu en ligne : le module WebRTC (signaux SDP, protocole v1, pseudos, envoi) est désormais couvert par 27 tests unitaires (bornes de taille, schéma vérifié, coups UCI validés, noms assainis) ; signature ad-hoc de l\u2019application macOS pour éviter la fausse alerte « logiciel malveillant »',
+      'Studio Engine 5 — fusion Studio Engine ↔ Stockfish : les deux moteurs répondent désormais au même contrat d\u2019analyse (src/engine/unified.ts) — score toujours du point de vue des blancs, variantes racine en SAN + UCI, conversion faite une seule fois à la frontière',
       'CX 1.1 : variété d\u2019ouverture (les imperfections douces sont élargies dans les 8 premiers demi-coups, comme un joueur qui connaît plusieurs coups de théorie) et conscience de finale (plateau simplifié ≤ 10 pièces : erreurs franches deux fois plus rares, meilleure vision des mats) — toujours sans triche, coups légaux mesurés avec chess.js',
       'Revue de partie refondue — la précision et la classification des coups suivent désormais la sémantique exacte : coup forcé (un seul coup légal, ni mérite ni faute, exclu de la précision), brillant = sacrifice intelligent ET difficile à trouver (silencieux : ni échec ni prise, pièce entière offerte), très bon coup = rend la position gagnante ou seul bon coup de la position (écart mesuré avec la 2ᵉ ligne du moteur), gaffe = rend la position perdante, erreur = avantage net à l\u2019adversaire sans perdre, bon coup = neutre, imprécision = croisement bon coup/erreur (léger avantage adverse) ; la précision est calculée par coups sur les chances de victoire (formule Lichess publiée) au lieu d\u2019une décroissance de la perte moyenne — la même classification est utilisée en direct dans la partie et dans la revue',
-      'Jeu de pièces entièrement redessiné (toutes plateformes) : silhouettes Staunton affinées avec socle à deux niveaux harmonisé sur les six pièces, et un cavalier reconstruit de A à Z — profil de cheval lisible (chanfrein net, double oreille, crinière au trait, encolure puissante), vérifié visuellement à 130 px comme à 30 px sur cases claires et sombres ; la famille géométrique reçoit le même cavalier anguleux, les ornements signature des skins sont réalignés sur la nouvelle géométrie',
-      'Accueil : les nouveautés décrivent la version courante (Studio Engine 5, CX 1.1) au lieu des anciennes entrées',
-      'README clarifié : Chess Studio est explicitement présenté comme un work in progress (alpha 0.9.2), Studio Engine 5 documenté comme fusion en cours',
+      'Jeu de pièces redessiné (toutes plateformes) : silhouettes Staunton affinées avec socle à deux niveaux harmonisé sur les six pièces, ornements signature des skins réalignés sur la nouvelle géométrie',
+      'Les bots nommés « Coach » et « Professeur » sont retirés (niveau trop éloigné de leur étiquette) — il reste 60 bots ; le mode Coach disparaît, il reste deux modes : contre un bot et deux joueurs',
+      'README clarifié : Chess Studio est explicitement présenté comme un work in progress (alpha 0.9.2B), Studio Engine 5 documenté comme fusion en cours',
     ],
   },
   {
@@ -124,7 +127,7 @@ export const CHANGELOG: VersionEntry[] = [
     highlights: [
       'Studio Engine 4.0 : PVS racine, gestion du temps affinée, évaluation des pions doublés/isolés et des tours sur colonnes ouvertes',
       'Stockfish rapide (WASM 360 Ko) réellement détecté : analyse en direct et revue de partie accélérées, barre d’évaluation permanente',
-      'Revue de partie refaite : précision par camp, coups théoriques exclus du calcul, classements façon chess.com et moments critiques',
+      'Revue de partie refaite : précision par camp, coups théoriques exclus du calcul, classements d’analyse et moments critiques',
       'Livre d’ouvertures intégré : 20 lignes, coups théoriques proposés et bots qui suivent la théorie',
       'Six jeux de pièces dédiés aux thèmes (Classic, Wood, Minimal, Luxe, Midnight, Modern)',
       'Coachs à personnalité (offensif, positionnel, défensif, tactique, pédagogue) avec changement de coach en cours de partie',

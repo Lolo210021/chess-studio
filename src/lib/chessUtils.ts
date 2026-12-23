@@ -153,7 +153,7 @@ export function replaySan(startFen: string | null, sans: string[]): { ok: boolea
 }
 
 /**
- * Classification façon chess.com.
+ * Classification des coups, à la manière des sites de référence.
  * Seuils en centipawns de perte (du point de vue du joueur) :
  *  - < 50  : bon coup
  *  - 50–99 : imprécision

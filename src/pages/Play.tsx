@@ -1779,7 +1779,6 @@ export default function PlayPage() {
         detail={endInfo?.detail ?? ''}
         moveCount={moves.length}
         onReplay={() => { setEndInfo(null); setEndModalOpen(false); resetPostGameSummary(); resetMoveExplanation(); setPhase('setup') }}
-        onAnalyze={() => { setEndModalOpen(false); navigate('/analyse', { state: { gameId: games[0]?.id } }) }}
         onClose={() => setEndModalOpen(false)}
       />
     </div>

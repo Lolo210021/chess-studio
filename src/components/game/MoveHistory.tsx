@@ -6,7 +6,7 @@ interface Props {
   /** Index du coup affiché (nombre de demi-coups visibles) */
   currentPly: number
   onSelect: (ply: number) => void
-  /** Classements par numéro de demi-coup (1-based) — badges façon chess.com. */
+  /** Classements par numéro de demi-coup (1-based) — badges d’analyse. */
   badges?: Map<number, MoveEvaluation['classification']>
 }
 

@@ -38,7 +38,6 @@ interface Feature {
 const FEATURES: Feature[] = [
   { to: '/moteur', eyebrow: 'Nouveau · fusion des moteurs', title: 'Studio Engine 5', desc: 'Studio Engine et Stockfish répondent désormais au même contrat d\u2019analyse : score du point de vue des blancs, variantes racine en SAN et UCI, et un vrai multi-variantes Stockfish. Le chantier de fusion continue, mesure après mesure.', icon: 'bolt' },
   { to: '/arene', eyebrow: 'Moteur contre moteur', title: 'L’Arène', desc: `Faites s’affronter deux bots — Studio Engine contre Stockfish, ou n’importe quel duel de notre écurie de ${BOT_COUNT} bots.`, icon: 'trophy' },
-  { to: '/analyse', eyebrow: 'Salon d’analyse', title: 'Maestro', desc: 'Classification des coups façon chess.com, variantes multi-lignes — désormais alimentées par le contrat unifié des deux moteurs —, moments critiques et bilan complet de vos parties.', icon: 'hat' },
   { to: '/enligne', eyebrow: 'Sans serveur', title: 'Jouer en ligne', desc: 'Un duel direct entre deux navigateurs : vos coups voyagent en pair-à-pair chiffré, rien ne passe par un serveur.', icon: 'globe' },
   { to: '/compte', eyebrow: 'À votre image', title: 'Votre compte', desc: 'Un compte local en quelques secondes, ou la connexion Google pour retrouver votre identité de joueur.', icon: 'user' },
   { to: '/parametres', eyebrow: 'Fait main', title: 'Skins & thèmes', desc: `${SKINS.length} collections d’échiquiers et de pièces assorties, mode clair et sombre dessinés séparément, trois sonorités et typographie de précision.`, icon: 'palette' },

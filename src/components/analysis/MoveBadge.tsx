@@ -3,7 +3,7 @@ import type { MoveClassification, MoveEvaluation } from '../../types'
 import { Icon } from '../ui/Icon'
 
 /**
- * Badges de coups au langage visuel de chess.com : pastille colorée + symbole
+ * Badges de coups au langage visuel classique des sites d’échecs : pastille colorée + symbole
  * (!!, !, ★, ✓, ?!, ?, ??, ✗) et livre pour la théorie. Les couleurs et les
  * formes suivent les habitudes des joueurs.
  */
@@ -51,7 +51,7 @@ export function BadgeLegend() {
   )
 }
 
-/** Compteur compact d'un camp, façon rapport chess.com. */
+/** Compteur compact d'un camp, façon rapport d'analyse. */
 export function ClassificationCount({ classification, count }: { classification: MoveClassification; count: number }) {
   if (count <= 0) return null
   return (

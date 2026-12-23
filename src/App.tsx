@@ -19,7 +19,6 @@ const NAV: { label: string; items: { to: string; label: string; icon: IconName }
   {
     label: 'Progresser',
     items: [
-      { to: '/analyse', label: 'Analyse · Maestro', icon: 'hat' },
       { to: '/createur', label: 'Créer un problème', icon: 'palette' },
     ],
   },
@@ -38,7 +37,7 @@ const MOBILE_TABS: { to: string; label: string; icon: IconName }[] = [
   { to: '/', label: 'Accueil', icon: 'knight' },
   { to: '/jouer', label: 'Jouer', icon: 'swords' },
   { to: '/puzzles', label: 'Puzzles', icon: 'target' },
-  { to: '/analyse', label: 'Analyse', icon: 'hat' },
+  { to: '/bibliotheque', label: 'Bibliothèque', icon: 'book' },
 ]
 
 /** Résout le mode 'auto' selon la préférence système. */

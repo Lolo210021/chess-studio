@@ -13,7 +13,7 @@ interface Props {
 }
 
 /**
- * Pièces capturées + avantage matériel, comme sur Lichess/Chess.com.
+ * Pièces capturées + avantage matériel, à la manière des interfaces d’échecs.
  * Purement informatif : aucune interaction, aucune modification de partie.
  */
 export function MaterialDiff({ captured, advantage, capturedColor, compact = false }: Props) {

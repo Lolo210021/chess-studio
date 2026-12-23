@@ -120,7 +120,7 @@ export default function LibraryPage() {
                 )}
 
                 <div className="mt-auto flex items-center gap-1.5 pt-1">
-                  <Button variant="primary" className="text-xs" onClick={() => navigate('/analyse', { state: { gameId: g.id } })}>Analyser</Button>
+
                   <Button className="text-xs" onClick={() => { try { void g.pgn } catch { /* noop */ }; const blob = new Blob([g.pgn || ''], { type: 'text/plain' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `partie-${g.id}.pgn`; a.click(); URL.revokeObjectURL(url); notify('PGN exporté.', 'success') }}><Icon name="download" size={12} /> PGN</Button>
                   <button className="icon-btn ml-auto hover:text-[var(--danger)]" onClick={() => setToDelete(g.id)} data-tip="Supprimer cette partie" aria-label="Supprimer cette partie">
                     <Icon name="trash" size={14} />

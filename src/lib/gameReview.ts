@@ -4,7 +4,7 @@ import { PIECE_VALUES } from '../engine/simpleEngineAnalysis'
 import { isBookMove, openingName } from './openings'
 
 /**
- * Revue de partie façon chess.com.
+ * Revue de partie, à la manière des sites de référence.
  *
  * Une seule analyse par position (et non deux par coup), ce qui rend la revue
  * à la fois plus rapide et cohérente : les pertes sont calculées entre deux
