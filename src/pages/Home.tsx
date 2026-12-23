@@ -20,12 +20,12 @@ const LazyBoard = lazy(() => import('../components/board/Board').then((m) => ({ 
 
 /**
  * Nombre de bots annoncés (vérifié : BOTS.length dans src/engine/index.ts).
- * Importer le barrel moteur depuis l'accueil tirait ses 61 profils, l'adaptateur
+ * Importer le barrel moteur depuis l'accueil tirait ses 60 profils, l'adaptateur
  * Stockfish et le client worker (+22 kB et +15 kB avant le premier écran) pour
  * n'afficher qu'un compteur. Le chiffre est donc tenu ici, à mettre en phase
  * avec BOTS ; la source unique idéale serait un module de données bots partagé.
  */
-const BOT_COUNT = 61
+const BOT_COUNT = 60
 
 interface Feature {
   to: string

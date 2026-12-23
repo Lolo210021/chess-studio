@@ -36,7 +36,6 @@ export const BOTS: BotProfile[] = [
   { id: 'diana', name: 'Diana', description: 'Experte polyvalente : aucun cadeaux, aucun gaspillage.', level: 6, strengthHint: 'Expert', depth: 7, thinkTimeMs: 1200, randomness: 0, elo: 1850, personality: 'equilibre', preferStockfish: true, engine: 'stockfish' },
   { id: 'vicky', name: 'Vicky', description: 'Blitzarde : Stockfish en un éclair.', level: 6, strengthHint: 'Expert', depth: 6, thinkTimeMs: 300, randomness: 0, elo: 1900, personality: 'tactique', preferStockfish: true, engine: 'stockfish' },
   // --- Niveau 7 : Maître ---
-  { id: 'professor', name: 'Professeur Profond', description: 'Stockfish méthodique : il épuise vos positions.', level: 7, strengthHint: 'Maître', depth: 12, thinkTimeMs: 2000, randomness: 0, elo: 2250, personality: 'positionnel', preferStockfish: true, engine: 'stockfish' },
   { id: 'minerva', name: 'Minerva', description: 'Stockfish sage : elle ne pardonne rien.', level: 7, strengthHint: 'Maître', depth: 14, thinkTimeMs: 1200, randomness: 0, elo: 2350, personality: 'equilibre', preferStockfish: true, engine: 'stockfish' },
   // --- Niveau 8 : Très fort ---
   { id: 'nova', name: 'Nova', description: 'Stockfish offensif à gros budget : la pression ne retombe jamais.', level: 8, strengthHint: 'Très fort', depth: 16, thinkTimeMs: 3000, randomness: 0, elo: 2500, personality: 'agressif', preferStockfish: true, engine: 'stockfish' },

@@ -71,17 +71,27 @@ const SHAPES: Record<string, ShapeFn> = {
       {base(c, sw)}
     </g>
   ),
-  /* Cavalier : profil de cheval à gauche — chanfrein net, double oreille,
-     crinière en trait, encolure puissante. Refonte 0.9.2 (pièce prioritaire). */
+  /* Cavalier : vrai profil de cheval tourné à gauche — museau busqué avec
+     naseau, œil en amande, double oreille dressée, joue marquée, crinière
+     qui coule le long de l'encolure jusqu'au socle. */
   n: (c, sw) => (
     <g>
+      {/* Silhouette : poitrail → gorge → mâchoire → chanfrein presque droit → oreilles courtes → crinière → encolure */}
       <path
-        d="M46 78 C44 70 40 64 36 58 C32 55 27 51 24 47 C21 44 20 40 22 37 C25 33 30 29 35 26 C38 24 41 22 43 21 L41 11 L47 17 C48 14 50 13 52 16 L53 21 C57 26 61 33 63 40 C66 50 68 62 67 78 Z"
+        d="M40 78 C38 69 35 62 31 56 C28.5 52 27 49.5 26 47.5 C23 46 20 44.5 18.5 42.5 C16.6 40.5 16.2 38.3 17 36.6 C17.8 35.2 19.2 34.6 20.6 35 C24 32.5 27.5 29.5 30.5 26.5 C32.5 24 34.5 21.5 36 18.5 L38 12 L42.5 17.5 L45 16.5 L48 10.5 L51.5 16.5 C56 19 59.5 24.5 61 32 C62.5 42 63 60 63 78 Z"
         fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round"
       />
-      <path d="M52 27 C58 37 62 49 62 61" fill="none" stroke={c.stroke} strokeWidth={detail(sw)} strokeLinecap="round" />
-      <circle cx="37" cy="27" r="2.6" fill={c.stroke} />
-      <path d="M23 40 C25 41 27 42 28 44" fill="none" stroke={c.stroke} strokeWidth={detail(sw)} strokeLinecap="round" />
+      {/* Œil */}
+      <circle cx="31" cy="30" r="2.2" fill={c.stroke} />
+      {/* Naseau, près du bout du nez */}
+      <circle cx="20" cy="38.5" r="1.4" fill={c.stroke} />
+      {/* Bouche : petite fente sous le museau */}
+      <path d="M17.5 40 C19.5 41 21.5 40.8 23 40" fill="none" stroke={c.stroke} strokeWidth={detail(sw) * 0.8} strokeLinecap="round" />
+      {/* Ligne de joue : détache la tête de l'encolure */}
+      <path d="M25.5 46 C30 48.5 35 52.5 39 58" fill="none" stroke={c.stroke} strokeWidth={detail(sw)} strokeLinecap="round" />
+      {/* Crinière : deux flots qui coulent le long du dos de l'encolure */}
+      <path d="M53.5 20 C57.5 26 59 33 59.5 41" fill="none" stroke={c.stroke} strokeWidth={detail(sw)} strokeLinecap="round" />
+      <path d="M60 46 C60.5 54 60.5 62 60.5 70" fill="none" stroke={c.stroke} strokeWidth={detail(sw)} strokeLinecap="round" />
       {foot(c, sw)}
       {base(c, sw)}
     </g>
@@ -141,10 +151,15 @@ const GEOMETRIC: Record<string, ShapeFn> = {
   ),
   n: (c, sw) => (
     <g>
-      <path d="M44 78 L42 62 L34 52 L26 44 L28 36 L36 30 L40 20 L46 12 L52 20 L58 22 L74 44 L74 78 Z"
-        fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="miter" />
-      <circle cx="40" cy="27" r="2.8" fill={c.stroke} />
-      <path d="M46 30 L52 44" stroke={c.stroke} strokeWidth={detail(sw)} strokeLinecap="round" />
+      {/* Cheval anguleux : chanfrein droit, oreilles courtes, crinière en dents. */}
+      <path
+        d="M40 78 L39 68 L36 58 L30 50 L24 45 L18 41 L15 36 L20 31.5 L27 28 L31 22 L33.5 12 L39.5 18 L44 10.5 L48.5 18 L54 22 L59.5 31 L55 34 L59.5 45 L62 57 L62 78 Z"
+        fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="miter"
+      />
+      <circle cx="26.5" cy="31" r="2.3" fill={c.stroke} />
+      <circle cx="18.5" cy="37" r="1.2" fill={c.stroke} />
+      {/* Crinière en dents le long de l'encolure */}
+      <path d="M52 27 L57 38 L52 40 L56 52 L60 56" fill="none" stroke={c.stroke} strokeWidth={detail(sw)} strokeLinecap="round" />
       {foot(c, sw)}
       <rect x="26" y="83" width="48" height="9" rx="2" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
     </g>
@@ -235,7 +250,7 @@ function specialMark(type: string, c: PieceColors, accent: string, set: PieceSet
   }
 
   // Accent sur la pièce elle-même (coordonnées alignées sur la refonte 0.9.2).
-  if (type === 'n') marks.push(<circle key="eye" cx="37" cy="27" r="2.4" fill={accent} />)
+  if (type === 'n') marks.push(<circle key="eye" cx="32" cy="29.5" r="2.1" fill={accent} />)
   if (type === 'r') marks.push(<path key="band" d="M34 60 H66" stroke={accent} strokeWidth={1.6} strokeLinecap="round" opacity="0.9" />)
   if (type === 'b') marks.push(<circle key="tip" cx="50" cy="16" r="2.3" fill={accent} />)
   if (type === 'p') marks.push(<circle key="collar" cx="50" cy="63" r="2" fill={accent} />)
