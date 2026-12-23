@@ -14,7 +14,6 @@ import type { KnownEngine } from '../engine/externalEngines'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Icon } from '../components/ui/Icon'
 import { ACCENTS, getAccent } from '../lib/accents'
-import { COACHES, getCoach } from '../lib/coaches'
 import { SOUND_THEMES } from '../lib/sounds'
 import { AdvancedAISettings } from '../components/chat/AdvancedAISettings'
 import { gameOpponentDescription, gameOpponentShort } from '../lib/gameSetup'
@@ -179,45 +178,6 @@ export default function SettingsPage() {
         </div>
         <Toggle checked={settings.clockSound} onChange={(v) => setSetting('clockSound', v)} label="Tic-tac de l’horloge dans les dix dernières secondes" />
         <Toggle checked={settings.autoFlip} onChange={(v) => setSetting('autoFlip', v)} label="Retourner le plateau automatiquement en mode Duo" />
-      </section>
-
-      <section className="card space-y-3">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="label">Coach</h3>
-            <p className="mt-1 text-[11.5px] text-[var(--text-dim)]">Chaque coach joue et explique différemment. Modifiable aussi en pleine partie.</p>
-          </div>
-          <span className="chip">{getCoach(settings.coachId).name}</span>
-        </div>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {COACHES.map((c) => {
-            const active = settings.coachId === c.id
-            return (
-              <button
-                key={c.id}
-                onClick={() => setSetting('coachId', c.id)}
-                aria-pressed={active}
-                className="rounded-xl p-2.5 text-left transition-colors"
-                style={{
-                  background: active ? `${c.color}16` : 'var(--surface-2)',
-                  boxShadow: active ? `inset 0 0 0 1px ${c.color}55` : 'inset 0 0 0 1px transparent',
-                }}
-              >
-                <div className="flex items-center gap-2">
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-[8px]" style={{ background: `${c.color}22`, color: c.color }} aria-hidden>
-                    <Icon name={c.icon} size={14} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[12.5px] font-semibold leading-tight">{c.name}</span>
-                    <span className="block text-[10px] uppercase tracking-[0.08em]" style={{ color: c.color }}>{c.styleLabel}</span>
-                  </span>
-                  {active && <Icon name="check" size={13} />}
-                </div>
-                <p className="mt-1.5 text-[11px] leading-snug text-[var(--text-soft)]">{c.description}</p>
-              </button>
-            )
-          })}
-        </div>
       </section>
 
       <section className="card space-y-3">

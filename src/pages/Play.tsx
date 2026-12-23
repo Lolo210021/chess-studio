@@ -20,16 +20,12 @@ import { gameStatus, newId, uciToMove, replaySan, materialBalance, materialScore
 import { parseSharedFen, shareUrlForFen } from '../lib/sharing'
 import { formatMoveSeconds } from '../lib/moveTiming'
 import { PIECE_VALUES } from '../engine/simpleEngineAnalysis'
-import { findHangingPieces } from '../lib/coach'
 import { isBookMove, openingName, bookAt } from '../lib/openings'
 import { evalToWhiteCp, classifyMove as classifyMoveDecision, isSacrifice } from '../lib/gameReview'
 import { Fulgurance, type FulguranceStats } from '../lib/fulgurance'
-import { AdaptiveCoach } from '../lib/adaptiveCoach'
 import { requiresBotSelection, gameModeOf, gameOpponentShort } from '../lib/gameSetup'
 import { botLine, botReplyTo, botReact } from '../lib/botChat'
 import type { MiniChatContext } from '../lib/miniChat'
-import { getCoach, explainMove, coachReply, type CoachProfile, type CoachContext } from '../lib/coaches'
-import { CoachPicker } from '../components/coach/CoachPicker'
 import { MoveBadge } from '../components/analysis/MoveBadge'
 import { MaterialDiff } from '../components/game/MaterialDiff'
 import type { BotProfile, Color, GameRecord, TimeControl } from '../types'
@@ -77,7 +73,7 @@ function withReplyTimeout<T>(promise: Promise<T>, ms: number, onTimeout?: () => 
 /** Contexte étendu : la mini-IA accepte aussi suggestion et conversation (optionnels). */
 type MiniChatContextWithExtras = MiniChatContext & {
   suggestion?: MoveSuggestion | null
-  conversation?: ReadonlyArray<{ who: 'bot' | 'player' | 'coach'; text: string }>
+  conversation?: ReadonlyArray<{ who: 'bot' | 'player'; text: string }>
 }
 
 /** Ajoute les consignes personnelles au message système du modèle de synthèse. */
@@ -98,12 +94,12 @@ const TIME_CONTROLS: TimeControl[] = [
   { id: 'custom', label: 'Personnalisée', baseSeconds: 180, incrementSeconds: 2 },
 ]
 
-type Mode = 'bot' | 'duo' | 'coach'
+type Mode = 'bot' | 'duo'
 
-/** Lit `?mode=coach|bot|duo` ; toute autre valeur est ignorée. */
+/** Lit `?mode=bot|duo` ; toute autre valeur est ignorée. */
 function parseModeQuery(value: string | null): Mode | null {
   const raw = value?.trim().toLowerCase()
-  return raw === 'bot' || raw === 'coach' || raw === 'duo' ? raw : null
+  return raw === 'bot' || raw === 'duo' ? raw : null
 }
 
 /** Fins de partie proposées à l'entraînement. */
@@ -119,21 +115,6 @@ const STARTS: { id: string; label: string; fen: string }[] = [
 type Phase = 'setup' | 'playing' | 'over'
 
 interface ClockState { whiteMs: number | null; blackMs: number | null }
-
-/** Transforme un coach en profil de bot pour le moteur (force ajustée ensuite). */
-const coachAsBot = (coach: CoachProfile): BotProfile => ({
-  id: `coach-${coach.id}`,
-  name: coach.name,
-  description: coach.description,
-  level: 5,
-  strengthHint: coach.styleLabel,
-  depth: 3,
-  thinkTimeMs: 800,
-  randomness: 0,
-  elo: 1200,
-  personality: coach.personality,
-  engine: 'studio',
-})
 
 /** Choisit un bot correspondant au niveau par défaut des paramètres. */
 function botForDefaultLevel(level: number): BotProfile {
@@ -156,14 +137,11 @@ export default function PlayPage() {
   const setSetting = useStore((s) => s.setSetting)
   const savedCurrent = useStore((s) => s.currentGame)
   const engineStatus = useEngineStatus()
-  const coach = getCoach(settings.coachId)
-  const [coachPickerOpen, setCoachPickerOpen] = useState(false)
   const [zen, setZen] = useState(false)
   const [blindfold, setBlindfold] = useState(false)
 
   const [phase, setPhase] = useState<Phase>('setup')
   const [searchParams] = useSearchParams()
-  // `?mode=coach` (carte Coach de l'accueil) ouvre directement le mode Coach.
   const [mode, setMode] = useState<Mode>(() => parseModeQuery(searchParams.get('mode')) ?? 'bot')
   useEffect(() => {
     if (phase !== 'setup') return
@@ -233,18 +211,15 @@ export default function PlayPage() {
   const [confirmRestore, setConfirmRestore] = useState(false)
   const [botHint, setBotHint] = useState<string | null>(null)
   const [pendingPromotion, setPendingPromotion] = useState<{ from: string; to: string } | null>(null)
-  const coachRef = useRef(new AdaptiveCoach())
-  const [coachMsg, setCoachMsg] = useState<string>(coach.greeting)
-  const [coachEval, setCoachEval] = useState<import('../types').EngineAnalysis | null>(null)
   const [liveEval, setLiveEval] = useState<import('../types').EngineAnalysis | null>(null)
   const [opening, setOpening] = useState<string | null>(null)
-  // Conversation textuelle avec le bot (botChat : 100 % local, par personnalité)
-  const [chat, setChat] = useState<Array<{ who: 'bot' | 'player' | 'coach'; text: string; ts: number }>>([])
+  // Conversation textuelle avec le bot (botChat : 100 % local, par personnalité).
+  // En duo, le fil sert simplement d'échange entre les deux joueurs.
+  const [chat, setChat] = useState<Array<{ who: 'bot' | 'player'; text: string; ts: number }>>([])
   const [chatInput, setChatInput] = useState('')
   const chatScrollRef = useRef<HTMLDivElement | null>(null)
-  // Jeton de conversation : une nouvelle partie ou un changement de coach
-  // invalide les réponses mini-IA encore différées pour qu'elles ne se glissent
-  // pas dans le fil.
+  // Jeton de conversation : une nouvelle partie invalide les réponses mini-IA
+  // encore différées pour qu'elles ne se glissent pas dans le fil.
   const chatEpochRef = useRef(0)
   // Résumé de fin de partie (fonction expérimentale, bots uniquement) et
   // explication du dernier coup à la demande (panneau de jeu). Les deux
@@ -363,23 +338,16 @@ export default function PlayPage() {
   const addBotMsg = useCallback((text: string) => {
     setChat((c) => [...c.slice(-40), { who: 'bot' as const, text, ts: Date.now() }])
   }, [])
-  const addCoachMsg = useCallback((text: string) => {
-    setChat((c) => [...c.slice(-40), { who: 'coach' as const, text, ts: Date.now() }])
-  }, [])
-  /** Dans une partie coach/duo, l'adversaire parle avec la voix du coach. */
-  const addPersonaMsg = useCallback((text: string) => {
-    if (modeRef.current === 'coach' || modeRef.current === 'duo') addCoachMsg(text)
-    else addBotMsg(text)
-  }, [addBotMsg, addCoachMsg])
   /**
-   * Message du joueur : la réponse est toujours produite localement par la
-   * mini-IA (botChat/miniChat ou coachReply), jamais par un modèle de langage.
-   * Une demande de coup garde toujours le coup réel calculé par le moteur.
+   * Message du joueur : en bot, la réponse est toujours produite localement par
+   * la mini-IA (botChat/miniChat), jamais par un modèle de langage. Une demande
+   * de coup garde toujours le coup réel calculé par le moteur. En duo, le fil
+   * sert d'échange entre les deux joueurs : aucun adversaire ne répond.
    */
   const addPlayerMsg = (text: string) => {
     setChat((c) => [...c.slice(-40), { who: 'player' as const, text, ts: Date.now() }])
-    const coachVoice = modeRef.current === 'coach' || modeRef.current === 'duo'
-    const personality = coachVoice ? coach.personality : (botRef.current.personality ?? 'equilibre')
+    if (modeRef.current === 'duo') return
+    const personality = botRef.current.personality ?? 'equilibre'
     const lastPly = moves.length
     // Contexte de partie pour la mini-IA locale (src/lib/miniChat.ts) : dernier
     // coup classé, évaluation et livre.
@@ -397,9 +365,9 @@ export default function PlayPage() {
       history: moves.slice(-6),
       seed: Date.now(),
     }
-    // Délai de réponse historique (450 ms coach/duo, 600 ms bot) : la mini-IA
-    // répond vite, on garde un tempo naturel sans bloquer la partie.
-    const delay = coachVoice ? 450 : 600
+    // Délai de réponse historique (600 ms) : la mini-IA répond vite, on garde
+    // un tempo naturel sans bloquer la partie.
+    const delay = 600
     const startedAt = Date.now()
     const epoch = chatEpochRef.current
     const deliver = (reply: string) => {
@@ -407,8 +375,7 @@ export default function PlayPage() {
       const wait = Math.max(0, delay - (Date.now() - startedAt))
       window.setTimeout(() => {
         if (chatEpochRef.current !== epoch) return
-        if (coachVoice) addCoachMsg(reply)
-        else addBotMsg(reply)
+        addBotMsg(reply)
       }, wait)
     }
     const run = async () => {
@@ -430,20 +397,17 @@ export default function PlayPage() {
         }
       }
       let reply = ''
-      if (coachVoice) reply = coachReply(coach, text)
-      else {
-        const miniCtx: MiniChatContextWithExtras = {
-          ...ctx,
-          suggestion,
-          conversation: chat.slice(-6),
-        }
-        try {
-          reply = botReplyTo(text, personality, miniCtx)
-        } catch {
-          reply = ''
-        }
-        if (!reply.trim()) reply = botLine('greeting', personality)
+      const miniCtx: MiniChatContextWithExtras = {
+        ...ctx,
+        suggestion,
+        conversation: chat.slice(-6),
       }
+      try {
+        reply = botReplyTo(text, personality, miniCtx)
+      } catch {
+        reply = ''
+      }
+      if (!reply.trim()) reply = botLine('greeting', personality)
       deliver(suggestion ? ensureSuggestionInReply(reply, suggestion) : reply)
     }
     void run()
@@ -455,8 +419,8 @@ export default function PlayPage() {
   const announceMoveReaction = useCallback((ply: number, miniReply: string) => {
     if (reactionPliesRef.current.has(ply)) return
     reactionPliesRef.current.add(ply)
-    if (miniReply.trim()) addPersonaMsg(miniReply)
-  }, [addPersonaMsg])
+    if (miniReply.trim()) addBotMsg(miniReply)
+  }, [addBotMsg])
   // Défilement du fil limité à son conteneur : `scrollIntoView` remontait
   // aussi la page et sortait la barre du joueur de l'écran en mobile.
   // On n'agrippe le fil que si le lecteur est déjà en bas.
@@ -492,7 +456,7 @@ export default function PlayPage() {
   const duo = mode === 'duo'
   const playerSide = playerColor === 'white' ? 'w' : 'b'
   // Annulable = au moins un coup du joueur à retirer, et partie encore en jeu.
-  // En bot/coach, une ouverture du bot (joueur Noir) ne doit pas activer
+  // En bot, une ouverture du bot (joueur Noir) ne doit pas activer
   // « Annuler » tant que le joueur n'a pas joué.
   const canUndo = phase === 'playing' && !endInfo && !gameRef.current.isGameOver()
     && (duo ? moves.length > 0 : gameRef.current.history({ verbose: true }).some((m) => m.color === playerSide))
@@ -526,11 +490,7 @@ export default function PlayPage() {
     startFenRef.current = savedCurrent.startFen ?? null
     tcRef.current = savedCurrent.timeControl
     const restoredMode: Mode = gameModeOf(savedCurrent)
-    if (restoredMode === 'coach') {
-      // Une partie Coach se reprend avec le coach (style, force et Elo), pas
-      // avec un bot du catalogue.
-      botRef.current = coachAsBot(coach)
-    } else if (restoredMode === 'bot') {
+    if (restoredMode === 'bot') {
       botRef.current = BOTS.find((b) => b.id === savedCurrent.botId) ?? BOTS[2]
       setBotId(savedCurrent.botId)
     } else {
@@ -571,7 +531,7 @@ export default function PlayPage() {
     startFenRef.current = start.fen === STARTS[0].fen ? null : start.fen
     gameRef.current = new Chess(start.fen)
     tcRef.current = effectiveTc
-    botRef.current = mode === 'coach' ? coachAsBot(coach) : bot
+    botRef.current = bot
     modeRef.current = mode
     recordedRef.current = false
     prevEvalRef.current = 0
@@ -594,7 +554,6 @@ export default function PlayPage() {
     setThinking(false)
     setBotHint(null)
     setConfirmRestore(false)
-    setCoachMsg(coach.greeting)
     setChat([])
     cancelPendingReplies()
     resetPostGameSummary()
@@ -605,14 +564,14 @@ export default function PlayPage() {
     const rec: GameRecord = {
       id: newId(), startedAt: Date.now(), finishedAt: null,
       playerColor: color,
-      botId: mode === 'duo' ? 'duo' : mode === 'coach' ? 'coach' : bot.id,
-      botName: mode === 'duo' ? 'Joueur 2' : mode === 'coach' ? coach.name : bot.name,
+      botId: mode === 'duo' ? 'duo' : bot.id,
+      botName: mode === 'duo' ? 'Joueur 2' : bot.name,
       timeControl: effectiveTc, pgn: '', finalFen: gameRef.current.fen(), result: 'unfinished', endReason: '',
       moves: [], playerMoves: 0, startFen: start.fen === STARTS[0].fen ? undefined : start.fen,
       mode,
     }
     setCurrentGame(rec)
-    notify(`Nouvelle partie — ${mode === 'duo' ? 'deux joueurs' : mode === 'coach' ? coach.name : bot.name}`, 'success')
+    notify(`Nouvelle partie — ${mode === 'duo' ? 'deux joueurs' : bot.name}`, 'success')
   }
 
   /** Sauvegarde automatique de la partie en cours. */
@@ -632,7 +591,7 @@ export default function PlayPage() {
       const g = gameRef.current
       const cur = useStore.getState().currentGame
       const finishedMode = modeRef.current
-      const opponentId = finishedMode === 'duo' ? 'duo' : finishedMode === 'coach' ? 'coach' : botRef.current.id
+      const opponentId = finishedMode === 'duo' ? 'duo' : botRef.current.id
       const opponentName = finishedMode === 'duo' ? 'Joueur 2' : botRef.current.name
       let pgn = ''
       try { pgn = g.pgn() } catch { pgn = '' }
@@ -661,9 +620,9 @@ export default function PlayPage() {
       setEndModalOpen(true)
       setPhase('over')
       if (modeRef.current !== 'duo') {
-        addPersonaMsg(botLine(result === 'draw' ? 'draw' : result === playerColor ? 'lose' : 'win', (botRef.current.personality ?? 'equilibre')))
+        addBotMsg(botLine(result === 'draw' ? 'draw' : result === playerColor ? 'lose' : 'win', (botRef.current.personality ?? 'equilibre')))
       }
-      // Résumé de fin de partie (expérimental) : jamais en coach/duo, jamais
+      // Résumé de fin de partie (expérimental) : jamais en duo, jamais
       // bloquant pour l'enregistrement ou la modale de fin.
       if (modeRef.current === 'bot' && summaryEnabledRef.current) {
         const counts: GameSummaryFacts['counts'] = {}
@@ -687,7 +646,7 @@ export default function PlayPage() {
         launchPostGameSummary(facts, rec.id)
       }
     },
-    [addGame, playerColor, recordGameResult, setCurrentGame, addPersonaMsg, launchPostGameSummary],
+    [addGame, playerColor, recordGameResult, setCurrentGame, addBotMsg, launchPostGameSummary],
   )
 
   // Détection de fin automatique
@@ -867,47 +826,6 @@ export default function PlayPage() {
     [notify, persistCurrent, settings.sounds, settings.soundTheme, settings.autoFlip, announceMoveReaction],
   )
 
-  /** Explication du coach après chaque coup (style propre à chaque coach). */
-  const coachFeedback = (g: Chess) => {
-    const whiteEval = evaluate(g)
-    const playerEval = playerColor === 'white' ? whiteEval : -whiteEval
-    const prev = prevEvalRef.current
-    prevEvalRef.current = playerEval
-    const observedLoss = prev != null ? Math.max(0, prev - playerEval) : 0
-    coachRef.current.observe(observedLoss, 'middlegame', Boolean(g.isCheck()))
-    const cp = coachRef.current.params()
-    botRef.current = { ...coachAsBot(coach), depth: cp.depth, randomness: cp.slack, thinkTimeMs: cp.timeMs, personality: coach.personality, preferStockfish: false, engine: 'studio' }
-
-    const history = g.history({ verbose: true })
-    const last = history[history.length - 1]
-    const opening = openingName(g.fen())
-    const ctx: CoachContext = {
-      san: last?.san ?? 'ce coup',
-      isPlayerMove: last ? (last.color === 'w' ? 'white' : 'black') === playerColor : true,
-      isCheck: g.isCheck(),
-      isCapture: Boolean(last?.captured),
-      isBook: Boolean(opening) && history.length <= 16,
-      opening,
-      lossCp: observedLoss,
-      evalForPlayer: playerEval,
-      hanging: findHangingPieces(g.fen(), playerColor),
-      bestSan: coachEval?.pvSan[0] ?? null,
-    }
-    const text = explainMove(coach, ctx)
-    setCoachMsg(text)
-    if (modeRef.current === 'coach' || modeRef.current === 'duo') addCoachMsg(text)
-  }
-
-  // Changement de coach : nouvelle voix, nouveau style, immédiatement.
-  useEffect(() => {
-    setCoachMsg(coach.greeting)
-    if (phase === 'playing' && (modeRef.current === 'coach' || modeRef.current === 'duo')) {
-      cancelPendingReplies()
-      setChat([{ who: 'coach' as const, text: coach.greeting, ts: Date.now() }])
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings.coachId])
-
   // Mode zen : masque la coque de l'application (sidebar, header, footer).
   useEffect(() => {
     document.body.classList.toggle('zen-mode', zen)
@@ -943,34 +861,20 @@ export default function PlayPage() {
     }
   }, [clocks, phase, paused, endInfo, settings.clockSound, settings.sounds, settings.soundTheme])
 
-  // Analyse en temps réel du coach : éval + meilleure ligne pendant la réflexion du joueur
-  useEffect(() => {
-    if (modeRef.current !== 'coach' || phase !== 'playing' || paused || endInfo) return
-    const g = gameRef.current
-    if (g.isGameOver() || g.turn() !== (playerColor === 'white' ? 'w' : 'b')) return
-    let cancelled = false
-    analyzeFast(g.fen(), 300).then((res) => {
-      if (!cancelled) setCoachEval(res[0] ?? null)
-    })
-    return () => { cancelled = true }
-  }, [fen, phase, paused, endInfo, playerColor])
-
-  /** Indice du coach ou du moteur (tous les modes). */
-  const askCoachHint = () => {
+  /** Indice moteur (tous les modes). */
+  const askHint = () => {
     setHintLoading(true)
     analyzeFast(gameRef.current.fen(), 350).then((res) => {
       const best = res[0]
       if (best?.bestMoveUci) {
         setBotHint(best.bestMoveUci)
         const san = best.pvSan[0] ?? best.bestMoveUci
-        const text = `${coachReply(coach, 'conseil')} Coup suggéré : ${san}.`
-        setCoachMsg(text)
-        if (modeRef.current === 'coach' || modeRef.current === 'duo') addCoachMsg(text)
+        notify(`Coup suggéré : ${san}.`, 'info')
       }
     }).finally(() => setHintLoading(false))
   }
 
-  /** Annule le dernier coup joueur (et la réponse du bot en modes bot/coach). */
+  /** Annule le dernier coup joueur (et la réponse du bot en mode bot). */
   const takeback = () => {
     if (phase !== 'playing' || endInfo || gameRef.current.isGameOver()) {
       notify('La partie est terminée : lancez une nouvelle partie.', 'error')
@@ -1009,7 +913,6 @@ export default function PlayPage() {
     analysisTokenRef.current += 1
     setThinking(false)
     setLiveEval(null)
-    setCoachEval(null)
     const nextMoves = g.history()
     const restoredEval = evaluate(g)
     prevEvalRef.current = playerColor === 'white' ? restoredEval : -restoredEval
@@ -1025,9 +928,6 @@ export default function PlayPage() {
     setPendingPromotion(null)
     persistCurrent(g)
     setOpening(openingName(g.fen()))
-    const text = 'Coup annulé. On reprend — l’horloge, elle, n’est pas rembobinée.'
-    setCoachMsg(text)
-    if (modeRef.current === 'coach' || modeRef.current === 'duo') addCoachMsg(text)
     notify('Dernier coup annulé.', 'info')
   }
   // Le raccourci clavier appelle toujours le takeback courant sans ré-abonner
@@ -1096,7 +996,7 @@ export default function PlayPage() {
     if (settings.fulguranceTelemetry) setFulguranceStats({ ...fulguranceRef.current.stats() })
   }, [fen, phase, paused, endInfo, settings.fulguranceTelemetry])
 
-  // Coup du bot (modes bot et coach)
+  // Coup du bot (mode bot)
   useEffect(() => {
     if (phase !== 'playing' || paused || endInfo) return
     if (duo) return
@@ -1111,7 +1011,7 @@ export default function PlayPage() {
     // temps en temps seulement, jamais deux coups de suite.
     if (!announcedThinkingRef.current && Math.random() < 0.25) {
       announcedThinkingRef.current = true
-      addPersonaMsg(botLine('thinking', (botRef.current.personality ?? 'equilibre')))
+      addBotMsg(botLine('thinking', (botRef.current.personality ?? 'equilibre')))
     }
     chooseBotMove(g.fen(), botRef.current)
       .then((res) => {
@@ -1125,7 +1025,7 @@ export default function PlayPage() {
         if (!cancelled) setThinking(false)
       })
     return () => { cancelled = true }
-  }, [fen, phase, paused, endInfo, playerColor, duo, applyMove, notify, addPersonaMsg])
+  }, [fen, phase, paused, endInfo, playerColor, duo, applyMove, notify, addBotMsg])
 
   const handlePlayerMove = (uci: string) => {
     // Deuxième verrou (le premier est `interactiveSides`) : un clic sur le
@@ -1144,7 +1044,7 @@ export default function PlayPage() {
       notify('Coup illégal refusé.', 'error')
       return
     }
-    if (applyMove(uci) && (modeRef.current === 'coach' || modeRef.current === 'duo')) coachFeedback(gameRef.current)
+    applyMove(uci)
   }
   const handlePromotionNeeded = (from: string, to: string) => setPendingPromotion({ from, to })
   const handlePromotionChoice = (p: 'q' | 'r' | 'b' | 'n') => {
@@ -1157,9 +1057,9 @@ export default function PlayPage() {
   // Raccourcis clavier : ←/→ historique, F retourner, P pause
   useEffect(() => {
     if (phase !== 'playing') return
-    // Une modale ouverte (confirmation, coach, fin de partie, promotion) capte
+    // Une modale ouverte (confirmation, fin de partie, promotion) capte
     // ses propres touches : les raccourcis de partie restent suspendus.
-    const modalOpen = Boolean(confirmAction || confirmRestore || coachPickerOpen || endInfo || pendingPromotion)
+    const modalOpen = Boolean(confirmAction || confirmRestore || endInfo || pendingPromotion)
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return
       if (e.target instanceof HTMLElement && e.target.isContentEditable) return
@@ -1192,7 +1092,7 @@ export default function PlayPage() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, viewPly, moves.length, canUndo, confirmAction, confirmRestore, coachPickerOpen, endInfo, pendingPromotion])
+  }, [phase, viewPly, moves.length, canUndo, confirmAction, confirmRestore, endInfo, pendingPromotion])
 
   const nav = (ply: number) => {
     const clamped = Math.max(0, Math.min(ply, moves.length))
@@ -1327,7 +1227,6 @@ export default function PlayPage() {
                 <div className="segmented" role="group" aria-label="Mode de jeu">
                   {([
                     { id: 'bot', label: 'Bot', icon: 'swords' },
-                    { id: 'coach', label: 'Coach', icon: 'hat' },
                     { id: 'duo', label: 'Duo', icon: 'handshake' },
                   ] as const).map((m) => (
                     <button key={m.id} onClick={() => setMode(m.id)} aria-pressed={mode === m.id}>
@@ -1336,11 +1235,6 @@ export default function PlayPage() {
                   ))}
                 </div>
               </div>
-              {mode === 'coach' && (
-                <p className="text-[12.5px] leading-relaxed text-[var(--text-soft)]">
-                  Le coach ajuste sa force pour vous tenir en haleine et vous donne un conseil après chaque coup.
-                </p>
-              )}
               {mode === 'duo' && (
                 <p className="text-[12.5px] leading-relaxed text-[var(--text-soft)]">
                   Deux joueurs sur le même écran, chacun son camp. Utilisez « Retourner l’échiquier » si besoin.
@@ -1479,40 +1373,32 @@ export default function PlayPage() {
                   style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
                   aria-hidden
                 >
-                  <Icon name={mode === 'duo' ? 'handshake' : mode === 'coach' ? 'hat' : 'knight'} size={21} />
+                  <Icon name={mode === 'duo' ? 'handshake' : 'knight'} size={21} />
                 </span>
                 <div className="min-w-0">
                   <p className="truncate font-display text-[17px] font-semibold leading-tight">
-                    {mode === 'duo' ? 'Deux joueurs' : mode === 'coach' ? coach.name : bot.name}
+                    {mode === 'duo' ? 'Deux joueurs' : bot.name}
                   </p>
                   <p className="text-[11.5px] text-[var(--text-dim)]">
-                    {mode === 'duo' ? 'même écran' : mode === 'coach' ? 'force adaptative' : `${DIFFICULTY_LABELS[difficulty]} · niv. ${bot.level} · ≈${bot.elo} Elo`}
+                    {mode === 'duo' ? 'même écran' : `${DIFFICULTY_LABELS[difficulty]} · niv. ${bot.level} · ≈${bot.elo} Elo`}
                   </p>
                 </div>
               </div>
               {mode !== 'duo' && (
                 <p className="mt-3 text-[12px] leading-relaxed text-[var(--text-soft)]">
-                  {mode === 'coach' ? coach.description : bot.description}
+                  {bot.description}
                 </p>
               )}
-              {mode === 'coach' && (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={{ color: coach.color }}>{coach.styleLabel}</span>
-                  <button className="chip chip-accent" onClick={() => setCoachPickerOpen(true)}>
-                    <Icon name="refresh" size={11} /> Changer de coach
-                  </button>
-                </div>
-              )}
-              {mode !== 'duo' && (mode === 'coach' ? coach.personality : bot.personality) && (
+              {mode !== 'duo' && bot.personality && (
                 <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] text-[var(--text-soft)]">
-                  <Icon name={PERSONALITY_ICONS[mode === 'coach' ? coach.personality : (bot.personality ?? 'equilibre')]} size={12} />
-                  {PERSONALITY_LABELS[mode === 'coach' ? coach.personality : (bot.personality ?? 'equilibre')]}
+                  <Icon name={PERSONALITY_ICONS[bot.personality]} size={12} />
+                  {PERSONALITY_LABELS[bot.personality]}
                 </p>
               )}
             </div>
 
             <div className="card space-y-1.5 text-[12.5px]">
-              <div className="flex justify-between gap-3"><span className="text-[var(--text-dim)]">Mode</span><span>{mode === 'bot' ? 'Contre un bot' : mode === 'coach' ? 'Coach' : 'Duo'}</span></div>
+              <div className="flex justify-between gap-3"><span className="text-[var(--text-dim)]">Mode</span><span>{mode === 'bot' ? 'Contre un bot' : 'Duo'}</span></div>
               <div className="flex justify-between gap-3"><span className="text-[var(--text-dim)]">Couleur</span><span>{colorChoice === 'white' ? 'Blancs' : colorChoice === 'black' ? 'Noirs' : 'Aléatoire'}</span></div>
               <div className="flex justify-between gap-3"><span className="text-[var(--text-dim)]">Cadence</span><span className="text-right">{tcId === 'custom' ? `${customBase}+${customInc}` : TIME_CONTROLS.find((t) => t.id === tcId)?.label}</span></div>
               <div className="flex justify-between gap-3"><span className="text-[var(--text-dim)]">Départ</span><span className="max-w-[60%] truncate text-right">{STARTS.find((s) => s.id === startId)?.label}</span></div>
@@ -1535,10 +1421,8 @@ export default function PlayPage() {
 
 
   const topColor: Color = playerColor === 'white' ? 'black' : 'white'
-  const topLabel = duo ? `Joueur 2` : `${modeRef.current === 'coach' ? coach.name : bot.name}`
-  // Le coach affiché au-dessus de l'échiquier montre déjà le dernier message :
-  // on ne le répète pas dans le fil de discussion.
-  const visibleChat = chat.filter((m) => !(m.who === 'coach' && m.text === coachMsg))
+  const topLabel = duo ? `Joueur 2` : bot.name
+  const visibleChat = chat
   const bottomLabel = duo ? 'Joueur 1' : 'Vous'
   const clockActive = (side: 'w' | 'b') => phase === 'playing' && !paused && !endInfo && gameRef.current.turn() === side
   const sideName = (color: Color) => (color === 'white' ? 'blancs' : 'noirs')
@@ -1563,11 +1447,11 @@ export default function PlayPage() {
           {/* Barre du haut */}
           <div className={`player-bar ${clockActive(topColor === 'white' ? 'w' : 'b') ? 'active' : ''}`}>
             <span className="avatar" aria-hidden>
-              <Icon name={duo ? 'user' : modeRef.current === 'coach' ? 'hat' : 'knight'} size={15} />
+              <Icon name={duo ? 'user' : 'knight'} size={15} />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-semibold leading-tight">{topLabel}</span>
-              <span className="block text-[10.5px] text-[var(--text-dim)]">{sideName(topColor)}{!duo && modeRef.current !== 'coach' ? ` · ≈${bot.elo}` : ''}</span>
+              <span className="block text-[10.5px] text-[var(--text-dim)]">{sideName(topColor)}{!duo ? ` · ≈${bot.elo}` : ''}</span>
             </span>
             {thinking && (
               <span className="hidden items-center gap-1.5 text-[10.5px] text-[var(--accent)] sm:flex" role="status">
@@ -1595,7 +1479,7 @@ export default function PlayPage() {
           )}
           <div className={`flex items-stretch gap-2 ${atLive ? '' : 'is-reviewing'}`}>
             {settings.showEvalBar && (
-              <EvalBar scoreCp={liveEval?.scoreCp ?? coachEval?.scoreCp ?? null} mateIn={liveEval?.mateIn ?? coachEval?.mateIn ?? null} />
+              <EvalBar scoreCp={liveEval?.scoreCp ?? null} mateIn={liveEval?.mateIn ?? null} />
             )}
             <Board
               fen={shownFen}
@@ -1680,23 +1564,6 @@ export default function PlayPage() {
             </div>
           </div>
 
-          {(modeRef.current === 'coach' || duo) && (
-            <div className="play-coach-card mt-1 rounded-xl px-3.5 py-2.5" style={{ background: `${coach.color}10`, boxShadow: `inset 0 0 0 1px ${coach.color}33` }} role="status">
-              <div className="flex items-start gap-2">
-                <span className="mt-0.5" style={{ color: coach.color }} aria-hidden><Icon name={coach.icon} size={14} /></span>
-                <p className="min-w-0 flex-1 text-[12.5px] leading-relaxed">
-                  <span className="font-semibold" style={{ color: coach.color }}>{coach.name}</span>{' '}
-                  <span className="text-[var(--text-soft)]">{coachMsg}</span>
-                </p>
-                <span className="mono shrink-0 text-[11px] text-[var(--text-dim)]">
-                  {coachEval ? (coachEval.mateIn != null ? `#${Math.abs(coachEval.mateIn)}` : (coachEval.scoreCp ?? 0) >= 0 ? `+${((coachEval.scoreCp ?? 0) / 100).toFixed(1)}` : ((coachEval.scoreCp ?? 0) / 100).toFixed(1)) : '…'}
-                </span>
-              </div>
-              <button className="mt-2 text-[10.5px] font-medium underline-offset-2 hover:underline" style={{ color: coach.color }} onClick={() => setCoachPickerOpen(true)}>
-                Changer de coach
-              </button>
-            </div>
-          )}
         </div>
       </div>
 
@@ -1750,7 +1617,7 @@ export default function PlayPage() {
               <Button onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}><Icon name="flip" size={14} /> Retourner</Button>
               <Button onClick={() => setPaused((p) => !p)}><Icon name={paused ? 'play' : 'pause'} size={14} /> {paused ? 'Reprendre' : 'Pause'}</Button>
               {!duo && <Button onClick={offerDraw}><Icon name="handshake" size={14} /> Proposer nulle</Button>}
-              <Button onClick={askCoachHint} loading={hintLoading}><Icon name="bulb" size={14} /> Indice</Button>
+              <Button onClick={askHint} loading={hintLoading}><Icon name="bulb" size={14} /> Indice</Button>
               {settings.advancedAIMoveExplanation && modeRef.current === 'bot' && (
                 <Button
                   onClick={explainLastMove}
@@ -1815,16 +1682,11 @@ export default function PlayPage() {
         <div className="border-t border-[var(--border)] pt-3">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
-              <Icon name={modeRef.current === 'coach' || duo ? 'hat' : 'chat'} size={14} />
+              <Icon name="chat" size={14} />
               <span className="text-[12px] font-semibold">
-                {modeRef.current === 'coach' || duo ? coach.name : botRef.current.name}
+                {duo ? 'Discussion' : botRef.current.name}
               </span>
             </div>
-            {(modeRef.current === 'coach' || duo) && (
-              <button className="chip chip-accent" onClick={() => setCoachPickerOpen(true)}>
-                <Icon name="refresh" size={11} /> Changer de coach
-              </button>
-            )}
           </div>
           <p
             className="mb-1.5 inline-flex items-center gap-1.5 text-[10.5px] text-[var(--text-dim)]"
@@ -1864,12 +1726,12 @@ export default function PlayPage() {
           <div ref={chatScrollRef} className="max-h-48 space-y-1.5 overflow-y-auto pr-1 text-[12.5px]" aria-live="polite">
             {visibleChat.length === 0 && (
               <p className="py-1 text-[12px] text-[var(--text-dim)]">
-                {modeRef.current === 'coach' || duo ? `${coach.tagline} — parlez-lui ou jouez un coup.` : 'Votre adversaire peut discuter — écrivez-lui.'}
+                {duo ? 'Discutez entre joueurs — écrivez ici.' : 'Votre adversaire peut discuter — écrivez-lui.'}
               </p>
             )}
             {visibleChat.map((m, i) => {
-              const speaker = m.who === 'player' ? 'Vous' : m.who === 'coach' ? coach.name : botRef.current.name
-              const color = m.who === 'coach' ? coach.color : m.who === 'player' ? 'var(--accent)' : 'var(--text)'
+              const speaker = m.who === 'player' ? 'Vous' : botRef.current.name
+              const color = m.who === 'player' ? 'var(--accent)' : 'var(--text)'
               return (
                 <p key={m.ts + '-' + i} className="leading-snug">
                   <span className="font-semibold" style={{ color }}>{speaker}</span>{' '}
@@ -1885,7 +1747,7 @@ export default function PlayPage() {
             <input
               className="input flex-1"
               value={chatInput}
-              placeholder={modeRef.current === 'coach' || duo ? `Écrire à ${coach.name}…` : `Écrire à ${botRef.current.name}…`}
+              placeholder={duo ? 'Écrire un message…' : `Écrire à ${botRef.current.name}…`}
               aria-label="Message"
               onChange={(e) => setChatInput(e.target.value)}
             />
@@ -1893,17 +1755,6 @@ export default function PlayPage() {
           </form>
         </div>
       </aside>
-
-      <CoachPicker
-        open={coachPickerOpen && !endInfo}
-        currentId={coach.id}
-        onClose={() => setCoachPickerOpen(false)}
-        onSelect={(c) => {
-          setSetting('coachId', c.id)
-          setCoachPickerOpen(false)
-          notify(`Coach : ${c.name} — ${c.tagline}.`, 'success')
-        }}
-      />
 
       <ConfirmDialog
         open={confirmAction === 'abandon'}

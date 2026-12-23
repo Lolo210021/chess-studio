@@ -637,8 +637,7 @@ body.zen-mode aside[aria-label='Navigation principale'],
 body.zen-mode .app-mobile-header,
 body.zen-mode .mobile-tabbar,
 body.zen-mode footer,
-body.zen-mode .play-aside,
-body.zen-mode .play-coach-card {
+body.zen-mode .play-aside {
   display: none !important;
 }
 

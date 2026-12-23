@@ -206,18 +206,16 @@ describe('llmPersona — prompt de personnalité et contexte', () => {
       .not.toBe(buildPersonaSystemPrompt({ ...botContext, personality: 'defensif' }))
   })
 
-  it('adopte la voix du coach en mode coach ou duo', () => {
+  it('adopte une voix de partenaire de discussion en mode duo', () => {
     const prompt = buildPersonaSystemPrompt({
       ...botContext,
-      mode: 'coach',
-      personaName: 'Maestro',
+      mode: 'duo',
+      personaName: 'Table 2',
       personality: 'positionnel',
-      coachStyle: 'positionnel',
-      coachTagline: 'La structure avant tout',
     })
-    expect(prompt).toContain('coach')
-    expect(prompt).toContain('La structure avant tout')
-    expect(prompt).toMatch(/pédagogique|progresser/)
+    expect(prompt).toContain('partenaire de discussion')
+    expect(prompt).toContain('Table 2')
+    expect(prompt).not.toContain('adversaire')
   })
 
   it('assemble system + historique borné + message du joueur', () => {
@@ -226,7 +224,7 @@ describe('llmPersona — prompt de personnalité et contexte', () => {
       { who: 'bot', text: 'Bonne partie !' },
       { who: 'player', text: 'x'.repeat(500) },
       { who: 'bot', text: '   ' },
-      { who: 'coach', text: 'Concentre-toi.' },
+      { who: 'bot', text: 'Concentre-toi.' },
       { who: 'bot', text: 'Un' },
       { who: 'player', text: 'Deux' },
       { who: 'bot', text: 'Trois' },
@@ -239,7 +237,7 @@ describe('llmPersona — prompt de personnalité et contexte', () => {
     expect(rest[rest.length - 1]).toEqual({ role: 'user', content: 'Qui a l’avantage ?' })
     expect(rest.every((m) => m.content.length <= 300 && m.content.trim().length > 0)).toBe(true)
     expect(rest[0].content).toMatch(/^x+…$/)
-    // Le message vide est ignoré ; coach et bot parlent avec la même voix.
+    // Le message vide est ignoré ; tous les locuteurs parlent avec la même voix.
     expect(rest.slice(0, -1).map((m) => m.role)).toEqual(['user', 'assistant', 'assistant', 'user', 'assistant'])
     // Sans message joueur, aucun tour « user » vide n'est ajouté.
     expect(buildPersonaMessages(botContext, history, '   ').slice(-1)[0].role).not.toBe('user')

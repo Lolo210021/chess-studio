@@ -100,7 +100,7 @@ export default function LibraryPage() {
                         style={{ background: !finished ? 'var(--text-dim)' : g.result === 'draw' ? 'var(--warn)' : won ? 'var(--ok)' : 'var(--danger)' }}
                         aria-hidden
                       />
-                      <span className="truncate">{resultLabel} <span className="text-[var(--text-soft)]">{finished ? '· ' : ''}{finished ? gameOpponentShort(g) : mode === 'duo' ? 'Duo' : mode === 'coach' ? `avec ${g.botName}` : `contre ${g.botName}`}</span></span>
+                      <span className="truncate">{resultLabel} <span className="text-[var(--text-soft)]">{finished ? '· ' : ''}{finished ? gameOpponentShort(g) : mode === 'duo' ? 'Duo' : `contre ${g.botName}`}</span></span>
                     </p>
                     <p className="mt-0.5 text-[11.5px] text-[var(--text-dim)]">
                       {new Date(g.startedAt).toLocaleDateString('fr-FR')} · {g.moves.length} coups · {g.timeControl.label}

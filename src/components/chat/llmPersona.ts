@@ -4,14 +4,13 @@
  * transforment le contexte de partie déjà calculé par `Play.tsx` en messages
  * (system / user / assistant) compacts, adaptés à un petit modèle local.
  *
- * Le repli (mini-IA statistique `miniChat.ts`, répliques de `botChat.ts`,
- * `coachReply`) reste entièrement dans `Play.tsx` : ce module ne décide jamais
+ * Le repli (mini-IA statistique `miniChat.ts`, répliques de `botChat.ts`)
+ * reste entièrement dans `Play.tsx` : ce module ne décide jamais
  * d'appeler le modèle, il ne fait que préparer et nettoyer le texte.
  */
 import type { Personality } from '../../engine/studio/types'
 import type { MoveClassification } from '../../types'
 import type { MiniChatOutcome } from '../../lib/miniChat'
-import type { CoachStyle } from '../../lib/coaches'
 import type { MoveSuggestion } from './moveSuggestion'
 
 /** Longueur maximale affichée d'une réponse du LLM (caractères). */
@@ -36,18 +35,14 @@ export interface LLMMessage {
 
   /** Contexte de partie minimal pour construire le prompt système. */
 export interface PersonaContext {
-  /** 'bot' : adversaire ; 'coach' ou 'duo' : le coach tient la conversation. */
-  mode: 'bot' | 'duo' | 'coach'
-  /** Nom affiché du locuteur (nom du bot ou du coach). */
+  /** 'bot' : adversaire ; 'duo' : discussion à deux joueurs. */
+  mode: 'bot' | 'duo'
+  /** Nom affiché du locuteur (nom du bot). */
   personaName: string
   /** Consignes personnelles de l'utilisateur (bornées avant injection). */
   customInstructions?: string
   /** Personnalité de jeu (ton de voix) du locuteur. */
   personality: Personality
-  /** Style pédagogique du coach (modes coach/duo). */
-  coachStyle?: CoachStyle
-  /** Accroche du coach (modes coach/duo). */
-  coachTagline?: string
   /** Ouverture reconnue par le livre local. */
   opening?: string | null
   /** Dernier coup joué au format SAN. */
@@ -74,7 +69,7 @@ export interface PersonaContext {
 
 /** Message du fil de chat tel que stocké par `Play.tsx`. */
 export interface ChatEntry {
-  who: 'bot' | 'player' | 'coach'
+  who: 'bot' | 'player'
   text: string
 }
 
@@ -104,14 +99,6 @@ const CLASSIFICATION_LABELS: Record<MoveClassification, string> = {
   coupManque: 'occasion manquée',
   force: 'coup forcé',
   inconnu: 'coup non classé',
-}
-
-const COACH_STYLE_LABELS: Record<CoachStyle, string> = {
-  offensif: 'offensif',
-  positionnel: 'positionnel',
-  defensif: 'défensif',
-  tactique: 'tactique',
-  pedagogue: 'pédagogue',
 }
 
 const OUTCOME_LABELS: Record<MiniChatOutcome, string> = {
@@ -162,9 +149,8 @@ export function describeGameContext(ctx: PersonaContext): string[] {
 export function buildPersonaSystemPrompt(ctx: PersonaContext): string {
   const tone = PERSONALITY_TONES[ctx.personality] ?? PERSONALITY_TONES.equilibre
   const name = ctx.personaName.trim() || 'Bot'
-  const isCoach = ctx.mode === 'coach' || ctx.mode === 'duo'
-  const intro = isCoach
-    ? `Tu es ${name}, coach d’échecs dans l’application locale Chess Studio (style ${ctx.coachStyle ? COACH_STYLE_LABELS[ctx.coachStyle] : 'pédagogue'}${ctx.coachTagline ? `, « ${ctx.coachTagline} »` : ''}). Tu discutes avec le joueur pendant sa partie et tu l’aides à progresser.`
+  const intro = ctx.mode === 'duo'
+    ? `Tu es ${name}, partenaire de discussion dans l’application locale Chess Studio. Tu discutes avec les deux joueurs pendant leur partie.`
     : `Tu es ${name}, adversaire d’échecs dans l’application locale Chess Studio. Tu discutes avec le joueur pendant la partie.`
   const suggestionSan = ctx.suggestion?.san?.trim() || ctx.suggestion?.uci?.trim() || ''
   const rules = ctx.brief

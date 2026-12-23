@@ -2,13 +2,11 @@ import type { GameRecord } from '../types'
 
 /**
  * Décision pure : le choix d'un bot est-il requis pour démarrer une partie ?
- * - mode 'bot'   → oui ;
- * - mode 'coach' → NON : le Coach est découplé des profils de bots, il analyse
- *   la position avec le moteur directement et adapte ses conseils ;
- * - mode 'duo'   → non (deux humains).
+ * - mode 'bot' → oui ;
+ * - mode 'duo' → non (deux humains).
  * Utilisé par l'écran de configuration (Play.tsx) et testé ici.
  */
-export type GameMode = 'bot' | 'coach' | 'duo'
+export type GameMode = 'bot' | 'duo'
 
 export function requiresBotSelection(mode: GameMode): boolean {
   return mode === 'bot'
@@ -18,12 +16,14 @@ type GameIdentity = Pick<GameRecord, 'mode' | 'botId' | 'botName'>
 
 /**
  * Mode réel d'une partie enregistrée. Les parties récentes portent `mode` ;
- * les anciennes sont reconnues par leur identifiant/nom d'adversaire (les
- * parties Coach historiques utilisaient `coach-<id>`).
+ * les anciennes sont reconnues par leur identifiant/nom d'adversaire.
+ * Les parties « Coach » historiques (mode retiré) sont traitées comme des
+ * parties contre un bot : l'adversaire a toujours été un moteur local.
  */
 export function gameModeOf(game: GameIdentity): GameMode {
-  if (game.mode === 'bot' || game.mode === 'coach' || game.mode === 'duo') return game.mode
-  if (game.botId === 'coach' || game.botId.startsWith('coach-')) return 'coach'
+  if (game.mode === 'bot' || game.mode === 'duo') return game.mode
+  const legacyMode = game.mode as string | undefined
+  if (legacyMode === 'coach' || game.botId === 'coach' || game.botId.startsWith('coach-')) return 'bot'
   if (game.botId === 'duo' || game.botName === 'Joueur 2') return 'duo'
   return 'bot'
 }
@@ -32,7 +32,6 @@ export function gameModeOf(game: GameIdentity): GameMode {
 export function gameOpponentShort(game: GameIdentity): string {
   const mode = gameModeOf(game)
   if (mode === 'duo') return 'Deux joueurs'
-  if (mode === 'coach') return `Coach ${game.botName}`
   return `vs ${game.botName}`
 }
 
@@ -40,7 +39,6 @@ export function gameOpponentShort(game: GameIdentity): string {
 export function gameOpponentDescription(game: GameIdentity): string {
   const mode = gameModeOf(game)
   if (mode === 'duo') return 'la partie à deux joueurs (Duo)'
-  if (mode === 'coach') return `la partie avec le coach ${game.botName}`
   return `la partie vs ${game.botName}`
 }
 

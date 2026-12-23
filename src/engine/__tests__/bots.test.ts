@@ -136,10 +136,9 @@ describe('difficultyOfBot — source unique de l\u2019onglet de difficulté', ()
   })
 })
 
-describe('Découplage du Coach', () => {
-  it('aucune sélection de bot en mode Coach ni en duo ; requise uniquement en mode bot', () => {
+describe('Sélection de bot par mode', () => {
+  it('requise uniquement en mode bot, pas en duo', () => {
     expect(requiresBotSelection('bot')).toBe(true)
-    expect(requiresBotSelection('coach')).toBe(false)
     expect(requiresBotSelection('duo')).toBe(false)
   })
 })

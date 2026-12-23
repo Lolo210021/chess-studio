@@ -13,7 +13,6 @@ const DEFAULT_SETTINGS: Settings = {
   confirmResign: true,
   boardSkin: 'classic',
   accentColor: 'laiton',
-  coachId: 'maestro',
   animationSpeed: 'normale',
   autoFlip: false,
   boardStyle: 'classique',

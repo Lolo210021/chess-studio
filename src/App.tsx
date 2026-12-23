@@ -6,7 +6,6 @@ import type { ThemeMode } from './types'
 import { APP_VERSION, APP_CODENAME } from './lib/version'
 import { Icon, type IconName } from './components/ui/Icon'
 import { applyAccent } from './lib/accents'
-import { getCoach } from './lib/coaches'
 
 const NAV: { label: string; items: { to: string; label: string; icon: IconName }[] }[] = [
   {
@@ -77,7 +76,6 @@ export default function App() {
   const setSetting = useStore((s) => s.setSetting)
   const [menuOpen, setMenuOpen] = useState(false)
   const location = useLocation()
-  const coach = getCoach(settings.coachId)
   /** Le menu mobile se ferme au clic, même quand le chemin ne change pas. */
   const closeMenu = () => setMenuOpen(false)
 
@@ -141,7 +139,7 @@ export default function App() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[13px] font-semibold leading-tight">Jouer une partie</span>
-              <span className="block text-[10.5px] leading-tight text-[var(--text-dim)]">bot · coach · duo</span>
+              <span className="block text-[10.5px] leading-tight text-[var(--text-dim)]">bot · duo</span>
             </span>
             <Icon name="right" size={14} />
           </NavLink>
@@ -168,16 +166,6 @@ export default function App() {
           </nav>
 
           <div className="mt-2 border-t border-[var(--border)] pt-2">
-            <NavLink to="/parametres" className="mb-1 flex items-center gap-2 rounded-[10px] px-2 py-1.5 transition-colors hover:bg-[var(--surface-2)]" title="Changer de coach dans les paramètres">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-[8px]" style={{ background: `${coach.color}1c`, color: coach.color }} aria-hidden>
-                <Icon name={coach.icon} size={14} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[12px] font-semibold leading-tight">{coach.name}</span>
-                <span className="block text-[10px] leading-tight text-[var(--text-dim)]">Coach · {coach.styleLabel}</span>
-              </span>
-              <Icon name="gear" size={12} />
-            </NavLink>
             <NavLink to="/compte" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
               <span className="w-4 text-center" aria-hidden><Icon name="user" size={16} /></span>
               <span className="truncate">{account ? account.name : 'Votre compte'}</span>
@@ -222,7 +210,7 @@ export default function App() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13px] font-semibold leading-tight">Jouer une partie</span>
-                  <span className="block text-[10.5px] leading-tight text-[var(--text-dim)]">bot · coach · duo</span>
+                  <span className="block text-[10.5px] leading-tight text-[var(--text-dim)]">bot · duo</span>
                 </span>
                 <Icon name="right" size={14} />
               </NavLink>

@@ -169,7 +169,7 @@ function byText(label: string) {
   return Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.trim() === label) as HTMLButtonElement | undefined
 }
 
-async function startGame(mode?: 'Bot' | 'Coach' | 'Duo') {
+async function startGame(mode?: 'Bot' | 'Duo') {
   await renderPlay()
   if (mode) await click(byText(mode) ?? null)
   await click(byText('Commencer la partie') ?? null)
@@ -272,36 +272,7 @@ describe('Play — chat 100 % mini-IA locale (0 appel LLM)', () => {
     expect(lines[lines.length - 1]).not.toContain('écrit…')
   })
 
-  it('mode Coach : chat mini-IA, aucun chargement ni appel LLM même avec synthèse active', async () => {
-    setSettings({
-      advancedAIEnabled: true,
-      advancedAIModel: 'qwen2.5-0.5b-tf',
-      advancedAIPostGameSummary: true,
-    })
-    readyModel()
-    await startGame('Coach')
-    await sleep(60)
-
-    expect(host.textContent).toContain('Maestro')
-    expect(host.textContent).toContain('Chat · mini-IA locale · 0 réseau')
-    expect(mockLLM.load).not.toHaveBeenCalled()
-
-    const before = chatLines().length
-    await sendMessage('Un conseil ?')
-    await act(async () => { await sleep(600) })
-
-    expect(mockLLM.generate).not.toHaveBeenCalled()
-    expect(mockLLM.load).not.toHaveBeenCalled()
-    // La suggestion de coup est calculée par le moteur local et citée par la mini-IA.
-    expect(engineMocks.analyzeFast).toHaveBeenCalled()
-    const lines = chatLines()
-    expect(lines.length).toBeGreaterThanOrEqual(before + 1)
-    expect(lines[lines.length - 2]).toContain('Vous')
-    expect(lines[lines.length - 1]).toContain('Maestro')
-    expect(lines[lines.length - 1]).toMatch(/Coup suggéré : [a-h1-8NBRQKO-]+/)
-  })
-
-  it('mode Duo : chat mini-IA, aucun chargement ni appel LLM', async () => {
+  it('mode Duo : chat entre joueurs, aucun chargement ni appel LLM, aucune réponse automatique', async () => {
     setSettings({
       advancedAIEnabled: true,
       advancedAIModel: 'qwen2.5-0.5b-tf',
@@ -314,16 +285,16 @@ describe('Play — chat 100 % mini-IA locale (0 appel LLM)', () => {
     expect(host.textContent).toContain('Chat · mini-IA locale · 0 réseau')
     expect(mockLLM.load).not.toHaveBeenCalled()
 
-    const before = chatLines().length
     await sendMessage('Bonjour')
     await act(async () => { await sleep(600) })
 
     expect(mockLLM.generate).not.toHaveBeenCalled()
     expect(mockLLM.load).not.toHaveBeenCalled()
+    // En duo, il n'y a pas d'adversaire IA : le message s'affiche sans réponse.
     const lines = chatLines()
-    expect(lines.length).toBeGreaterThanOrEqual(before + 1)
-    expect(lines[lines.length - 2]).toContain('Vous')
-    expect(lines[lines.length - 1]).toContain('Maestro')
+    expect(lines.length).toBe(1)
+    expect(lines[lines.length - 1]).toContain('Vous')
+    expect(lines[lines.length - 1]).toContain('Bonjour')
   })
 
   it('demande de coup en mode bot : le moteur valide le coup, la mini-IA le cite, aucun LLM', async () => {
@@ -420,20 +391,6 @@ describe('Play — modèle de synthèse réservé au résumé et à l’explicat
 
     expect(mockLLM.load).toHaveBeenCalledTimes(1)
     expect(mockLLM.load).toHaveBeenCalledWith('smollm2-360m-tf')
-    expect(mockLLM.generate).not.toHaveBeenCalled()
-  })
-
-  it('réserve le chargement du modèle aux bots : en mode Coach, aucun chargement même avec synthèse active', async () => {
-    setSettings({
-      advancedAIEnabled: true,
-      advancedAIModel: 'qwen2.5-0.5b-tf',
-      advancedAIPostGameSummary: true,
-    })
-    await startGame('Coach')
-    await sleep(60)
-
-    expect(host.textContent).toContain('Chat · mini-IA locale · 0 réseau')
-    expect(mockLLM.load).not.toHaveBeenCalled()
     expect(mockLLM.generate).not.toHaveBeenCalled()
   })
 
@@ -583,7 +540,7 @@ describe('Play — modèle de synthèse réservé au résumé et à l’explicat
     expect(summary!.textContent).not.toContain('modèle de synthèse')
   })
 
-  it('résumé désactivé ou en Coach : aucun résumé, aucun appel LLM', async () => {
+  it('résumé désactivé ou en Duo : aucun résumé, aucun appel LLM', async () => {
     setSettings({
       advancedAIEnabled: true,
       advancedAIModel: 'qwen2.5-0.5b-tf',
@@ -596,7 +553,7 @@ describe('Play — modèle de synthèse réservé au résumé et à l’explicat
     expect(region('Résumé de la partie')).toBeNull()
     expect(mockLLM.generate).not.toHaveBeenCalled()
 
-    // Un nouveau rendu en mode Coach, résumé pourtant activé : jamais coach.
+    // Un nouveau rendu en mode Duo, résumé pourtant activé : jamais de résumé.
     act(() => root.unmount())
     root = createRoot(host)
     setSettings({
@@ -605,7 +562,7 @@ describe('Play — modèle de synthèse réservé au résumé et à l’explicat
       advancedAIPostGameSummary: true,
     })
     readyModel()
-    await startGame('Coach')
+    await startGame('Duo')
     await sleep(30)
     await abandonGame()
     expect(region('Résumé de la partie')).toBeNull()
@@ -726,7 +683,7 @@ describe('Play — modèle de synthèse réservé au résumé et à l’explicat
       advancedAIMoveExplanation: true,
     })
     readyModel()
-    await startGame('Coach')
+    await startGame('Duo')
     await sleep(30)
     await openOptions()
     expect(byText('Expliquer le dernier coup')).toBeUndefined()

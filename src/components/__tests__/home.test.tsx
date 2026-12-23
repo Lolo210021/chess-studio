@@ -6,8 +6,8 @@ import HomePage from '../../pages/Home'
 import { DEFAULT_SETTINGS, useStore } from '../../store/useStore'
 
 // Contrat de l'accueil : la bannière promotionnelle « La plus grosse mise à
-// jour de Chess Studio depuis sa sortie » a été retirée ; l'accueil reste
-// l'atelier produit (héros, carte Coach, nouveautés).
+// jour de Chess Studio depuis sa sortie » a été retirée, comme la carte CX ;
+// l'accueil reste l'atelier produit (héros, nouveautés).
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -30,7 +30,7 @@ afterEach(() => {
 })
 
 describe('Home — bannière de sortie retirée', () => {
-  it('n’affiche plus la bannière « La plus grosse mise à jour » mais garde le héros et le Coach', async () => {
+  it('n’affiche plus la bannière « La plus grosse mise à jour » ni la carte CX, mais garde le héros', async () => {
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(HomePage)))
       await sleep(30)
@@ -50,12 +50,11 @@ describe('Home — bannière de sortie retirée', () => {
     // L'accueil produit reste intact.
     expect(text).toContain('L’atelier d’échecs')
     expect(text).toContain('Jouer une partie')
-    expect(text).toContain('CX')
     expect(text).toContain('Nouveautés')
-    // La pancarte « Le Coach » a été remplacée par la carte du bot humain CX.
+    // La carte du coach puis la carte CX ont été retirées de l'accueil.
     expect(host.querySelector('section[aria-label="Le Coach"]')).toBeNull()
-    expect(host.querySelector('section[aria-label="CX"]')).not.toBeNull()
-    expect(text).toContain('bot humain')
+    expect(host.querySelector('section[aria-label="CX"]')).toBeNull()
+    expect(text).not.toContain('bot humain')
     expect(host.querySelector('section[aria-label="Nouveautés"]')).not.toBeNull()
     // Le puzzle du jour reste expérimental : absent tant que le réglage est faux.
     expect(host.querySelector('section[aria-label="Puzzle du jour"]')).toBeNull()

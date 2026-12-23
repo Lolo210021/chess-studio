@@ -209,7 +209,7 @@ export function AdvancedAISettings() {
           </li>
           <li>
             <strong>Périmètre :</strong> le modèle de synthèse sert uniquement au résumé de fin de partie et à
-            l’explication du dernier coup, dans les parties contre les bots — jamais en mode Coach ni Duo, et jamais
+            l’explication du dernier coup, dans les parties contre les bots — jamais en mode Duo, et jamais
             pour le chat de partie, qui reste toujours assuré par la mini-IA locale. Les réponses sont générées sur
             cet appareil, sans réseau.
           </li>
@@ -357,7 +357,7 @@ export function AdvancedAISettings() {
         <div>
           <p className="label">Fonctions expérimentales de synthèse</p>
           <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-dim)]">
-            Réservées aux parties contre un bot, jamais au Coach ni au Duo, et sans lien avec le chat de partie.
+            Réservées aux parties contre un bot, jamais au Duo, et sans lien avec le chat de partie.
             Le modèle de synthèse local enrichit le texte lorsqu’il est prêt ; sinon la mini-IA locale prend le
             relais sans bloquer la partie.
           </p>
@@ -407,7 +407,7 @@ export function AdvancedAISettings() {
 
       <p className="text-[11px] leading-relaxed text-[var(--text-dim)]">
         Le modèle de synthèse local est réservé au résumé de fin de partie et à l’explication du dernier coup, dans
-        les parties contre les bots. Le chat de partie, le Coach et le mode Duo ne l’utilisent jamais : la mini-IA
+        les parties contre les bots. Le chat de partie et le mode Duo ne l’utilisent jamais : la mini-IA
         locale répond toujours.
       </p>
     </div>

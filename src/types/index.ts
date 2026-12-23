@@ -90,8 +90,8 @@ export interface GameRecord {
   result: 'white' | 'black' | 'draw' | 'unfinished'
   /** Cause de fin : mat, pat, abandon, temps, nulle acceptée... */
   endReason: string
-  /** Mode de jeu : bot, coach ou deux joueurs. */
-  mode?: 'bot' | 'coach' | 'duo'
+  /** Mode de jeu : bot ou deux joueurs. */
+  mode?: 'bot' | 'duo'
   /** Coups SAN */
   moves: string[]
   /** FEN de départ si la partie ne commence pas à la position initiale. */
@@ -195,8 +195,6 @@ export interface Settings {
   boardSkin: string
   /** Id de couleur d'accent (voir src/lib/accents.ts) */
   accentColor: string
-  /** Id du coach (voir src/lib/coaches.ts) */
-  coachId: string
   /** Vitesse des animations de pièces. */
   animationSpeed: 'douce' | 'normale' | 'rapide' | 'aucune'
   /** En mode deux joueurs, retourner le plateau après chaque coup. */

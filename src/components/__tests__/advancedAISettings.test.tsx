@@ -201,7 +201,7 @@ describe('AdvancedAISettings — catalogue engine-aware et activation dans Param
     const toggle = mainSwitch()
     expect(toggle.getAttribute('aria-checked')).toBe('false')
     expect(host.textContent).toContain('Expérimental — à lire avant d’activer')
-    expect(host.textContent).toContain('jamais en mode Coach ni Duo')
+    expect(host.textContent).toContain('jamais en mode Duo')
     expect(host.textContent).toContain('jamais') // périmètre bots uniquement
     expect(host.textContent).toMatch(/chat de partie/i)
     expect(host.textContent).toMatch(/cache du navigateur/i)
@@ -302,7 +302,7 @@ describe('AdvancedAISettings — catalogue engine-aware et activation dans Param
     await render()
 
     expect(host.textContent).toContain('Fonctions expérimentales de synthèse')
-    expect(host.textContent).toContain('Réservées aux parties contre un bot, jamais au Coach ni au Duo')
+    expect(host.textContent).toContain('Réservées aux parties contre un bot, jamais au Duo')
     const summary = switchByLabel('Résumé de fin de partie')
     const explanation = switchByLabel('Explication du dernier coup à la demande')
     expect(summary.getAttribute('aria-checked')).toBe('false')
