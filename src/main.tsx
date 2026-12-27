@@ -24,6 +24,7 @@ const StudioEnginePage = lazy(() => import('./pages/StudioEngine'))
 const ArenaPage = lazy(() => import('./pages/Arena'))
 const AccountPage = lazy(() => import('./pages/Account'))
 const OnlinePlayPage = lazy(() => import('./pages/OnlinePlay'))
+const AnalysePage = lazy(() => import('./pages/Analyse'))
 const LegalPage = lazy(() => import('./pages/Legal'))
 const LibraryPage = lazy(() => import('./pages/Library'))
 const ChangelogPage = lazy(() => import('./pages/Changelog'))
@@ -44,6 +45,7 @@ const router = createHashRouter([
       { path: 'arene', element: <ArenaPage /> },
       { path: 'compte', element: <AccountPage /> },
       { path: 'enligne', element: <OnlinePlayPage /> },
+      { path: 'analyse', element: <AnalysePage /> },
       { path: 'legal', element: <LegalPage /> },
       { path: 'changelog', element: <ChangelogPage /> },
       { path: '*', element: <NotFoundPage /> },

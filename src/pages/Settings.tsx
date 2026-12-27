@@ -17,9 +17,10 @@ import { ACCENTS, getAccent } from '../lib/accents'
 import { SOUND_THEMES } from '../lib/sounds'
 import { AdvancedAISettings } from '../components/chat/AdvancedAISettings'
 import { gameOpponentDescription, gameOpponentShort } from '../lib/gameSetup'
-import { LANGUAGES } from '../lib/i18n'
+import { LANGUAGES, useI18n } from '../lib/i18n'
 
 export default function SettingsPage() {
+  const { t } = useI18n()
   const settings = useStore((s) => s.settings)
   const setSetting = useStore((s) => s.setSetting)
   const resetStats = useStore((s) => s.resetStats)
@@ -45,33 +46,33 @@ export default function SettingsPage() {
     setDetected((d) => ({ ...d, [e.id]: 'testing' }))
     const ok = await detectEngine(e)
     setDetected((d) => ({ ...d, [e.id]: ok }))
-    notify(ok ? `${e.name} détecté ✓` : `${e.name} non trouvé — déposez le worker dans public/engines/${e.id}/`, ok ? 'success' : 'error')
+    notify(ok ? t('settings.toast.detected', { name: e.name }) : t('settings.toast.notFound', { name: e.name, id: e.id }), ok ? 'success' : 'error')
   }
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <PageHeader
-        eyebrow="Réglages"
-        title="Paramètres"
-        subtitle="Apparence, moteurs et données locales. Chaque changement s’applique immédiatement et reste sur cet appareil."
+        eyebrow={t('settings.eyebrow')}
+        title={t('settings.title')}
+        subtitle={t('settings.subtitle')}
       />
 
       <section className="card space-y-3">
-        <h3 className="label">Apparence</h3>
+        <h3 className="label">{t('settings.appearance')}</h3>
         <div>
-          <p className="label mb-2">Thème</p>
-          <div className="segmented w-full" role="group" aria-label="Thème">
+          <p className="label mb-2">{t('settings.theme')}</p>
+          <div className="segmented w-full" role="group" aria-label={t('settings.themeAria')}>
             {([
-              { id: 'clair', label: 'Clair', icon: 'sun' },
-              { id: 'sombre', label: 'Sombre', icon: 'moon' },
-              { id: 'auto', label: 'Auto', icon: 'monitor' },
-            ] as const).map((t) => (
-              <button key={t.id} className="flex flex-1 items-center justify-center gap-1.5" aria-pressed={settings.theme === t.id} onClick={() => setSetting('theme', t.id)}>
-                <Icon name={t.icon} size={13} /> {t.label}
+              { id: 'clair', labelKey: 'settings.themeLight', icon: 'sun' },
+              { id: 'sombre', labelKey: 'settings.themeDark', icon: 'moon' },
+              { id: 'auto', labelKey: 'settings.themeAuto', icon: 'monitor' },
+            ] as const).map((th) => (
+              <button key={th.id} className="flex flex-1 items-center justify-center gap-1.5" aria-pressed={settings.theme === th.id} onClick={() => setSetting('theme', th.id)}>
+                <Icon name={th.icon} size={13} /> {t(th.labelKey)}
               </button>
             ))}
           </div>
-          {settings.theme === 'auto' && <p className="mt-1.5 text-[11.5px] text-[var(--text-dim)]">Suit automatiquement la préférence système.</p>}
+          {settings.theme === 'auto' && <p className="mt-1.5 text-[11.5px] text-[var(--text-dim)]">{t('settings.themeAutoHint')}</p>}
         </div>
         <div>
           <p className="label mb-2">Langue / Language</p>
@@ -83,28 +84,28 @@ export default function SettingsPage() {
             ))}
           </div>
           <p className="mt-1.5 text-[11.5px] text-[var(--text-dim)]">
-            La coque, la Bibliothèque et la revue de partie sont traduits ; les autres pages le seront progressivement.
+            {t('settings.languageHint')}
           </p>
         </div>
         <div>
-          <p className="label mb-2">Animations des pièces</p>
-          <div className="segmented w-full" role="group" aria-label="Vitesse des animations">
+          <p className="label mb-2">{t('settings.pieceAnimations')}</p>
+          <div className="segmented w-full" role="group" aria-label={t('settings.animationAria')}>
             {([
-              { id: 'douce', label: 'Douce' },
-              { id: 'normale', label: 'Normale' },
-              { id: 'rapide', label: 'Rapide' },
-              { id: 'aucune', label: 'Aucune' },
+              { id: 'douce', labelKey: 'settings.animGentle' },
+              { id: 'normale', labelKey: 'settings.animNormal' },
+              { id: 'rapide', labelKey: 'settings.animFast' },
+              { id: 'aucune', labelKey: 'settings.animNone' },
             ] as const).map((a) => (
               <button key={a.id} className="flex-1" aria-pressed={settings.animationSpeed === a.id} onClick={() => setSetting('animationSpeed', a.id)}>
-                {a.label}
+                {t(a.labelKey)}
               </button>
             ))}
           </div>
-          <p className="mt-1.5 text-[11.5px] text-[var(--text-dim)]">La vitesse s’applique au glissement des pièces, pas à la durée de la partie.</p>
+          <p className="mt-1.5 text-[11.5px] text-[var(--text-dim)]">{t('settings.animHint')}</p>
         </div>
         <div>
-          <p className="label mb-2">Couleur d’accent</p>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Couleur d’accent">
+          <p className="label mb-2">{t('settings.accentColor')}</p>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('settings.accentAria')}>
               {ACCENTS.map((a) => {
                 const active = (settings.accentColor ?? 'laiton') === a.id
                 return (
@@ -130,10 +131,10 @@ export default function SettingsPage() {
                 )
               })}
             </div>
-            <p className="mt-1.5 text-[11.5px] text-[var(--text-dim)]">{getAccent(settings.accentColor).description} Appliqué immédiatement, mémorisé sur cet appareil.</p>
+            <p className="mt-1.5 text-[11.5px] text-[var(--text-dim)]">{getAccent(settings.accentColor).description} {t('settings.accentHint')}</p>
           </div>
         <div>
-          <p className="label mb-2">Skin d’échiquier</p>
+          <p className="label mb-2">{t('settings.boardSkin')}</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {SKINS.map((skin) => {
               const active = settings.boardSkin === skin.id
@@ -154,27 +155,27 @@ export default function SettingsPage() {
                     {active && <span className="text-[var(--accent)]" aria-hidden><Icon name="check" size={13} /></span>}
                   </p>
                   <p className="text-[10.5px] leading-snug text-[var(--text-dim)]">{skin.description}</p>
-                  <p className="mt-1 text-[10px] font-semibold text-[var(--accent)]">Pièce signature · {skin.signature}</p>
+                  <p className="mt-1 text-[10px] font-semibold text-[var(--accent)]">{t('settings.signaturePiece')} · {skin.signature}</p>
                 </button>
               )
             })}
           </div>
-          <p className="mt-2 text-[11.5px] text-[var(--text-dim)]">Changer de skin ne modifie jamais la partie en cours. Chaque skin a ses pièces et sa pièce signature.</p>
+          <p className="mt-2 text-[11.5px] text-[var(--text-dim)]">{t('settings.skinHint')}</p>
           <PieceShowcase skin={getSkin(settings.boardSkin)} />
         </div>
         <div className="flex items-center justify-between gap-3">
-          <label htmlFor="setting-default-orientation" className="text-[13px]">Orientation par défaut</label>
+          <label htmlFor="setting-default-orientation" className="text-[13px]">{t('settings.defaultOrientation')}</label>
           <select id="setting-default-orientation" className="input w-auto py-1.5" value={settings.defaultOrientation} onChange={(e) => setSetting('defaultOrientation', e.target.value as never)}>
-            <option value="white">Blancs en bas</option>
-            <option value="black">Noirs en bas</option>
+            <option value="white">{t('settings.orientationWhite')}</option>
+            <option value="black">{t('settings.orientationBlack')}</option>
           </select>
         </div>
-        <Toggle checked={settings.showCoordinates} onChange={(v) => setSetting('showCoordinates', v)} label="Afficher les coordonnées" />
-        <Toggle checked={settings.showLegalMoves} onChange={(v) => setSetting('showLegalMoves', v)} label="Afficher les coups légaux" />
-        <Toggle checked={settings.sounds} onChange={(v) => setSetting('sounds', v)} label="Sons" />
+        <Toggle checked={settings.showCoordinates} onChange={(v) => setSetting('showCoordinates', v)} label={t('settings.showCoordinates')} />
+        <Toggle checked={settings.showLegalMoves} onChange={(v) => setSetting('showLegalMoves', v)} label={t('settings.showLegalMoves')} />
+        <Toggle checked={settings.sounds} onChange={(v) => setSetting('sounds', v)} label={t('settings.sounds')} />
         <div>
-          <p className="label mb-2">Sonorité</p>
-          <div className="segmented w-full" role="group" aria-label="Sonorité">
+          <p className="label mb-2">{t('settings.soundTheme')}</p>
+          <div className="segmented w-full" role="group" aria-label={t('settings.soundThemeAria')}>
             {SOUND_THEMES.map((t) => (
               <button
                 key={t.id}
@@ -187,19 +188,17 @@ export default function SettingsPage() {
             ))}
           </div>
           <p className="mt-1.5 text-[11.5px] text-[var(--text-dim)]">
-            {SOUND_THEMES.find((t) => t.id === settings.soundTheme)?.description} Appliquée aux coups, aux pendules et aux fins de partie.
+            {SOUND_THEMES.find((t) => t.id === settings.soundTheme)?.description} {t('settings.soundThemeHint')}
           </p>
         </div>
-        <Toggle checked={settings.clockSound} onChange={(v) => setSetting('clockSound', v)} label="Tic-tac de l’horloge dans les dix dernières secondes" />
-        <Toggle checked={settings.autoFlip} onChange={(v) => setSetting('autoFlip', v)} label="Retourner le plateau automatiquement en mode Duo" />
+        <Toggle checked={settings.clockSound} onChange={(v) => setSetting('clockSound', v)} label={t('settings.clockSound')} />
+        <Toggle checked={settings.autoFlip} onChange={(v) => setSetting('autoFlip', v)} label={t('settings.autoFlip')} />
       </section>
 
       <section className="card space-y-3">
-        <h3 className="label">Moteurs open-source externes</h3>
+        <h3 className="label">{t('settings.externalEngines')}</h3>
         <p className="text-[13px] text-[var(--text-soft)]">
-          Chess Studio charge ces moteurs UCI tels quels (aucun code fusionné).
-          Placez le build WASM/JS du moteur dans <code className="rounded bg-[var(--surface-2)] px-1">public/engines/&lt;id&gt;/</code> puis testez-le.
-          Chaque moteur reste sous sa propre licence.
+          {t('settings.enginesDescA')} <code className="rounded bg-[var(--surface-2)] px-1">public/engines/&lt;id&gt;/</code> {t('settings.enginesDescB')}
         </p>
         <div className="grid gap-2 sm:grid-cols-2">
           {KNOWN_ENGINES.map((e) => {
@@ -213,14 +212,14 @@ export default function SettingsPage() {
                 </div>
                 <p className="mt-0.5 text-[11px] text-[var(--text-dim)]">{e.note}</p>
                 <div className="mt-2 flex gap-2">
-                  <Button variant="secondary" className="!px-2 !py-1 text-xs" onClick={() => testKnown(e)} disabled={status === 'testing'} aria-label={`Tester ${e.name}`}>
-                    {status === 'testing' ? 'Test…' : status === true ? 'Détecté ✓' : status === false ? 'Absent ✗' : 'Tester'}
+                  <Button variant="secondary" className="!px-2 !py-1 text-xs" onClick={() => testKnown(e)} disabled={status === 'testing'} aria-label={t('settings.testAria', { name: e.name })}>
+                    {status === 'testing' ? t('settings.testRunning') : status === true ? t('settings.detected') : status === false ? t('settings.absent') : t('settings.test')}
                   </Button>
                   {added ? (
-                    <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => removeExternalEngine(e.id)}>Retirer</button>
+                    <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => removeExternalEngine(e.id)}>{t('settings.remove')}</button>
                   ) : (
-                    <Button variant="primary" className="!px-2 !py-1 text-xs" onClick={() => { addExternalEngine({ id: e.id, name: e.name, workerPath: `engines/${e.id}/${e.workerFile}` }); notify(`${e.name} ajouté.`, 'success') }}>
-                      Ajouter
+                    <Button variant="primary" className="!px-2 !py-1 text-xs" onClick={() => { addExternalEngine({ id: e.id, name: e.name, workerPath: `engines/${e.id}/${e.workerFile}` }); notify(t('settings.toast.added', { name: e.name }), 'success') }}>
+                      {t('settings.add')}
                     </Button>
                   )}
                 </div>
@@ -230,54 +229,52 @@ export default function SettingsPage() {
         </div>
         <div className="flex flex-wrap items-end gap-2 border-t border-[var(--border)] pt-3">
           <div className="flex-1">
-            <label htmlFor="custom-engine-name" className="text-xs text-[var(--text-dim)]">Nom</label>
-            <input id="custom-engine-name" className="input mt-0.5" value={customName} onChange={(e) => setCustomName(e.target.value)} placeholder="Mon moteur UCI" />
+            <label htmlFor="custom-engine-name" className="text-xs text-[var(--text-dim)]">{t('settings.name')}</label>
+            <input id="custom-engine-name" className="input mt-0.5" value={customName} onChange={(e) => setCustomName(e.target.value)} placeholder={t('settings.namePlaceholder')} />
           </div>
           <div className="flex-1">
-            <label htmlFor="custom-engine-path" className="text-xs text-[var(--text-dim)]">Chemin du worker (dans public/)</label>
-            <input id="custom-engine-path" className="input mt-0.5 font-mono text-xs" value={customPath} onChange={(e) => setCustomPath(e.target.value)} placeholder="engines/mon-moteur/moteur.js" />
+            <label htmlFor="custom-engine-path" className="text-xs text-[var(--text-dim)]">{t('settings.workerPath')}</label>
+            <input id="custom-engine-path" className="input mt-0.5 font-mono text-xs" value={customPath} onChange={(e) => setCustomPath(e.target.value)} placeholder={t('settings.pathPlaceholder')} />
           </div>
           <Button variant="secondary" onClick={() => {
             if (!customName.trim() || !customPath.trim()) return
             addExternalEngine({ id: 'custom-' + Date.now(), name: customName.trim(), workerPath: customPath.trim() })
             setCustomName(''); setCustomPath('')
-            notify('Moteur personnalisé ajouté.', 'success')
-          }}>Ajouter un moteur personnalisé</Button>
+            notify(t('settings.toast.customAdded'), 'success')
+          }}>{t('settings.addCustom')}</Button>
         </div>
         {externalEngines.length > 0 && (
-          <p className="text-xs text-[var(--text-dim)]">{externalEngines.length} moteur(s) activé(s) — utilisables dans l’Arène.</p>
+          <p className="text-xs text-[var(--text-dim)]">{t('settings.enginesActive', { count: externalEngines.length })}</p>
         )}
       </section>
 
       <section className="card space-y-3">
-        <h3 className="label">Jeu et analyse</h3>
+        <h3 className="label">{t('settings.gameAnalysis')}</h3>
         <div className="flex items-center justify-between gap-3">
-          <label htmlFor="setting-default-bot-level" className="text-[13px]">Difficulté de bot par défaut</label>
+          <label htmlFor="setting-default-bot-level" className="text-[13px]">{t('settings.defaultBotLevel')}</label>
           <select id="setting-default-bot-level" className="input w-auto py-1.5" value={settings.defaultBotLevel} onChange={(e) => setSetting('defaultBotLevel', Number(e.target.value))}>
-            {LEVEL_LABELS.map((label, i) => <option key={label} value={i + 1}>{label}</option>)}
+            {LEVEL_LABELS.map((_, i) => <option key={i} value={i + 1}>{t(`botLevel.${i + 1}`)}</option>)}
           </select>
         </div>
         <div className="flex items-center justify-between gap-3">
-          <label htmlFor="setting-analysis-depth" className="text-[13px]">Profondeur d’analyse</label>
+          <label htmlFor="setting-analysis-depth" className="text-[13px]">{t('settings.analysisDepth')}</label>
           <input id="setting-analysis-depth" type="number" min={1} max={6} className="input w-20 py-1.5" value={settings.analysisDepth} onChange={(e) => setSetting('analysisDepth', Math.max(1, Math.min(6, Number(e.target.value) || 3)))} />
         </div>
-        <Toggle checked={settings.showEvalBar} onChange={(v) => setSetting('showEvalBar', v)} label="Afficher la barre d’évaluation" />
-        <Toggle checked={settings.confirmResign} onChange={(v) => setSetting('confirmResign', v)} label="Demander confirmation avant d’abandonner" />
-        <p className="text-sm text-[var(--text-soft)]">Moteur actuel : {engineStatus.checking ? 'détection…' : engineStatus.displayName}</p>
+        <Toggle checked={settings.showEvalBar} onChange={(v) => setSetting('showEvalBar', v)} label={t('settings.showEvalBar')} />
+        <Toggle checked={settings.confirmResign} onChange={(v) => setSetting('confirmResign', v)} label={t('settings.confirmResign')} />
+        <p className="text-sm text-[var(--text-soft)]">{t('settings.currentEngine')} {engineStatus.checking ? t('settings.detecting') : engineStatus.displayName}</p>
       </section>
 
       <section className="card space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="label">Expérimentale</h3>
+            <h3 className="label">{t('settings.experimental')}</h3>
             <p className="mt-1 text-[11.5px] text-[var(--text-dim)]">
-              Modèle de synthèse local pour le résumé de fin de partie et l’explication du dernier coup, plus quatre
-              explorations : mode focus, puzzle du jour, télémétrie FULGURANCE et chronométrage par coup. Le chat des
-              parties reste toujours assuré par la mini-IA locale, sans modèle de langage. Tout est désactivé par défaut.
+              {t('settings.experimentalDesc')}
             </p>
           </div>
           <span className="chip">
-            {[
+            {t('settings.activeCount', { count: [
               settings.advancedAIEnabled,
               settings.advancedAIPostGameSummary,
               settings.advancedAIMoveExplanation,
@@ -285,7 +282,7 @@ export default function SettingsPage() {
               settings.dailyPuzzle,
               settings.fulguranceTelemetry,
               settings.moveTiming,
-            ].filter(Boolean).length} active(s)
+            ].filter(Boolean).length })}
           </span>
         </div>
         <AdvancedAISettings />
@@ -293,107 +290,103 @@ export default function SettingsPage() {
           className="space-y-2.5 rounded-xl p-3"
           style={{ background: 'var(--surface-2)', boxShadow: 'inset 0 0 0 1px var(--border)' }}
         >
-          <p className="label">Autres explorations</p>
+          <p className="label">{t('settings.otherExplorations')}</p>
           <Toggle
             checked={settings.focusMode}
             onChange={(v) => setSetting('focusMode', v)}
-            label="Mode focus pendant les parties"
+            label={t('settings.focusMode')}
           />
           <p className="text-[11px] leading-relaxed text-[var(--text-dim)]">
-            Masque la barre latérale, l’en-tête et le pied de page pendant une partie pour ne garder que
-            l’échiquier, les joueurs et le panneau de discussion (résumé compris).
+            {t('settings.focusDesc')}
           </p>
           <Toggle
             checked={settings.dailyPuzzle}
             onChange={(v) => setSetting('dailyPuzzle', v)}
-            label="Puzzle du jour sur l’accueil"
+            label={t('settings.dailyPuzzle')}
           />
           <p className="text-[11px] leading-relaxed text-[var(--text-dim)]">
-            Affiche sur l’accueil un puzzle choisi pour la journée (même position pour tous les joueurs ce jour-là)
-            et jouable directement, sans quitter la page.
+            {t('settings.dailyDesc')}
           </p>
           <Toggle
             checked={settings.fulguranceTelemetry}
             onChange={(v) => setSetting('fulguranceTelemetry', v)}
-            label="Télémétrie FULGURANCE dans la partie"
+            label={t('settings.fulguranceTelemetry')}
           />
           <p className="text-[11px] leading-relaxed text-[var(--text-dim)]">
-            Affiche les compteurs réels du moteur anti-latence pendant la partie : positions pré-calculées, coups
-            joués par le chemin instantané, envois en file. Mesures honnêtes, rien d’estimé.
+            {t('settings.telemetryDesc')}
           </p>
           <Toggle
             checked={settings.moveTiming}
             onChange={(v) => setSetting('moveTiming', v)}
-            label="Chronométrage par coup"
+            label={t('settings.moveTiming')}
           />
           <p className="text-[11px] leading-relaxed text-[var(--text-dim)]">
-            Mesure le temps réellement passé entre deux coups de la partie et l’affiche à côté du dernier coup
-            joué — utile pour repérer les coups joués au cœur vs les coups longs de réflexion.
+            {t('settings.timingDesc')}
           </p>
         </div>
       </section>
 
       <section className="card space-y-2">
-        <h3 className="label">À propos</h3>
+        <h3 className="label">{t('settings.about')}</h3>
         <p className="text-[13px] text-[var(--text-soft)]">
-          Chess Studio <strong>v{APP_VERSION}</strong> · Maestro (analyse) v{MAESTRO_VERSION} ·
-          Studio Engine v{STUDIO_ENGINE_VERSION_IMPORT} · Stockfish 10 (rapide)
+          Chess Studio <strong>v{APP_VERSION}</strong> · Maestro ({t('settings.maestroAnalysis')}) v{MAESTRO_VERSION} ·
+          Studio Engine v{STUDIO_ENGINE_VERSION_IMPORT} · Stockfish 10 ({t('settings.fast')})
         </p>
-        <p className="text-xs text-[var(--text-dim)]">100 % local · <a className="underline" href="#/legal">Mentions légales, confidentialité et licences</a></p>
+        <p className="text-xs text-[var(--text-dim)]">{t('settings.local')} <a className="underline" href="#/legal">{t('settings.legalLink')}</a></p>
       </section>
 
       <section className="card space-y-3">
-        <h3 className="label">Données locales</h3>
-        <p className="text-sm text-[var(--text-soft)]">{games.length} partie(s) · {custom.length} puzzle(s) personnel(s) · {stats.gamesPlayed} partie(s) comptabilisée(s)</p>
+        <h3 className="label">{t('settings.localData')}</h3>
+        <p className="text-sm text-[var(--text-soft)]">{t('settings.gamesCount', { count: games.length })} · {t('settings.puzzlesCount', { count: custom.length })} · {t('settings.playedCount', { count: stats.gamesPlayed })}</p>
         <div className="flex flex-wrap gap-2">
           {games.slice(0, 10).map((g) => (
-            <button key={g.id} className="chip transition-colors hover:text-[var(--danger)]" onClick={() => setDeleteTarget({ kind: 'game', id: g.id, label: gameOpponentDescription(g) })} title={`Supprimer ${gameOpponentDescription(g)}`}>
+            <button key={g.id} className="chip transition-colors hover:text-[var(--danger)]" onClick={() => setDeleteTarget({ kind: 'game', id: g.id, label: gameOpponentDescription(g) })} title={t('settings.deleteAria', { label: gameOpponentDescription(g) })}>
               <Icon name="trash" size={11} /> {gameOpponentShort(g)}
             </button>
           ))}
         </div>
         <div className="flex flex-wrap gap-2">
           {custom.map((p) => (
-            <button key={p.id} className="chip transition-colors hover:text-[var(--danger)]" onClick={() => setDeleteTarget({ kind: 'puzzle', id: p.id, label: `le puzzle « ${p.title} »` })} title={`Supprimer ${p.title}`}>
+            <button key={p.id} className="chip transition-colors hover:text-[var(--danger)]" onClick={() => setDeleteTarget({ kind: 'puzzle', id: p.id, label: t('settings.puzzleLabel', { title: p.title }) })} title={t('settings.deleteAria', { label: t('settings.puzzleLabel', { title: p.title }) })}>
               <Icon name="trash" size={11} /> {p.title}
             </button>
           ))}
         </div>
-        <Button variant="danger" onClick={() => setConfirmReset(true)}>Réinitialiser les statistiques</Button>
-        <Button variant="secondary" onClick={() => setConfirmSettingsReset(true)}>Restaurer les paramètres par défaut</Button>
+        <Button variant="danger" onClick={() => setConfirmReset(true)}>{t('settings.resetStats')}</Button>
+        <Button variant="secondary" onClick={() => setConfirmSettingsReset(true)}>{t('settings.restoreDefaults')}</Button>
       </section>
 
       <ConfirmDialog
         open={confirmReset}
-        title="Réinitialiser les statistiques ?"
-        message="Les statistiques (parties, puzzles, séries) seront remises à zéro. Les parties elles-mêmes seront conservées."
-        confirmLabel="Réinitialiser"
-        onConfirm={() => { resetStats(); setConfirmReset(false); notify('Statistiques réinitialisées.', 'success') }}
+        title={t('settings.confirmResetStatsTitle')}
+        message={t('settings.confirmResetStatsMsg')}
+        confirmLabel={t('settings.reset')}
+        onConfirm={() => { resetStats(); setConfirmReset(false); notify(t('settings.toast.statsReset'), 'success') }}
         onCancel={() => setConfirmReset(false)}
       />
 
       <ConfirmDialog
         open={confirmSettingsReset}
-        title="Restaurer les paramètres par défaut ?"
-        message="Tous les réglages d’apparence, de jeu, de sons et d’IA locale seront remis à leur valeur d’origine. Vos parties, puzzles et statistiques seront conservés."
-        confirmLabel="Restaurer"
-        onConfirm={() => { resetSettings(); setConfirmSettingsReset(false); notify('Paramètres restaurés.', 'success') }}
+        title={t('settings.confirmRestoreTitle')}
+        message={t('settings.confirmRestoreMsg')}
+        confirmLabel={t('settings.restore')}
+        onConfirm={() => { resetSettings(); setConfirmSettingsReset(false); notify(t('settings.toast.settingsRestored'), 'success') }}
         onCancel={() => setConfirmSettingsReset(false)}
       />
 
       <ConfirmDialog
         open={deleteTarget !== null}
-        title="Supprimer cet élément ?"
-        message={deleteTarget ? `Cette action supprimera définitivement ${deleteTarget.label}.` : ''}
-        confirmLabel="Supprimer"
+        title={t('settings.confirmDeleteTitle')}
+        message={deleteTarget ? t('settings.confirmDeleteMsg', { label: deleteTarget.label }) : ''}
+        confirmLabel={t('settings.delete')}
         onConfirm={() => {
           if (!deleteTarget) return
           if (deleteTarget.kind === 'game') {
             deleteGame(deleteTarget.id)
-            notify('Partie supprimée.', 'info')
+            notify(t('settings.toast.gameDeleted'), 'info')
           } else {
             deletePuzzle(deleteTarget.id)
-            notify('Puzzle supprimé.', 'info')
+            notify(t('settings.toast.puzzleDeleted'), 'info')
           }
           setDeleteTarget(null)
         }}
@@ -441,11 +434,12 @@ function SkinPreview({ skin }: { skin: (typeof SKINS)[number] }) {
  * ornements signatures, pour voir immédiatement le travail du skin.
  */
 function PieceShowcase({ skin }: { skin: (typeof SKINS)[number] }) {
+  const { t } = useI18n()
   const pieces = ['wq', 'wk', 'wn', 'wr', 'wb', 'wp']
   return (
     <div className="panel mt-3 overflow-hidden">
       <div className="flex items-center justify-between px-3 pt-2.5">
-        <p className="label">Pièces du skin</p>
+        <p className="label">{t('settings.skinPieces')}</p>
         <span className="text-[10.5px] font-semibold text-[var(--accent)]">{skin.signature}</span>
       </div>
       <div className="flex flex-wrap items-end justify-between gap-1 px-2 pb-2 pt-1">

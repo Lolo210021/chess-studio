@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { Button } from '../ui/Button'
 import { useDialogFocus } from '../ui/useDialogFocus'
+import { useI18n } from '../../lib/i18n'
 
 interface Props {
 
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export function GameEndModal({ open, title, detail, moveCount, onReplay, onClose, onReview }: Props) {
+  const { t } = useI18n()
   const titleId = useId()
   const dialogRef = useDialogFocus(open, onClose)
   if (!open) return null
@@ -43,12 +45,12 @@ export function GameEndModal({ open, title, detail, moveCount, onReplay, onClose
           </span>
           <h2 id={titleId} className="mt-3 font-display text-2xl font-semibold tracking-tight">{title}</h2>
           <p className="mt-1 text-[13px] leading-relaxed text-[var(--text-soft)]">{detail}</p>
-          <p className="mt-2 text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]">{moveCount} coups joués</p>
+          <p className="mt-2 text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]">{t('end.count', { count: moveCount })}</p>
         </div>
         <div className="flex flex-col gap-2 border-t border-[var(--border)] p-4">
-          {onReview && moveCount > 0 && <Button onClick={onReview}>Revoir l’analyse</Button>}
-          <Button variant="primary" onClick={onReplay}>Nouvelle partie</Button>
-          <Button onClick={onClose}>Fermer</Button>
+          {onReview && moveCount > 0 && <Button onClick={onReview}>{t('end.review')}</Button>}
+          <Button variant="primary" onClick={onReplay}>{t('end.replay')}</Button>
+          <Button onClick={onClose}>{t('end.close')}</Button>
         </div>
       </div>
     </div>

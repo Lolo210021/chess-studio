@@ -6,6 +6,8 @@ import { MoveHistory } from '../components/game/MoveHistory'
 import { Clock } from '../components/game/Clock'
 import { GameEndModal } from '../components/game/GameEndModal'
 import { GameReviewModal } from '../components/game/GameReviewModal'
+import { useI18n } from '../lib/i18n'
+import { PremoveQueue, parsePremoveParam } from '../lib/premoves'
 import { Button } from '../components/ui/Button'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { useToast } from '../components/ui/Toast'
@@ -88,14 +90,28 @@ function withCustomInstructions(messages: LLMMessage[], raw: string): LLMMessage
   ))
 }
 
-const TIME_CONTROLS: TimeControl[] = [
-  { id: 'none', label: 'Sans horloge', baseSeconds: null, incrementSeconds: 0 },
-  { id: 'blitz5', label: 'Blitz 5+0', baseSeconds: 300, incrementSeconds: 0 },
-  { id: 'rapid10', label: 'Rapide 10+0', baseSeconds: 600, incrementSeconds: 0 },
-  { id: 'custom', label: 'Personnalisée', baseSeconds: 180, incrementSeconds: 2 },
+const TIME_CONTROLS: (TimeControl & { labelKey: string })[] = [
+  { id: 'none', label: 'Sans horloge', labelKey: 'play.tc.none', baseSeconds: null, incrementSeconds: 0 },
+  { id: 'blitz5', label: 'Blitz 5+0', labelKey: 'play.tc.blitz5', baseSeconds: 300, incrementSeconds: 0 },
+  { id: 'rapid10', label: 'Rapide 10+0', labelKey: 'play.tc.rapid10', baseSeconds: 600, incrementSeconds: 0 },
+  { id: 'custom', label: 'Personnalisée', labelKey: 'play.tc.custom', baseSeconds: 180, incrementSeconds: 2 },
 ]
 
 type Mode = 'bot' | 'duo'
+
+/** Codes de raison de fin de partie → clés de traduction (repli : texte brut). */
+const REASON_KEYS: Record<string, string> = {
+  mat: 'play.reason.mat',
+  nulle: 'play.reason.nulle',
+  pat: 'play.reason.pat',
+  répétition: 'play.reason.repetition',
+  'matériel insuffisant': 'play.reason.materiel',
+  'règle des 50 coups': 'play.reason.cinquantieme',
+  'temps écoulé (blancs)': 'play.reason.timeWhite',
+  'temps écoulé (noirs)': 'play.reason.timeBlack',
+  abandon: 'play.reason.abandon',
+  'nulle acceptée par le bot': 'play.reason.drawBot',
+}
 
 /** Couleurs proposées pour les flèches et cercles d'annotation. */
 const ANNOTATE_COLORS = ['#e05252', '#e6bd3c', '#6f9fd8', '#8fbf5a']
@@ -107,13 +123,13 @@ function parseModeQuery(value: string | null): Mode | null {
 }
 
 /** Fins de partie proposées à l'entraînement. */
-const STARTS: { id: string; label: string; fen: string }[] = [
-  { id: 'start', label: 'Position initiale', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1' },
-  { id: 'kqk', label: 'Finale : dame contre roi', fen: '4k3/8/8/8/8/8/8/Q3K3 w - - 0 1' },
-  { id: 'krk', label: 'Finale : tour contre roi', fen: '4k3/8/8/8/8/8/8/R3K3 w - - 0 1' },
-  { id: 'kpk', label: 'Finale : pion contre roi', fen: '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1' },
-  { id: 'rrk', label: 'Finale : deux tours', fen: '4k3/8/8/8/8/8/8/R3K2R w K - 0 1' },
-  { id: 'italienne', label: 'Ouverture : partie italienne', fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 w kq - 0 1' },
+const STARTS: { id: string; label: string; labelKey: string; fen: string }[] = [
+  { id: 'start', label: 'Position initiale', labelKey: 'play.start.start', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1' },
+  { id: 'kqk', label: 'Finale : dame contre roi', labelKey: 'play.start.kqk', fen: '4k3/8/8/8/8/8/8/Q3K3 w - - 0 1' },
+  { id: 'krk', label: 'Finale : tour contre roi', labelKey: 'play.start.krk', fen: '4k3/8/8/8/8/8/8/R3K3 w - - 0 1' },
+  { id: 'kpk', label: 'Finale : pion contre roi', labelKey: 'play.start.kpk', fen: '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1' },
+  { id: 'rrk', label: 'Finale : deux tours', labelKey: 'play.start.rrk', fen: '4k3/8/8/8/8/8/8/R3K2R w K - 0 1' },
+  { id: 'italienne', label: 'Ouverture : partie italienne', labelKey: 'play.start.italienne', fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 w kq - 0 1' },
 ]
 
 type Phase = 'setup' | 'playing' | 'over'
@@ -131,6 +147,8 @@ function botForDefaultLevel(level: number): BotProfile {
 }
 
 export default function PlayPage() {
+  // `translate` (et non `t`) pour éviter toute ombre avec les variables `t` des map.
+  const { t: translate } = useI18n()
   const navigate = useNavigate()
   const { notify } = useToast()
   const settings = useStore((s) => s.settings)
@@ -161,13 +179,13 @@ export default function PlayPage() {
     const res = parseSharedFen(searchParams.get('fen'))
     if (!res) return
     if (!res.ok) {
-      notify(`Position partagée invalide : ${res.error}`, 'error')
+      notify(translate('play.toast.sharedInvalid', { error: res.error }), 'error')
       return
     }
     const entry = { id: 'partage', label: 'Position partagée', fen: res.fen }
     setSharedStart(entry)
     setStartId('partage')
-    notify('Position partagée chargée.', 'success')
+    notify(translate('play.toast.sharedLoaded'), 'success')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams])
   const initialBot = botForDefaultLevel(settings.defaultBotLevel)
@@ -191,6 +209,8 @@ export default function PlayPage() {
   const [sharedStart, setSharedStart] = useState<{ id: string; label: string; fen: string } | null>(null)
 
   const gameRef = useRef(new Chess())
+  /** File de premove (logique pure) ; résolue après le coup du bot. */
+  const premoveRef = useRef(new PremoveQueue())
   /** FULGURANCE : moteur anti-latence (coups légaux pré-calculés). */
   const fulguranceRef = useRef(new Fulgurance())
   /** Expérimental : télémétrie FULGURANCE affichée dans la partie. */
@@ -489,13 +509,20 @@ export default function PlayPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Premove saisi par code via l'URL (?premove=e2e4) — aucune UI ajoutée.
+  useEffect(() => {
+    const uci = parsePremoveParam(searchParams.get('premove'))
+    if (uci) premoveRef.current.set(gameRef.current.fen(), uci)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const restoreSaved = () => {
     if (!savedCurrent) return
     const g = new Chess()
     try {
       g.loadPgn(savedCurrent.pgn, { strict: false })
     } catch {
-      notify('Partie sauvegardée illisible, nouvelle partie.', 'error')
+      notify(translate('play.toast.restoreInvalid'), 'error')
       setConfirmRestore(false)
       return
     }
@@ -523,6 +550,7 @@ export default function PlayPage() {
     setEndInfo(null)
     setEndModalOpen(false)
     recordedRef.current = false
+    premoveRef.current.clear()
     resetPostGameSummary()
     resetMoveExplanation()
     setFen(g.fen())
@@ -548,6 +576,7 @@ export default function PlayPage() {
     botRef.current = bot
     modeRef.current = mode
     recordedRef.current = false
+    premoveRef.current.clear()
     prevEvalRef.current = 0
     setPlayerColor(color)
     setOrientation(settings.defaultOrientation)
@@ -588,7 +617,7 @@ export default function PlayPage() {
       mode,
     }
     setCurrentGame(rec)
-    notify(`Nouvelle partie — ${correspondence && mode === 'duo' ? 'correspondance (échange de PGN)' : mode === 'duo' ? 'deux joueurs' : bot.name}`, 'success')
+    notify(translate('play.toast.newGame', { mode: correspondence && mode === 'duo' ? translate('play.corrMode') : mode === 'duo' ? translate('play.duoMode') : bot.name }), 'success')
   }
 
   /** Sauvegarde automatique de la partie en cours. */
@@ -631,9 +660,10 @@ export default function PlayPage() {
       }
       setCurrentGame(null)
       const title = finishedMode === 'duo'
-        ? (result === 'draw' ? 'Partie nulle' : result === 'white' ? 'Les blancs gagnent' : 'Les noirs gagnent')
-        : result === 'draw' ? 'Partie nulle' : result === playerColor ? 'Victoire !' : 'Défaite'
-      setEndInfo({ title, detail: `Raison : ${reason}${eloDetail}`, result })
+        ? (result === 'draw' ? translate('library.result.draw') : result === 'white' ? translate('library.result.white') : translate('library.result.black'))
+        : result === 'draw' ? translate('library.result.draw') : result === playerColor ? translate('play.win') : translate('library.result.defaite')
+      const reasonLabel = REASON_KEYS[reason] ? translate(REASON_KEYS[reason]) : reason
+      setEndInfo({ title, detail: translate('play.endDetail', { reason: reasonLabel, elo: eloDetail }), result })
       setEndModalOpen(true)
       setPhase('over')
       if (modeRef.current !== 'duo') {
@@ -663,7 +693,7 @@ export default function PlayPage() {
         launchPostGameSummary(facts, rec.id)
       }
     },
-    [addGame, playerColor, recordGameResult, setCurrentGame, addBotMsg, launchPostGameSummary, correspondence],
+    [addGame, playerColor, recordGameResult, setCurrentGame, addBotMsg, launchPostGameSummary, correspondence, translate],
   )
 
   // Détection de fin automatique
@@ -727,12 +757,12 @@ export default function PlayPage() {
         mv = g.move(uciToMove(uci))
       } catch {
         playSound('error', settings.sounds, settings.soundTheme)
-        notify('Coup illégal refusé.', 'error')
+        notify(translate('play.toast.illegal'), 'error')
         return false
       }
       if (!mv) {
         playSound('error', settings.sounds, settings.soundTheme)
-        notify('Coup illégal refusé.', 'error')
+        notify(translate('play.toast.illegal'), 'error')
         return false
       }
       if (mv.san.includes('#')) playSound('check', settings.sounds, settings.soundTheme)
@@ -886,7 +916,7 @@ export default function PlayPage() {
       if (best?.bestMoveUci) {
         setBotHint(best.bestMoveUci)
         const san = best.pvSan[0] ?? best.bestMoveUci
-        notify(`Coup suggéré : ${san}.`, 'info')
+        notify(translate('play.toast.hint', { san }), 'info')
       }
     }).finally(() => setHintLoading(false))
   }
@@ -894,13 +924,13 @@ export default function PlayPage() {
   /** Annule le dernier coup joueur (et la réponse du bot en mode bot). */
   const takeback = () => {
     if (phase !== 'playing' || endInfo || gameRef.current.isGameOver()) {
-      notify('La partie est terminée : lancez une nouvelle partie.', 'error')
+      notify(translate('play.toast.gameOver'), 'error')
       return
     }
     const g = gameRef.current
     const history = g.history({ verbose: true })
     if (history.length === 0) {
-      notify('Aucun coup à annuler.', 'info')
+      notify(translate('play.toast.noUndo'), 'info')
       return
     }
     if (duo) {
@@ -921,11 +951,13 @@ export default function PlayPage() {
         remove += 1
       }
       if (!seenPlayer) {
-        notify('Aucun coup joueur à annuler.', 'info')
+        notify(translate('play.toast.noPlayerUndo'), 'info')
         return
       }
       for (let i = 0; i < remove && g.history().length > 0; i++) g.undo()
     }
+    // Un premove ne survit pas à une position annulée.
+    premoveRef.current.clear()
     // Toute analyse lancée sur la position annulée doit être invalidée.
     analysisTokenRef.current += 1
     setThinking(false)
@@ -945,7 +977,7 @@ export default function PlayPage() {
     setPendingPromotion(null)
     persistCurrent(g)
     setOpening(openingName(g.fen()))
-    notify('Dernier coup annulé.', 'info')
+    notify(translate('play.toast.undone'), 'info')
   }
   // Le raccourci clavier appelle toujours le takeback courant sans ré-abonner
   // l'écouteur à chaque rendu (l'horloge en déclenche un toutes les 250 ms).
@@ -956,7 +988,7 @@ export default function PlayPage() {
   const exportCurrentPgn = () => {
     const g = gameRef.current
     if (g.history().length === 0) {
-      notify('Aucun coup à exporter.', 'error')
+      notify(translate('play.toast.nothingExport'), 'error')
       return
     }
     const blob = new Blob([g.pgn()], { type: 'text/plain' })
@@ -966,7 +998,7 @@ export default function PlayPage() {
     a.download = `chess-studio-${new Date().toISOString().slice(0, 10)}.pgn`
     a.click()
     URL.revokeObjectURL(url)
-    notify('PGN exporté.', 'success')
+    notify(translate('play.toast.pgnExported'), 'success')
   }
 
   /** Copie un texte (presse-papiers moderne, repli textarea). */
@@ -985,23 +1017,23 @@ export default function PlayPage() {
         document.execCommand('copy')
         notify(label, 'success')
       } catch {
-        notify('Copie impossible : sélectionnez le texte manuellement.', 'error')
+        notify(translate('play.toast.copyFailed'), 'error')
       } finally {
         document.body.removeChild(area)
       }
     }
   }
 
-  const copyFen = () => copyText(gameRef.current.fen(), 'FEN copié.')
+  const copyFen = () => copyText(gameRef.current.fen(), translate('play.toast.fenCopied'))
   /** Partage : un lien URL contenant le FEN, rouvrable dans la page Jouer. */
   const sharePosition = () =>
-    copyText(shareUrlForFen(gameRef.current.fen()), 'Lien de position copié.')
+    copyText(shareUrlForFen(gameRef.current.fen()), translate('play.toast.shareCopied'))
   const copyPgn = () => {
     if (gameRef.current.history().length === 0) {
-      notify('Aucun coup à copier.', 'error')
+      notify(translate('play.toast.nothingCopy'), 'error')
       return
     }
-    copyText(gameRef.current.pgn(), 'PGN copié.')
+    copyText(gameRef.current.pgn(), translate('play.toast.pgnCopied'))
   }
 
   // FULGURANCE : dès que la position change, les coups légaux de la position
@@ -1033,10 +1065,16 @@ export default function PlayPage() {
     chooseBotMove(g.fen(), botRef.current)
       .then((res) => {
         if (cancelled) return
-        if (res.bestMoveUci) applyMove(res.bestMoveUci)
+        if (res.bestMoveUci) {
+          applyMove(res.bestMoveUci)
+          // Premove : après le coup du bot, jouer le premove s’il est légal
+          // dans la position resultante ; annulé silencieusement sinon.
+          const resolved = premoveRef.current.resolveAfterOpponentMove(gameRef.current.fen())
+          if (resolved && 'play' in resolved) applyMove(resolved.play)
+        }
       })
       .catch(() => {
-        if (!cancelled) notify('Le bot n’a pas pu jouer. Réessayez.', 'error')
+        if (!cancelled) notify(translate('play.toast.botFailed'), 'error')
       })
       .finally(() => {
         if (!cancelled) setThinking(false)
@@ -1049,7 +1087,7 @@ export default function PlayPage() {
     // plateau pendant la consultation de l'historique ne joue jamais sur la
     // partie réelle.
     if (!atLive) {
-      notify('Vous consultez l’historique : revenez au direct pour jouer.', 'info')
+      notify(translate('play.toast.reviewHistory'), 'info')
       return
     }
     // Le bot peut à nouveau « penser à voix » au prochain coup.
@@ -1058,7 +1096,7 @@ export default function PlayPage() {
     // un coup illégal est refusé sans passer par le chemin d'exception.
     if (!fulguranceRef.current.canPlayInstantly(gameRef.current.fen(), uci)) {
       playSound('error', settings.sounds, settings.soundTheme)
-      notify('Coup illégal refusé.', 'error')
+      notify(translate('play.toast.illegal'), 'error')
       return
     }
     applyMove(uci)
@@ -1151,7 +1189,7 @@ export default function PlayPage() {
   const offerDraw = () => {
     const accepted = Math.random() < (botRef.current.level <= 3 ? 0.5 : 0.15)
     if (accepted) finishGame('draw', 'nulle acceptée par le bot')
-    else notify('Le bot refuse la nulle et poursuit la partie.', 'info')
+    else notify(translate('play.toast.drawRefused'), 'info')
   }
 
   /**
@@ -1169,7 +1207,7 @@ export default function PlayPage() {
     const history = g.history({ verbose: true })
     if (history.length === 0) {
       setMoveExplanation(null)
-      notify('Aucun coup à expliquer pour le moment.', 'info')
+      notify(translate('play.toast.nothingExplain'), 'info')
       return
     }
     const last = history[history.length - 1]
@@ -1231,23 +1269,23 @@ export default function PlayPage() {
     return (
       <div className="space-y-5">
         <PageHeader
-          eyebrow="Nouvelle partie"
-          title="Jouer"
-          subtitle="Choisissez un adversaire, votre couleur et la cadence. Tout se joue ici, sans connexion."
+          eyebrow={translate('play.newGame')}
+          title={translate('app.nav.jouer')}
+          subtitle={translate('play.subtitle')}
         />
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-w-0 space-y-4">
             <section className="card">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                <h2 className="text-[14px] font-semibold">Mode de jeu</h2>
-                <div className="segmented" role="group" aria-label="Mode de jeu">
+                <h2 className="text-[14px] font-semibold">{translate('play.mode')}</h2>
+                <div className="segmented" role="group" aria-label={translate('play.mode')}>
                   {([
-                    { id: 'bot', label: 'Bot', icon: 'swords' },
-                    { id: 'duo', label: 'Duo', icon: 'handshake' },
+                    { id: 'bot', labelKey: 'play.bot', icon: 'swords' },
+                    { id: 'duo', labelKey: 'play.duo', icon: 'handshake' },
                   ] as const).map((m) => (
                     <button key={m.id} onClick={() => setMode(m.id)} aria-pressed={mode === m.id}>
-                      <span className="inline-flex items-center gap-1.5"><Icon name={m.icon} size={13} /> {m.label}</span>
+                      <span className="inline-flex items-center gap-1.5"><Icon name={m.icon} size={13} /> {translate(m.labelKey)}</span>
                     </button>
                   ))}
                 </div>
@@ -1255,7 +1293,7 @@ export default function PlayPage() {
               {mode === 'duo' && (
                 <div>
                   <p className="text-[12.5px] leading-relaxed text-[var(--text-soft)]">
-                    Deux joueurs sur le même écran, chacun son camp. Utilisez « Retourner l’échiquier » si besoin.
+                    {translate('play.duoDesc')}
                   </p>
                   <label className="mt-2 flex items-start gap-2 text-[12.5px] leading-relaxed text-[var(--text-soft)]">
                     <input
@@ -1265,9 +1303,9 @@ export default function PlayPage() {
                       className="mt-0.5 accent-[var(--accent)]"
                     />
                     <span>
-                      Par correspondance — échange de PGN avec un adversaire distant.
+                      {translate('play.corrLabel')}
                       <span className="mt-0.5 block text-[11.5px] text-[var(--text-dim)]">
-                        Jouez votre camp, exportez le PGN (Options) et envoyez-le : l’adversaire l’importe dans sa Bibliothèque, joue sa réponse et vous le renvoie.
+                        {translate('play.corrSub')}
                       </span>
                     </span>
                   </label>
@@ -1278,8 +1316,8 @@ export default function PlayPage() {
             {showBots && (
               <section className="card">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-[14px] font-semibold">Adversaire</h2>
-                  <div className="segmented" role="group" aria-label="Difficulté">
+                  <h2 className="text-[14px] font-semibold">{translate('play.opponent')}</h2>
+                  <div className="segmented" role="group" aria-label={translate('play.difficulty')}>
                     {DIFFICULTY_ORDER.map((d) => (
                       <button
                         key={d}
@@ -1298,14 +1336,14 @@ export default function PlayPage() {
                           }
                         }}
                       >
-                        {DIFFICULTY_LABELS[d]}
+                        {translate(`puzzles.diff.${d}`)}
                       </button>
                     ))}
                   </div>
                 </div>
-                <p className="mb-3 text-[12px] text-[var(--text-dim)]">{DIFFICULTY_DESCRIPTIONS[difficulty]}</p>
+                <p className="mb-3 text-[12px] text-[var(--text-dim)]">{translate(`play.diffDesc.${difficulty}`)}</p>
 
-                <div ref={botListRef} className="max-h-[300px] overflow-y-auto pr-1" role="listbox" aria-label="Choix du bot">
+                <div ref={botListRef} className="max-h-[300px] overflow-y-auto pr-1" role="listbox" aria-label={translate('play.chooseBot')}>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {BOTS_BY_DIFFICULTY[difficulty].map((b) => {
                       const active = b.id === botId
@@ -1333,7 +1371,7 @@ export default function PlayPage() {
                               <span className="truncate text-[13px] font-semibold">{b.name}</span>
                               <span className="mono ml-auto text-[10px] text-[var(--text-dim)]">≈{b.elo}</span>
                             </span>
-                            <span className="block truncate text-[11px] text-[var(--text-dim)]">{PERSONALITY_LABELS[b.personality ?? 'equilibre']} · niv. {b.level}</span>
+                            <span className="block truncate text-[11px] text-[var(--text-dim)]">{PERSONALITY_LABELS[b.personality ?? 'equilibre']} · {translate('play.level', { level: b.level })}</span>
                           </span>
                         </button>
                       )
@@ -1345,37 +1383,37 @@ export default function PlayPage() {
 
             <section className="card grid gap-5 sm:grid-cols-2">
               <div>
-                <h2 className="mb-2 text-[14px] font-semibold">Votre couleur</h2>
-                <div className="segmented w-full" role="group" aria-label="Votre couleur">
+                <h2 className="mb-2 text-[14px] font-semibold">{translate('play.yourColor')}</h2>
+                <div className="segmented w-full" role="group" aria-label={translate('play.yourColor')}>
                   {(['white', 'black', 'random'] as const).map((c) => (
                     <button key={c} className="flex-1" aria-pressed={colorChoice === c} onClick={() => setColorChoice(c)}>
-                      {c === 'white' ? 'Blancs' : c === 'black' ? 'Noirs' : 'Aléatoire'}
+                      {c === 'white' ? translate('play.white') : c === 'black' ? translate('play.black') : translate('play.random')}
                     </button>
                   ))}
                 </div>
               </div>
               <div>
-                <h2 className="mb-2 text-[14px] font-semibold">Cadence</h2>
-                <div className="segmented w-full" role="group" aria-label="Cadence">
-                  {TIME_CONTROLS.map((t) => (
-                    <button key={t.id} className="flex-1" aria-pressed={tcId === t.id} onClick={() => setTcId(t.id)}>
-                      {t.label}
+                <h2 className="mb-2 text-[14px] font-semibold">{translate('play.timeControl')}</h2>
+                <div className="segmented w-full" role="group" aria-label={translate('play.timeControl')}>
+                  {TIME_CONTROLS.map((tc) => (
+                    <button key={tc.id} className="flex-1" aria-pressed={tcId === tc.id} onClick={() => setTcId(tc.id)}>
+                      {translate(tc.labelKey)}
                     </button>
                   ))}
                 </div>
                 {tcId === 'custom' && (
                   <div className="mt-2.5 flex items-center gap-2 text-[12px] text-[var(--text-soft)]">
-                    <input aria-label="Minutes" type="number" min={1} max={120} className="input w-16 py-1.5" value={customBase} onChange={(e) => setCustomBase(Number(e.target.value) || 1)} />
-                    <span>min</span>
-                    <input aria-label="Incrément en secondes" type="number" min={0} max={60} className="input w-16 py-1.5" value={customInc} onChange={(e) => setCustomInc(Math.max(0, Number(e.target.value) || 0))} />
-                    <span>s / coup</span>
+                    <input aria-label={translate('play.minutes')} type="number" min={1} max={120} className="input w-16 py-1.5" value={customBase} onChange={(e) => setCustomBase(Number(e.target.value) || 1)} />
+                    <span>{translate('play.min')}</span>
+                    <input aria-label={translate('play.increment')} type="number" min={0} max={60} className="input w-16 py-1.5" value={customInc} onChange={(e) => setCustomInc(Math.max(0, Number(e.target.value) || 0))} />
+                    <span>{translate('play.secPerMove')}</span>
                   </div>
                 )}
               </div>
               <div className="sm:col-span-2">
-                <h2 className="mb-2 text-[14px] font-semibold">Position de départ</h2>
-                <select className="input max-w-sm" value={startId} onChange={(e) => setStartId(e.target.value)} aria-label="Position de départ">
-                  {STARTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                <h2 className="mb-2 text-[14px] font-semibold">{translate('play.startPosition')}</h2>
+                <select className="input max-w-sm" value={startId} onChange={(e) => setStartId(e.target.value)} aria-label={translate('play.startPosition')}>
+                  {STARTS.map((s) => <option key={s.id} value={s.id}>{translate(s.labelKey)}</option>)}
                   {sharedStart && <option key={sharedStart.id} value={sharedStart.id}>{sharedStart.label}</option>}
                 </select>
               </div>
@@ -1387,11 +1425,11 @@ export default function PlayPage() {
                   <Icon name="hourglass" size={17} />
                 </span>
                 <p className="min-w-0 flex-1 text-[13px]">
-                  Une partie inachevée a été sauvegardée ({savedCurrent.moves.length} coups · {gameOpponentShort(savedCurrent)}).
+                  {translate('play.restoreSaved', { count: savedCurrent.moves.length, opponent: gameModeOf(savedCurrent) === 'duo' ? translate('play.twoPlayers') : translate('play.vs', { name: savedCurrent.botName }) })}
                 </p>
                 <div className="flex gap-2">
-                  <Button variant="primary" onClick={restoreSaved}>Reprendre</Button>
-                  <Button onClick={() => setConfirmRestore(false)}>Ignorer</Button>
+                  <Button variant="primary" onClick={restoreSaved}>{translate('play.resume')}</Button>
+                  <Button onClick={() => setConfirmRestore(false)}>{translate('play.ignore')}</Button>
                 </div>
               </section>
             )}
@@ -1399,7 +1437,7 @@ export default function PlayPage() {
 
           <aside className="space-y-3 lg:sticky lg:top-6 lg:self-start">
             <div className="card">
-              <p className="label mb-3">Votre adversaire</p>
+              <p className="label mb-3">{translate('play.yourOpponent')}</p>
               <div className="flex items-center gap-3">
                 <span
                   className="grid h-11 w-11 shrink-0 place-items-center rounded-xl"
@@ -1410,10 +1448,10 @@ export default function PlayPage() {
                 </span>
                 <div className="min-w-0">
                   <p className="truncate font-display text-[17px] font-semibold leading-tight">
-                    {mode === 'duo' ? 'Deux joueurs' : bot.name}
+                    {mode === 'duo' ? translate('play.twoPlayers') : bot.name}
                   </p>
                   <p className="text-[11.5px] text-[var(--text-dim)]">
-                    {mode === 'duo' ? 'même écran' : `${DIFFICULTY_LABELS[difficulty]} · niv. ${bot.level} · ≈${bot.elo} Elo`}
+                    {mode === 'duo' ? translate('play.sameScreen') : translate('play.botMeta', { difficulty: translate(`puzzles.diff.${difficulty}`), level: bot.level, elo: bot.elo })}
                   </p>
                 </div>
               </div>
@@ -1431,19 +1469,19 @@ export default function PlayPage() {
             </div>
 
             <div className="card space-y-1.5 text-[12.5px]">
-              <div className="flex justify-between gap-3"><span className="text-[var(--text-dim)]">Mode</span><span>{mode === 'bot' ? 'Contre un bot' : 'Duo'}</span></div>
-              <div className="flex justify-between gap-3"><span className="text-[var(--text-dim)]">Couleur</span><span>{colorChoice === 'white' ? 'Blancs' : colorChoice === 'black' ? 'Noirs' : 'Aléatoire'}</span></div>
-              <div className="flex justify-between gap-3"><span className="text-[var(--text-dim)]">Cadence</span><span className="text-right">{tcId === 'custom' ? `${customBase}+${customInc}` : TIME_CONTROLS.find((t) => t.id === tcId)?.label}</span></div>
-              <div className="flex justify-between gap-3"><span className="text-[var(--text-dim)]">Départ</span><span className="max-w-[60%] truncate text-right">{STARTS.find((s) => s.id === startId)?.label}</span></div>
-              <div className="flex justify-between gap-3 border-t border-[var(--border)] pt-1.5"><span className="text-[var(--text-dim)]">Moteur</span><span className="max-w-[62%] truncate text-right">{engineStatus.checking ? 'détection…' : engineStatus.displayName}</span></div>
+              <div className="flex justify-between gap-3"><span className="text-[var(--text-dim)]">{translate('play.modeLabel')}</span><span>{mode === 'bot' ? translate('play.vsBot') : translate('play.duo')}</span></div>
+              <div className="flex justify-between gap-3"><span className="text-[var(--text-dim)]">{translate('play.color')}</span><span>{colorChoice === 'white' ? translate('play.white') : colorChoice === 'black' ? translate('play.black') : translate('play.random')}</span></div>
+              <div className="flex justify-between gap-3"><span className="text-[var(--text-dim)]">{translate('play.timeControl')}</span><span className="text-right">{tcId === 'custom' ? `${customBase}+${customInc}` : translate(TIME_CONTROLS.find((tc) => tc.id === tcId)?.labelKey ?? 'play.tc.none')}</span></div>
+              <div className="flex justify-between gap-3"><span className="text-[var(--text-dim)]">{translate('play.departure')}</span><span className="max-w-[60%] truncate text-right">{translate(STARTS.find((s) => s.id === startId)?.labelKey ?? 'play.start.start')}</span></div>
+              <div className="flex justify-between gap-3 border-t border-[var(--border)] pt-1.5"><span className="text-[var(--text-dim)]">{translate('play.engine')}</span><span className="max-w-[62%] truncate text-right">{engineStatus.checking ? translate('play.detecting') : engineStatus.displayName}</span></div>
             </div>
 
             <button className="btn-primary w-full py-2.5" onClick={startGame}>
-              <Icon name="play" size={15} /> Commencer la partie
+              <Icon name="play" size={15} /> {translate('play.start')}
             </button>
             {selectedBotIsExternal && (
               <p className="px-1 text-[10.5px] leading-relaxed text-[var(--text-dim)]">
-                Ce bot préfère Stockfish lorsqu’il est disponible ; sinon Studio Engine prend le relais.
+                {translate('play.externalNote')}
               </p>
             )}
           </aside>
@@ -1454,11 +1492,11 @@ export default function PlayPage() {
 
 
   const topColor: Color = playerColor === 'white' ? 'black' : 'white'
-  const topLabel = duo ? `Joueur 2` : bot.name
+  const topLabel = duo ? translate('play.player2') : bot.name
   const visibleChat = chat
-  const bottomLabel = duo ? 'Joueur 1' : 'Vous'
+  const bottomLabel = duo ? translate('play.player1') : translate('play.you')
   const clockActive = (side: 'w' | 'b') => phase === 'playing' && !paused && !endInfo && gameRef.current.turn() === side
-  const sideName = (color: Color) => (color === 'white' ? 'blancs' : 'noirs')
+  const sideName = (color: Color) => (color === 'white' ? translate('play.blancs') : translate('play.noirs'))
   const capturedFor = (color: Color) => (color === 'white' ? material.byWhite : material.byBlack)
   const capturedColorFor = (color: Color): 'w' | 'b' => (color === 'white' ? 'b' : 'w')
   const materialAdvantage = (color: Color) => Math.max(0, color === 'white' ? boardMaterial : -boardMaterial)
@@ -1468,9 +1506,9 @@ export default function PlayPage() {
   // Le chat de partie passe toujours par la mini-IA locale : aucun modèle de
   // langage n'est interrogé dans le fil de discussion.
   const aiStatus = {
-    text: 'Chat · mini-IA locale · 0 réseau',
+    text: translate('play.aiStatus'),
     color: 'var(--ok)',
-    tip: 'Réponses générées sur votre appareil par la mini-IA embarquée — aucun service distant, aucun réseau. Le modèle de synthèse local (Paramètres → Expérimentale) ne sert qu’au résumé de fin de partie et à l’explication du dernier coup.',
+    tip: translate('play.aiTip'),
   }
 
   return (
@@ -1488,7 +1526,7 @@ export default function PlayPage() {
             </span>
             {thinking && (
               <span className="hidden items-center gap-1.5 text-[10.5px] text-[var(--accent)] sm:flex" role="status">
-                <span className="pulse-dot" aria-hidden /> réfléchit
+                <span className="pulse-dot" aria-hidden /> {translate('play.thinking')}
               </span>
             )}
             <MaterialDiff captured={capturedFor(topColor)} advantage={materialAdvantage(topColor)} capturedColor={capturedColorFor(topColor)} compact />
@@ -1503,10 +1541,10 @@ export default function PlayPage() {
               role="status"
             >
               <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--accent)' }}>
-                <Icon name="book" size={12} /> Historique — coup {viewPly} / {moves.length} · échiquier gelé
+                <Icon name="book" size={12} /> {translate('play.history', { ply: viewPly, total: moves.length })}
               </span>
               <button className="chip chip-accent" onClick={() => nav(moves.length)}>
-                <Icon name="last" size={11} /> Revenir au direct
+                <Icon name="last" size={11} /> {translate('play.backToLive')}
               </button>
             </div>
           )}
@@ -1551,7 +1589,7 @@ export default function PlayPage() {
             </span>
             {playBadges.size > 0 && (
               <span className="hidden items-center gap-1 text-[10.5px] text-[var(--text-dim)] sm:flex">
-                dernier coup <MoveBadge classification={Array.from(playBadges.values()).slice(-1)[0]} size="sm" />
+                {translate('play.lastMoveBadge')} <MoveBadge classification={Array.from(playBadges.values()).slice(-1)[0]} size="sm" />
               </span>
             )}
             <MaterialDiff captured={capturedFor(playerColor)} advantage={materialAdvantage(playerColor)} capturedColor={capturedColorFor(playerColor)} compact />
@@ -1562,15 +1600,15 @@ export default function PlayPage() {
           <div className="mt-1 flex flex-wrap items-center justify-between gap-2 px-1">
             <p className="flex items-center gap-2 text-[12.5px] text-[var(--text-soft)]" role="status">
               <span className="pulse-dot" aria-hidden style={{ background: paused || endInfo ? 'var(--text-dim)' : 'var(--ok)' }} />
-              {endInfo ? endInfo.title : status.text || `Trait aux ${gameRef.current.turn() === 'w' ? 'blancs' : 'noirs'}`}
-              <span className="text-[var(--text-dim)]">· coup {moveNumber}</span>
+              {endInfo ? endInfo.title : status.text || translate(gameRef.current.turn() === 'w' ? 'play.turnWhite' : 'play.turnBlack')}
+              <span className="text-[var(--text-dim)]">{translate('play.moveNumber', { n: moveNumber })}</span>
               {opening && <span className="chip chip-accent hidden sm:inline-flex">{opening}</span>}
-              {correspondence && mode === 'duo' && <span className="chip hidden sm:inline-flex">Correspondance · exporter le PGN</span>}
-              {settings.focusMode && <span className="chip hidden sm:inline-flex">Mode focus</span>}
+              {correspondence && mode === 'duo' && <span className="chip hidden sm:inline-flex">{translate('play.corrChip')}</span>}
+              {settings.focusMode && <span className="chip hidden sm:inline-flex">{translate('play.focusMode')}</span>}
               {settings.moveTiming && lastMoveMs != null && (
                 <span
                   className="chip hidden sm:inline-flex"
-                  title="Temps réel écoulé entre ce coup et le précédent (expérimental)"
+                  title={translate('play.moveTimingTip')}
                 >
                   <Icon name="clock" size={12} /> {formatMoveSeconds(lastMoveMs)}
                 </span>
@@ -1578,40 +1616,40 @@ export default function PlayPage() {
               {settings.fulguranceTelemetry && fulguranceStats && (
                 <span
                   className="chip hidden sm:inline-flex"
-                  title="Compteurs réels du moteur anti-latence (expérimental)"
+                  title={translate('play.fulguranceTip')}
                 >
-                  FULGURANCE · {fulguranceStats.positionsPrecomputed} positions · {fulguranceStats.instantPlays} instantanés
+                  {translate('play.fulgurance', { positions: fulguranceStats.positionsPrecomputed, instant: fulguranceStats.instantPlays })}
                 </span>
               )}
             </p>
-            <div className="flex flex-wrap items-center gap-1" role="navigation" aria-label="Navigation dans la partie">
+            <div className="flex flex-wrap items-center gap-1" role="navigation" aria-label={translate('play.navAria')}>
               <button
                 type="button"
                 className="undo-btn mr-0.5"
                 onClick={takeback}
                 disabled={!canUndo}
-                aria-label="Annuler le dernier coup"
-                data-tip="Annuler le coup (Ctrl+Z ou U)"
+                aria-label={translate('play.undoAria')}
+                data-tip={translate('play.undoTip')}
               >
-                <Icon name="undo" size={14} /> <span className="hidden sm:inline">Annuler</span>
+                <Icon name="undo" size={14} /> <span className="hidden sm:inline">{translate('play.undo')}</span>
               </button>
-              <button className="icon-btn hidden sm:inline-flex" onClick={() => nav(0)} aria-label="Premier coup"><Icon name="first" size={15} /></button>
-              <button className="icon-btn" onClick={() => nav(viewPly - 1)} aria-label="Coup précédent"><Icon name="left" size={15} /></button>
-              <button className="icon-btn" onClick={() => nav(viewPly + 1)} aria-label="Coup suivant"><Icon name="right" size={15} /></button>
-              <button className="icon-btn hidden sm:inline-flex" onClick={() => nav(moves.length)} aria-label="Dernier coup"><Icon name="last" size={15} /></button>
+              <button className="icon-btn hidden sm:inline-flex" onClick={() => nav(0)} aria-label={translate('play.firstMove')}><Icon name="first" size={15} /></button>
+              <button className="icon-btn" onClick={() => nav(viewPly - 1)} aria-label={translate('play.prevMove')}><Icon name="left" size={15} /></button>
+              <button className="icon-btn" onClick={() => nav(viewPly + 1)} aria-label={translate('play.nextMove')}><Icon name="right" size={15} /></button>
+              <button className="icon-btn hidden sm:inline-flex" onClick={() => nav(moves.length)} aria-label={translate('play.lastMoveAria')}><Icon name="last" size={15} /></button>
               <span className="mx-1 hidden h-4 w-px bg-[var(--border)] sm:block" aria-hidden />
-              <button className="icon-btn hidden sm:inline-flex" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} aria-label="Retourner l’échiquier" data-tip="Retourner (F)"><Icon name="flip" size={15} /></button>
-              <button className="icon-btn hidden sm:inline-flex" aria-pressed={blindfold} onClick={() => setBlindfold((b) => !b)} aria-label="Mode aveugle" data-tip="Masquer les pièces"><Icon name={blindfold ? 'eyeOff' : 'eye'} size={15} /></button>
-              <button className="icon-btn hidden sm:inline-flex" aria-pressed={zen} onClick={() => setZen((z) => !z)} aria-label="Mode zen" data-tip="Mode zen"><Icon name="monitor" size={15} /></button>
-              <button className="icon-btn" aria-pressed={paused} onClick={() => setPaused((p) => !p)} aria-label={paused ? 'Reprendre' : 'Pause'}><Icon name={paused ? 'play' : 'pause'} size={15} /></button>
+              <button className="icon-btn hidden sm:inline-flex" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} aria-label={translate('play.flipAria')} data-tip={translate('play.flipTip')}><Icon name="flip" size={15} /></button>
+              <button className="icon-btn hidden sm:inline-flex" aria-pressed={blindfold} onClick={() => setBlindfold((b) => !b)} aria-label={translate('play.blindAria')} data-tip={translate('play.blindTip')}><Icon name={blindfold ? 'eyeOff' : 'eye'} size={15} /></button>
+              <button className="icon-btn hidden sm:inline-flex" aria-pressed={zen} onClick={() => setZen((z) => !z)} aria-label={translate('play.zenAria')} data-tip={translate('play.zenTip')}><Icon name="monitor" size={15} /></button>
+              <button className="icon-btn" aria-pressed={paused} onClick={() => setPaused((p) => !p)} aria-label={paused ? translate('play.resume') : translate('play.pause')}><Icon name={paused ? 'play' : 'pause'} size={15} /></button>
               <span className="mx-1 h-4 w-px bg-[var(--border)]" aria-hidden />
               <button
                 type="button"
                 className="icon-btn"
                 aria-pressed={annotateTool === 'fleche'}
                 onClick={() => setAnnotateTool((t) => (t === 'fleche' ? null : 'fleche'))}
-                aria-label="Outil flèche"
-                data-tip="Dessiner une flèche"
+                aria-label={translate('play.arrowTool')}
+                data-tip={translate('play.arrowTip')}
               >
                 <Icon name="pen" size={15} />
               </button>
@@ -1620,8 +1658,8 @@ export default function PlayPage() {
                 className="icon-btn"
                 aria-pressed={annotateTool === 'cercle'}
                 onClick={() => setAnnotateTool((t) => (t === 'cercle' ? null : 'cercle'))}
-                aria-label="Outil cercle"
-                data-tip="Cercler une case"
+                aria-label={translate('play.circleTool')}
+                data-tip={translate('play.circleTip')}
               >
                 <Icon name="circle" size={15} />
               </button>
@@ -1633,7 +1671,7 @@ export default function PlayPage() {
                       type="button"
                       className="h-4 w-4 shrink-0 rounded-full"
                       style={{ background: c, boxShadow: annotateColor === c ? '0 0 0 2px var(--bg), 0 0 0 4px var(--accent)' : 'none' }}
-                      aria-label={`Couleur d’annotation ${c}`}
+                      aria-label={translate('play.colorAria', { color: c })}
                       aria-pressed={annotateColor === c}
                       onClick={() => setAnnotateColor(c)}
                     />
@@ -1642,8 +1680,8 @@ export default function PlayPage() {
                     type="button"
                     className="icon-btn"
                     onClick={() => { setArrows([]); setMarks([]) }}
-                    aria-label="Effacer les annotations"
-                    data-tip="Effacer les annotations"
+                    aria-label={translate('play.clearAnnotations')}
+                    data-tip={translate('play.clearAnnotations')}
                   >
                     <Icon name="trash" size={15} />
                   </button>
@@ -1656,26 +1694,26 @@ export default function PlayPage() {
       </div>
 
       <aside className="play-aside card flex flex-col gap-3 lg:sticky lg:top-6 lg:self-start">
-        <div className="segmented w-full" role="tablist" aria-label="Panneau de partie">
+        <div className="segmented w-full" role="tablist" aria-label={translate('play.panelAria')}>
           <button className="flex-1" role="tab" aria-selected={panelTab === 'coups'} aria-pressed={panelTab === 'coups'} onClick={() => setPanelTab('coups')}>
-            <span className="inline-flex items-center gap-1.5"><Icon name="book" size={13} /> Coups</span>
+            <span className="inline-flex items-center gap-1.5"><Icon name="book" size={13} /> {translate('play.moves')}</span>
           </button>
           <button className="flex-1" role="tab" aria-selected={panelTab === 'options'} aria-pressed={panelTab === 'options'} onClick={() => setPanelTab('options')}>
-            <span className="inline-flex items-center gap-1.5"><Icon name="gear" size={13} /> Options</span>
+            <span className="inline-flex items-center gap-1.5"><Icon name="gear" size={13} /> {translate('play.options')}</span>
           </button>
         </div>
 
         {panelTab === 'coups' && (
           <div className="min-h-0">
             <div className="mb-1.5 flex items-center justify-between">
-              <p className="label">Partie en cours</p>
+              <p className="label">{translate('play.currentGame')}</p>
               <span className="chip">{tcRef.current.label}</span>
             </div>
             {theory.moves.length > 0 && (
               <div className="mb-2 rounded-[10px] px-2.5 py-2" style={{ background: 'var(--accent-soft)' }}>
                 <p className="mb-1.5 flex items-center justify-between text-[10.5px] font-semibold" style={{ color: 'var(--accent)' }}>
-                  <span>Théorie{theory.name ? ` · ${theory.name}` : ''}</span>
-                  <span className="font-normal opacity-70">livre local</span>
+                  <span>{translate('play.theory')}{theory.name ? ` · ${theory.name}` : ''}</span>
+                  <span className="font-normal opacity-70">{translate('play.localBook')}</span>
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {theory.moves.map((m) => (
@@ -1684,7 +1722,7 @@ export default function PlayPage() {
                       className="chip chip-accent"
                       disabled={!canPlayTheory}
                       onClick={() => handlePlayerMove(m.uci)}
-                      title={canPlayTheory ? `Jouer ${m.san}` : 'Attendez votre tour'}
+                      title={canPlayTheory ? translate('play.playMove', { san: m.san }) : translate('play.waitTurn')}
                     >
                       {m.san}
                     </button>
@@ -1694,7 +1732,7 @@ export default function PlayPage() {
             )}
             <MoveHistory moves={moves} currentPly={viewPly} onSelect={nav} badges={playBadges} />
             <div className="mt-3 hidden items-center justify-between border-t border-[var(--border)] pt-2.5 text-[10.5px] text-[var(--text-dim)] sm:flex">
-              <span>← → historique · U / Ctrl+Z annuler · F retourner · Z zen · B aveugle · P pause</span>
+              <span>{translate('play.shortcuts')}</span>
             </div>
           </div>
         )}
@@ -1702,66 +1740,66 @@ export default function PlayPage() {
         {panelTab === 'options' && (
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
-              <Button onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}><Icon name="flip" size={14} /> Retourner</Button>
-              <Button onClick={() => setPaused((p) => !p)}><Icon name={paused ? 'play' : 'pause'} size={14} /> {paused ? 'Reprendre' : 'Pause'}</Button>
-              {!duo && <Button onClick={offerDraw}><Icon name="handshake" size={14} /> Proposer nulle</Button>}
-              <Button onClick={askHint} loading={hintLoading}><Icon name="bulb" size={14} /> Indice</Button>
+              <Button onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}><Icon name="flip" size={14} /> {translate('play.flip')}</Button>
+              <Button onClick={() => setPaused((p) => !p)}><Icon name={paused ? 'play' : 'pause'} size={14} /> {paused ? translate('play.resume') : translate('play.pause')}</Button>
+              {!duo && <Button onClick={offerDraw}><Icon name="handshake" size={14} /> {translate('play.offerDraw')}</Button>}
+              <Button onClick={askHint} loading={hintLoading}><Icon name="bulb" size={14} /> {translate('play.hint')}</Button>
               {settings.advancedAIMoveExplanation && modeRef.current === 'bot' && (
                 <Button
                   onClick={explainLastMove}
                   disabled={moves.length === 0}
                   loading={moveExplanation?.status === 'loading'}
                 >
-                  <Icon name="bulb" size={14} /> Expliquer le dernier coup
+                  <Icon name="bulb" size={14} /> {translate('play.explainLast')}
                 </Button>
               )}
-              <Button onClick={takeback} disabled={!canUndo}><Icon name="undo" size={14} /> Annuler le coup</Button>
-              <Button onClick={exportCurrentPgn}><Icon name="download" size={14} /> Exporter PGN</Button>
-              <Button onClick={copyFen}><Icon name="copy" size={14} /> Copier FEN</Button>
-              <Button onClick={sharePosition}><Icon name="link" size={14} /> Partager la position</Button>
-              <Button onClick={copyPgn}><Icon name="copy" size={14} /> Copier PGN</Button>
+              <Button onClick={takeback} disabled={!canUndo}><Icon name="undo" size={14} /> {translate('play.undoMove')}</Button>
+              <Button onClick={exportCurrentPgn}><Icon name="download" size={14} /> {translate('play.exportPgn')}</Button>
+              <Button onClick={copyFen}><Icon name="copy" size={14} /> {translate('play.copyFen')}</Button>
+              <Button onClick={sharePosition}><Icon name="link" size={14} /> {translate('play.sharePosition')}</Button>
+              <Button onClick={copyPgn}><Icon name="copy" size={14} /> {translate('play.copyPgn')}</Button>
             </div>
             {settings.advancedAIMoveExplanation && modeRef.current === 'bot' && moveExplanation && (
               <div
                 className="rounded-[10px] px-2.5 py-2 text-[11.5px] leading-relaxed"
                 style={{ background: 'var(--surface-2)', boxShadow: 'inset 0 0 0 1px var(--border)' }}
                 role="region"
-                aria-label="Explication du dernier coup"
+                aria-label={translate('play.explanationAria')}
               >
                 <p className="mb-1 flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-semibold" style={{ color: 'var(--accent)' }}>
                   <span className="inline-flex items-center gap-1.5">
-                    <Icon name="bulb" size={11} /> Dernier coup : {moves[moveExplanation.ply - 1] ?? ''}
+                    <Icon name="bulb" size={11} /> {translate('play.lastMoveIs', { san: moves[moveExplanation.ply - 1] ?? '' })}
                   </span>
                   <span className="font-normal text-[var(--text-dim)]">
                     {moveExplanation.status === 'loading'
-                      ? 'mini-IA · enrichissement…'
-                      : moveExplanation.source === 'llm' ? 'modèle de synthèse' : 'mini-IA locale'}
+                      ? translate('play.miniEnrich')
+                      : moveExplanation.source === 'llm' ? translate('play.synthesisModel') : translate('play.localMini')}
                   </span>
                 </p>
                 <p className="text-[var(--text-soft)]">{moveExplanation.text}</p>
                 {moveExplanation.status === 'loading' && (
                   <p role="status" className="mt-1 text-[10.5px] italic text-[var(--text-dim)]">
-                    Le modèle local affine l’explication…
+                    {translate('play.aiRefinesExplanation')}
                   </p>
                 )}
               </div>
             )}
             <div className="grid grid-cols-2 gap-2 border-t border-[var(--border)] pt-3">
               <Button onClick={() => setZen((z) => !z)} aria-pressed={zen}>
-                <Icon name="monitor" size={14} /> {zen ? 'Quitter zen' : 'Mode zen'}
+                <Icon name="monitor" size={14} /> {zen ? translate('play.quitZen') : translate('play.zenAria')}
               </Button>
               <Button onClick={() => setBlindfold((b) => !b)} aria-pressed={blindfold}>
-                <Icon name={blindfold ? 'eyeOff' : 'eye'} size={14} /> {blindfold ? 'Voir les pièces' : 'Mode aveugle'}
+                <Icon name={blindfold ? 'eyeOff' : 'eye'} size={14} /> {blindfold ? translate('play.showPieces') : translate('play.blindAria')}
               </Button>
             </div>
             <div className="border-t border-[var(--border)] pt-3">
               <div className="grid gap-2">
-                <Button onClick={() => setConfirmAction('newgame')}><Icon name="refresh" size={14} /> Nouvelle partie</Button>
-                <Button variant="danger" onClick={requestAbandon} disabled={Boolean(endInfo) || phase !== 'playing'}><Icon name="flag" size={14} /> Abandonner la partie</Button>
+                <Button onClick={() => setConfirmAction('newgame')}><Icon name="refresh" size={14} /> {translate('play.newGameBtn')}</Button>
+                <Button variant="danger" onClick={requestAbandon} disabled={Boolean(endInfo) || phase !== 'playing'}><Icon name="flag" size={14} /> {translate('play.resign')}</Button>
               </div>
             </div>
             {savedCurrent && (
-              <p className="text-[10.5px] leading-relaxed text-[var(--text-dim)]">Sauvegarde automatique active — la partie reprend en cas de fermeture.</p>
+              <p className="text-[10.5px] leading-relaxed text-[var(--text-dim)]">{translate('play.autosave')}</p>
             )}
           </div>
         )}
@@ -1772,7 +1810,7 @@ export default function PlayPage() {
             <div className="flex min-w-0 items-center gap-2">
               <Icon name="chat" size={14} />
               <span className="text-[12px] font-semibold">
-                {duo ? 'Discussion' : botRef.current.name}
+                {duo ? translate('play.discussion') : botRef.current.name}
               </span>
             </div>
           </div>
@@ -1793,20 +1831,20 @@ export default function PlayPage() {
               className="mb-2 rounded-[10px] px-2.5 py-2 text-[11.5px] leading-relaxed"
               style={{ background: 'var(--accent-soft)', boxShadow: 'inset 0 0 0 1px var(--accent-line)' }}
               role="region"
-              aria-label="Résumé de la partie"
+              aria-label={translate('play.summaryAria')}
             >
               <p className="mb-1 flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-semibold" style={{ color: 'var(--accent)' }}>
-                <span className="inline-flex items-center gap-1.5"><Icon name="sparkles" size={11} /> Résumé de la partie</span>
+                <span className="inline-flex items-center gap-1.5"><Icon name="sparkles" size={11} /> {translate('play.summaryTitle')}</span>
                 <span className="font-normal text-[var(--text-dim)]">
                   {postGameSummary.status === 'loading'
-                    ? 'mini-IA · enrichissement…'
-                    : postGameSummary.source === 'llm' ? 'modèle de synthèse' : 'mini-IA locale'}
+                    ? translate('play.miniEnrich')
+                    : postGameSummary.source === 'llm' ? translate('play.synthesisModel') : translate('play.localMini')}
                 </span>
               </p>
               <p className="text-[var(--text-soft)]">{postGameSummary.text}</p>
               {postGameSummary.status === 'loading' && (
                 <p role="status" className="mt-1 text-[10.5px] italic text-[var(--text-dim)]">
-                  Le modèle local affine le résumé… la fin de partie n’est pas bloquée.
+                  {translate('play.aiRefinesSummary')}
                 </p>
               )}
             </div>
@@ -1814,11 +1852,11 @@ export default function PlayPage() {
           <div ref={chatScrollRef} className="max-h-48 space-y-1.5 overflow-y-auto pr-1 text-[12.5px]" aria-live="polite">
             {visibleChat.length === 0 && (
               <p className="py-1 text-[12px] text-[var(--text-dim)]">
-                {duo ? 'Discutez entre joueurs — écrivez ici.' : 'Votre adversaire peut discuter — écrivez-lui.'}
+                {duo ? translate('play.chatDuoEmpty') : translate('play.chatBotEmpty')}
               </p>
             )}
             {visibleChat.map((m, i) => {
-              const speaker = m.who === 'player' ? 'Vous' : botRef.current.name
+              const speaker = m.who === 'player' ? translate('play.you') : botRef.current.name
               const color = m.who === 'player' ? 'var(--accent)' : 'var(--text)'
               return (
                 <p key={m.ts + '-' + i} className="leading-snug">
@@ -1835,28 +1873,28 @@ export default function PlayPage() {
             <input
               className="input flex-1"
               value={chatInput}
-              placeholder={duo ? 'Écrire un message…' : `Écrire à ${botRef.current.name}…`}
-              aria-label="Message"
+              placeholder={duo ? translate('play.writeMessage') : translate('play.writeTo', { name: botRef.current.name })}
+              aria-label={translate('play.messageAria')}
               onChange={(e) => setChatInput(e.target.value)}
             />
-            <Button type="submit" aria-label="Envoyer"><Icon name="right" size={14} /></Button>
+            <Button type="submit" aria-label={translate('play.send')}><Icon name="right" size={14} /></Button>
           </form>
         </div>
       </aside>
 
       <ConfirmDialog
         open={confirmAction === 'abandon'}
-        title="Abandonner la partie ?"
-        message="Cette action mettra fin à la partie immédiatement (défaite)."
-        confirmLabel="Abandonner"
+        title={translate('play.resignConfirmTitle')}
+        message={translate('play.resignConfirmMsg')}
+        confirmLabel={translate('play.resignConfirmLabel')}
         onConfirm={abandon}
         onCancel={() => setConfirmAction(null)}
       />
       <ConfirmDialog
         open={confirmAction === 'newgame'}
-        title="Nouvelle partie ?"
-        message="La partie en cours sera abandonnée et remplacée."
-        confirmLabel="Continuer"
+        title={translate('play.newGameConfirmTitle')}
+        message={translate('play.newGameConfirmMsg')}
+        confirmLabel={translate('play.continue')}
         onConfirm={() => { setConfirmAction(null); setCurrentGame(null); resetPostGameSummary(); resetMoveExplanation(); setEndInfo(null); setEndModalOpen(false); setPhase('setup') }}
         onCancel={() => setConfirmAction(null)}
       />

@@ -26,6 +26,7 @@ const NAV: { labelKey: string; items: { to: string; labelKey: string; icon: Icon
   {
     labelKey: 'app.nav.explorer',
     items: [
+      { to: '/analyse', labelKey: 'app.nav.analyse', icon: 'search' },
       { to: '/moteur', labelKey: 'app.nav.moteur', icon: 'bolt' },
       { to: '/arene', labelKey: 'app.nav.arene', icon: 'trophy' },
       { to: '/enligne', labelKey: 'app.nav.enligne', icon: 'globe' },

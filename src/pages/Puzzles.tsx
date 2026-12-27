@@ -12,10 +12,20 @@ import { playSound } from '../lib/sounds'
 import type { Difficulty, Puzzle } from '../types'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Icon } from '../components/ui/Icon'
+import { useI18n } from '../lib/i18n'
 
 const DIFFICULTIES: (Difficulty | 'tous')[] = ['tous', 'facile', 'moyen', 'difficile', 'expert']
 
+const DIFF_KEYS: Record<string, string> = {
+  facile: 'puzzles.diff.facile',
+  moyen: 'puzzles.diff.moyen',
+  difficile: 'puzzles.diff.difficile',
+  expert: 'puzzles.diff.expert',
+}
+
 export default function PuzzlesPage() {
+  const { t } = useI18n()
+  const diffLabel = (d: string) => (DIFF_KEYS[d] ? t(DIFF_KEYS[d]) : d)
   const custom = useStore((s) => s.customPuzzles)
   const stats = useStore((s) => s.stats)
   const recordAttempt = useStore((s) => s.recordPuzzleAttempt)
@@ -91,11 +101,11 @@ export default function PuzzlesPage() {
   if (!puzzle) {
     return (
       <div className="space-y-4">
-        <h2 className="page-title">Puzzles</h2>
+        <h2 className="page-title">{t('app.nav.puzzles')}</h2>
         <div className="empty py-10">
           <span className="text-[var(--accent)]" aria-hidden><Icon name="search" size={24} /></span>
-          Aucun problème ne correspond à ces filtres.
-          <button className="btn-secondary mt-1 text-xs" onClick={() => { setDiffFilter('tous'); setThemeFilter('tous'); setIndex(0) }}>Réinitialiser les filtres</button>
+          {t('puzzles.noMatch')}
+          <button className="btn-secondary mt-1 text-xs" onClick={() => { setDiffFilter('tous'); setThemeFilter('tous'); setIndex(0) }}>{t('puzzles.resetFilters')}</button>
         </div>
       </div>
     )
@@ -131,25 +141,25 @@ export default function PuzzlesPage() {
     const g = new Chess(game.fen())
     const mv = tryMove(g, uci)
     if (!mv) {
-      setFeedback({ kind: 'bad', text: 'Coup illégal.' })
+      setFeedback({ kind: 'bad', text: t('puzzles.illegal') })
       return
     }
     if (uci !== expected && !(puzzle.alternatives ?? []).some((alt) => alt[step] === uci)) {
       setErrors((e) => e + 1)
-      setFeedback({ kind: 'bad', text: `Ce n’est pas le coup attendu (${errors + 1} erreur(s)). Réessayez.` })
+      setFeedback({ kind: 'bad', text: t('puzzles.wrong', { count: errors + 1 }) })
       if (errors + 1 >= 3) {
-        setFeedback({ kind: 'bad', text: 'Trois erreurs — vous pouvez afficher la solution.' })
+        setFeedback({ kind: 'bad', text: t('puzzles.threeErrors') })
       }
       return
     }
     // Bon coup : appliquer
     setGame(g)
     setLastMove(uci)
-    setFeedback({ kind: 'ok', text: 'Correct !' })
+    setFeedback({ kind: 'ok', text: t('puzzles.correct') })
     if (isLastUserMove) {
       recordAttempt(true, puzzle.id, puzzle.difficulty)
       playSound('brilliant', true)
-      setFeedback({ kind: 'ok', text: puzzle.solution.length <= 1 ? 'Bravo — puzzle résolu.' : 'Suite correcte — puzzle résolu.' })
+      setFeedback({ kind: 'ok', text: puzzle.solution.length <= 1 ? t('puzzles.solvedShort') : t('puzzles.solvedLine') })
       setStep(step + 1)
       if (sprint) {
         setSprintScore((s) => s + 1)
@@ -167,7 +177,7 @@ export default function PuzzlesPage() {
       setGame(g2)
       setLastMove(reply)
     } else {
-      notify('La réponse du puzzle n’est plus jouable : puzzle terminé.', 'info')
+      notify(t('puzzles.toast.replyDead'), 'info')
       recordAttempt(true, puzzle.id)
       return
     }
@@ -191,9 +201,9 @@ export default function PuzzlesPage() {
     setLastMove(last)
     setStep(played)
     if (played === puzzle.solution.length) {
-      setFeedback({ kind: 'bad', text: 'Solution affichée : ' + puzzle.solution.join(' → ') })
+      setFeedback({ kind: 'bad', text: t('puzzles.solutionShown', { moves: puzzle.solution.join(' → ') }) })
     } else {
-      setFeedback({ kind: 'bad', text: `Solution incomplète : coup ${played + 1} illégal (${puzzle.solution[played]}).` })
+      setFeedback({ kind: 'bad', text: t('puzzles.solutionIncomplete', { move: played + 1, uci: puzzle.solution[played] }) })
     }
   }
 
@@ -205,19 +215,19 @@ export default function PuzzlesPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow="Entraînement"
-        title="Puzzles"
-        subtitle="Un motif à la fois. Trouvez la meilleure suite, utilisez les indices avec parcimonie — la série se construit ici."
+        eyebrow={t('puzzles.eyebrow')}
+        title={t('app.nav.puzzles')}
+        subtitle={t('puzzles.subtitle')}
         actions={
           <div className="flex flex-wrap items-center gap-1.5">
             <button className={sprint ? 'btn-secondary' : 'btn-primary'} onClick={sprint ? stopSprint : startSprint}>
-              {sprint ? 'Quitter le sprint' : 'Sprint 3 min'}
+              {sprint ? t('puzzles.sprintQuit') : t('puzzles.sprintStart')}
             </button>
             {sprint && <span className="chip chip-accent mono">{Math.floor(sprintLeft / 60)}:{String(sprintLeft % 60).padStart(2, '0')}</span>}
-            {sprint && <span className="chip">Score <strong className="mono ml-1">{sprintScore}</strong></span>}
-            <span className="chip">Série <strong className="mono ml-1 text-[var(--text)]">{stats.puzzles.currentStreak}</strong></span>
-            <span className="chip">Record <strong className="mono ml-1 text-[var(--text)]">{stats.puzzles.bestStreak}</strong></span>
-            <span className="chip chip-accent">Résolus <strong className="mono ml-1">{stats.puzzles.solved}</strong></span>
+            {sprint && <span className="chip">{t('puzzles.score')} <strong className="mono ml-1">{sprintScore}</strong></span>}
+            <span className="chip">{t('puzzles.streak')} <strong className="mono ml-1 text-[var(--text)]">{stats.puzzles.currentStreak}</strong></span>
+            <span className="chip">{t('puzzles.record')} <strong className="mono ml-1 text-[var(--text)]">{stats.puzzles.bestStreak}</strong></span>
+            <span className="chip chip-accent">{t('puzzles.solved')} <strong className="mono ml-1">{stats.puzzles.solved}</strong></span>
           </div>
         }
       />
@@ -225,38 +235,38 @@ export default function PuzzlesPage() {
       {sprintDone && (
         <div className="card flex flex-wrap items-center justify-between gap-3" style={{ background: 'var(--accent-soft)', boxShadow: 'inset 0 0 0 1px var(--accent-line)' }}>
           <div>
-            <p className="text-[14px] font-semibold">Sprint terminé — {sprintScore} puzzle{sprintScore > 1 ? 's' : ''} résolu{sprintScore > 1 ? 's' : ''}</p>
-            <p className="text-[12px] text-[var(--text-soft)]">Trois minutes, chrono réel, enchaînement automatique. Recommencez quand vous voulez.</p>
+            <p className="text-[14px] font-semibold">{t('puzzles.sprintDone', { count: sprintScore })}</p>
+            <p className="text-[12px] text-[var(--text-soft)]">{t('puzzles.sprintDoneSub')}</p>
           </div>
-          <Button onClick={startSprint}>Rejouer un sprint</Button>
+          <Button onClick={startSprint}>{t('puzzles.sprintReplay')}</Button>
         </div>
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="segmented" role="group" aria-label="Filtrer par difficulté">
+        <div className="segmented" role="group" aria-label={t('puzzles.filterDifficulty')}>
           {DIFFICULTIES.map((d) => (
             <button key={d} aria-pressed={diffFilter === d} onClick={() => { setDiffFilter(d as Difficulty | 'tous'); setIndex(0) }}>
-              {d === 'tous' ? 'Toutes' : d.charAt(0).toUpperCase() + d.slice(1)}
+              {d === 'tous' ? t('puzzles.diff.all') : diffLabel(d)}
             </button>
           ))}
         </div>
         <label className="flex items-center gap-2 text-[12px] text-[var(--text-dim)]">
-          Thème
+          {t('puzzles.theme')}
           <select className="input w-auto py-1.5" value={themeFilter} onChange={(e) => { setThemeFilter(e.target.value); setIndex(0) }}>
-            <option value="tous">tous</option>
+            <option value="tous">{t('puzzles.all')}</option>
             {puzzleThemes(all).map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
         </label>
-        <span className="ml-auto text-[11.5px] text-[var(--text-dim)]">{filtered.length} problème{filtered.length > 1 ? 's' : ''}</span>
+        <span className="ml-auto text-[11.5px] text-[var(--text-dim)]">{t('puzzles.count', { count: filtered.length })}</span>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-display text-[19px] font-semibold leading-tight">{puzzle.title}</h2>
-            <span className="chip">{puzzle.difficulty}</span>
+            <span className="chip">{diffLabel(puzzle.difficulty)}</span>
             <span className="chip">{puzzle.theme}</span>
-            <span className="ml-auto text-[11px] text-[var(--text-dim)]">{puzzle.turn === 'w' ? 'Trait aux blancs' : 'Trait aux noirs'}</span>
+            <span className="ml-auto text-[11px] text-[var(--text-dim)]">{puzzle.turn === 'w' ? t('puzzles.turnWhite') : t('puzzles.turnBlack')}</span>
           </div>
           <Board
             fen={game.fen()}
@@ -287,12 +297,12 @@ export default function PuzzlesPage() {
             }}
           >
             <span className="mt-[1px] shrink-0" aria-hidden><Icon name={feedback?.kind === 'bad' ? 'x' : 'info'} size={14} /></span>
-            <span>{feedback?.text ?? `À vous de jouer (${puzzle.turn === 'w' ? 'blancs' : 'noirs'}). Trouvez la meilleure suite.`}</span>
+            <span>{feedback?.text ?? t('puzzles.yourTurn', { side: t(puzzle.turn === 'w' ? 'puzzles.blancs' : 'puzzles.noirs') })}</span>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => { setGame(new Chess(puzzle.fen)); setStep(0); setErrors(0); setFeedback(null); setLastMove(null); setRevealed(false) }}>Recommencer</Button>
-            <Button onClick={hint} disabled={revealed}>Indice</Button>
-            <Button onClick={showSolution} disabled={revealed}>Voir la solution</Button>
+            <Button onClick={() => { setGame(new Chess(puzzle.fen)); setStep(0); setErrors(0); setFeedback(null); setLastMove(null); setRevealed(false) }}>{t('puzzles.restart')}</Button>
+            <Button onClick={hint} disabled={revealed}>{t('puzzles.hint')}</Button>
+            <Button onClick={showSolution} disabled={revealed}>{t('puzzles.viewSolution')}</Button>
             <Button
               variant="primary"
               onClick={() => {
@@ -300,35 +310,35 @@ export default function PuzzlesPage() {
                 setIndex((i) => (filtered.length ? (i + 1) % filtered.length : 0))
               }}
             >
-              Puzzle suivant
+              {t('puzzles.next')}
             </Button>
           </div>
         </div>
 
         <aside className="card space-y-3 lg:sticky lg:top-6 lg:self-start">
           <div className="flex items-center justify-between">
-            <h3 className="label">Détails</h3>
-            <span className="chip">Erreurs {errors}/3</span>
+            <h3 className="label">{t('puzzles.details')}</h3>
+            <span className="chip">{t('puzzles.errors', { count: errors })}</span>
           </div>
           <p className="text-[13px] leading-relaxed text-[var(--text-soft)]">{puzzle.description}</p>
           {showHint && (
             <p className="flex items-start gap-2 rounded-lg bg-[var(--surface-2)] px-2.5 py-2 text-[12.5px]">
               <span className="mt-0.5 shrink-0 text-[var(--accent)]" aria-hidden><Icon name="bulb" size={13} /></span>
-              Pensez au thème « {puzzle.theme} ».
+              {t('puzzles.hintText', { theme: puzzle.theme })}
             </p>
           )}
           {revealed && <p className="rounded-lg bg-[var(--surface-2)] px-2.5 py-2 font-mono text-[12px]">{puzzle.solution.join(' → ')}</p>}
           {errors >= 3 && !revealed && (
-            <Button onClick={showSolution} variant="danger" className="w-full">Afficher la solution</Button>
+            <Button onClick={showSolution} variant="danger" className="w-full">{t('puzzles.showSolution')}</Button>
           )}
-          <h3 className="label pt-2">Progression d’entraînement</h3>
+          <h3 className="label pt-2">{t('puzzles.trainingProgress')}</h3>
           {(['facile', 'moyen', 'difficile'] as const).map((d) => {
             const total = all.filter((x) => x.difficulty === d).length
             const done = stats.puzzles.solvedByDifficulty?.[d] ?? 0
             return (
               <div key={d}>
                 <div className="mb-1 flex justify-between text-xs text-[var(--text-soft)]">
-                  <span>{d}</span>
+                  <span>{diffLabel(d)}</span>
                   <span>{Math.min(done, total)}/{total}</span>
                 </div>
                 <div className="h-1 overflow-hidden rounded-full bg-[var(--surface-2)]">

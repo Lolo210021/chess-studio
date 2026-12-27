@@ -1,6 +1,6 @@
 # Chess Studio
 
-> **Work in progress.** Chess Studio évolue en continu (version alpha **0.9.2B**) : rien n'est figé, les
+> **Work in progress.** Chess Studio évolue en continu (version alpha **0.9.3**) : rien n'est figé, les
 > fonctionnalités peuvent changer d'une version à l'autre. Le chantier en cours est la **fusion Studio Engine
 > ↔ Stockfish** (Studio Engine 5) — le contrat commun est posé, la greffe progressive se fait mesure après
 > mesure ; voir [`docs/engine-fusion.md`](docs/engine-fusion.md).
@@ -28,6 +28,12 @@ npm run preview    # sert dist/ sur http://localhost:4173
 
 - **Jouer** : 60 bots — dont la catégorie « Humain » avec la famille **CX 1.1** (jeu non parfait : temps de réaction, erreurs plausibles, mats ratés, variété d'ouverture et conscience de finale) et ses tempéraments — **CX Sacrifice** (gambits), **CX Rempart** (défensif, ne laisse rien en prise), **CX Flamme** (attaquant, échecs et pression sur le roi) — et 10 personnalités de moteur, 2 modes (vs bot, deux joueurs), 12 accents, départs alternatifs, horloges, annulation, indice, copie FEN/PGN, partage de position par lien, sauvegarde automatique.
 
+- **Revue et analyse** : revue de partie post-partie avec précision par camp et moments clés cliquables, flèches/cercles sur le plateau, import PGN multi-parties et salon `/analyse` pour explorer une position FEN ou une partie avec évaluation moteur en direct.
+
+- **Parties et tournois** : correspondance asynchrone par échange de PGN, tournoi Swiss local avec classement Buchholz et premoves par URL (`?premove=e2e4`).
+
+- **Internationalisation** : interface **FR/EN** sur la coque et les pages principales — Accueil, Compte, Puzzles, Jouer, Arène/Swiss, OnlinePlay, Créateur et Paramètres.
+
 - **Mobile** : interface dédiée — barre d'onglets en bas de l'écran, feuille de menu coulissante, échiquier en pleine largeur en portrait, contrôles de partie réduits à l'essentiel. Le desktop et la tablette gardent leur mise en page complète.
 
 - **Conversation des bots** : mini-IA statistique embarquée (classifieur bayésien d'intentions + répliques pré-écrites), 100 % locale, sans modèle ni réseau — c'est elle qui répond **toujours** dans le chat de partie. Un **modèle de synthèse local optionnel** (Paramètres → Expérimentale) sert uniquement au **résumé de fin de partie** et à l'**explication du dernier coup** ; il n'est chargé que si l'une de ces deux fonctions est activée. WebLLM (WebGPU) reste le moteur principal avec trois modèles : Qwen2.5 1.5B Instruct (défaut), Gemma 3 1B Instruct et SmolLM2 360M Instruct ultra-léger. Sans WebGPU, le client bascule automatiquement sur Transformers.js (Qwen2.5 0.5B par défaut). Téléchargement unique par modèle puis cache navigateur ; exécution entièrement locale.
@@ -54,7 +60,7 @@ npm run preview    # sert dist/ sur http://localhost:4173
 
 - **Moteurs externes UCI** : chargeables depuis Paramètres, chacun sous sa licence.
 
-La veille fonctionnelle (mode zen, mode aveugle, matériel, copie FEN/PGN, premoves non retenus) et ses sources sont documentées dans [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+La veille fonctionnelle (mode zen, mode aveugle, matériel, copie FEN/PGN, premoves par URL) et ses sources sont documentées dans [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Données
 
@@ -80,7 +86,7 @@ Chaque plateforme a **sa propre release** GitHub contenant uniquement les fichie
 | Plateforme | Commande locale | Fichiers produits | Tag de release |
 |---|---|---|---|
 | Android | `./scripts/android-build.sh` | APK (~19 Mo) | `android-v<version>` |
-| Linux (x64) | `npm run release:linux` | `.AppImage` + archive `.tar.gz` | `linux-v<version>` |
+| Linux (x64) | `npm run release:linux` (+ `.deb` via electron-builder) | `.AppImage` + archive `.tar.gz` + `.deb` | `linux-v<version>` |
 | macOS (arm64 + Intel) | `npm run release:mac` | deux `.dmg` (Apple Silicon, Intel) | `macos-v<version>` |
 
 > Pas de release Windows : les builds Windows locaux existent (`npm run release:win`) mais ne sont pas publiés.
@@ -88,10 +94,10 @@ Chaque plateforme a **sa propre release** GitHub contenant uniquement les fichie
 **Ce que fait chaque fichier (vérifié, pas supposé)** :
 - **APK Android** : application installable sur Android (Capacitor). Debug, non signé — autoriser les sources inconnues.
 - **`.AppImage` (Linux)** : exécutable ELF x86-64 autonome — `chmod +x` puis double-clic, fonctionne sur toutes les distributions récentes.
-- **`.tar.gz` (Linux)** : archive à extraire ; alternative à l'AppImage. (Le paquet `.deb` est possible sur une machine Linux native, mais l'outil `ar` de macOS ne sait pas le construire.)
-- **`.dmg` (macOS)** : image disque — l'ouvrir et glisser Chess Studio dans Applications. Signé avec l'identité locale (non notarisé) : clic droit → Ouvrir au premier lancement.
+- **`.tar.gz` (Linux)** : archive à extraire ; alternative à l'AppImage. Le paquet **`.deb` (amd64)** est également publié dans la release Linux.
+- **`.dmg` (macOS)** : image disque — l'ouvrir et glisser Chess Studio dans Applications. Signé **ad-hoc** (non notarisé) : clic droit → Ouvrir au premier lancement.
 
-Tous les desktops chargent la même app web `dist/` via Electron (`desktop/main.cjs`, hash router → aucun serveur, aucune donnée envoyée). Versions publiées : [`android-v0.9.1`](https://github.com/Lolo210021/chess-studio/releases/tag/android-v0.9.1), [`linux-v0.9.1`](https://github.com/Lolo210021/chess-studio/releases/tag/linux-v0.9.1), [`macos-v0.9.1`](https://github.com/Lolo210021/chess-studio/releases/tag/macos-v0.9.1) — les 0.9.2 sont publiées de la même manière, construites localement.
+Tous les desktops chargent la même app web `dist/` via Electron (`desktop/main.cjs`, hash router → aucun serveur, aucune donnée envoyée). Version **0.9.3** publiée : [`android-v0.9.3`](https://github.com/Lolo210021/chess-studio/releases/tag/android-v0.9.3), [`linux-v0.9.3`](https://github.com/Lolo210021/chess-studio/releases/tag/linux-v0.9.3), [`macos-v0.9.3`](https://github.com/Lolo210021/chess-studio/releases/tag/macos-v0.9.3) — construites localement.
 
 > Le site de présentation (dossier `website/`) vit désormais **hors du dépôt**, dans `~/Chess Studio Extras/website` — Chess Studio ne versionne que l'application.
 
@@ -102,7 +108,7 @@ Une version Android de Chess Studio est disponible sous forme d'APK généré vi
 - **Fichier** : `android/app/build/outputs/apk/debug/app-debug.apk` (~19 Mo)
 - **Construction automatisée** : `./scripts/android-build.sh` (build web → `www/` → `npx cap sync` → correctif Java 17 → `assembleDebug`)
 - **Prérequis** : JDK 17 (`brew install openjdk@17`), Android SDK (`~/Library/Android/sdk`), et `android/local.properties` pointant vers lui
-- **Version** : `versionName` suit la version de l'app (`0.9.2B`) — voir `android/app/build.gradle`
+- **Version** : `versionName` suit la version de l'app (`0.9.3`) — voir `android/app/build.gradle`
 - **Installation** : `adb install android/app/build/outputs/apk/debug/app-debug.apk`
 
 > Note : Ce build est debug. Pour un release APK, une configuration de signature (keystore) est nécessaire.

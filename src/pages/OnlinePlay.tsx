@@ -7,6 +7,7 @@ import { useStore } from '../store/useStore'
 import { Fulgurance } from '../lib/fulgurance'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Icon } from '../components/ui/Icon'
+import { useI18n } from '../lib/i18n'
 import {
   PROTOCOL_VERSION,
   createPeerConnection,
@@ -36,16 +37,8 @@ type Step = 'choix' | 'hote-offre' | 'invite-reponse' | 'connecte'
 
 const fulgurance = new Fulgurance()
 
-function resultText(g: Chess): string {
-  if (g.isCheckmate()) return `Échec et mat — les ${g.turn() === 'w' ? 'noirs' : 'blancs'} gagnent.`
-  if (g.isDraw()) return 'Partie nulle.'
-  if (g.isStalemate()) return 'Pat — partie nulle.'
-  if (g.isThreefoldRepetition()) return 'Nulle par triple répétition.'
-  if (g.isInsufficientMaterial()) return 'Nulle par matériel insuffisant.'
-  return 'Partie terminée.'
-}
-
 export default function OnlinePlayPage() {
+  const { t } = useI18n()
   const account = useStore((s) => s.account)
   const { notify } = useToast()
   const [step, setStep] = useState<Step>('choix')
@@ -73,6 +66,15 @@ export default function OnlinePlayPage() {
     const h = game.history({ verbose: true })
     return h.length ? h[h.length - 1].from + h[h.length - 1].to : null
   }, [game])
+
+  const resultText = (g: Chess): string => {
+    if (g.isCheckmate()) return g.turn() === 'w' ? t('online.result.checkmateBlack') : t('online.result.checkmateWhite')
+    if (g.isDraw()) return t('online.result.draw')
+    if (g.isStalemate()) return t('online.result.stalemate')
+    if (g.isThreefoldRepetition()) return t('online.result.repetition')
+    if (g.isInsufficientMaterial()) return t('online.result.insufficient')
+    return t('online.result.over')
+  }
 
   const commitGame = (next: Chess) => {
     gameRef.current = next
@@ -130,18 +132,18 @@ export default function OnlinePlayPage() {
     if (current.isGameOver()) return
     // Un pair ne peut jouer que son propre camp, à son tour.
     if (current.turn() === myColorRef.current) {
-      setStatus('Coup adverse ignoré : ce n’est pas son tour.')
+      setStatus(t('online.msg.oppNotTurn'))
       return
     }
     if (msg.ply !== current.history().length + 1) {
-      setStatus('Désynchronisation détectée — relancez une partie.')
+      setStatus(t('online.msg.desync'))
       return
     }
     const next = new Chess(current.fen())
     try {
       next.move({ from: msg.uci.slice(0, 2), to: msg.uci.slice(2, 4), promotion: msg.uci[4] || undefined })
     } catch {
-      setStatus('Coup adverse invalide ignoré.')
+      setStatus(t('online.msg.oppInvalid'))
       return
     }
     commitGame(next)
@@ -149,7 +151,7 @@ export default function OnlinePlayPage() {
       setGameResult(resultText(next))
       setStatus(resultText(next))
     } else {
-      setStatus('Coup reçu.')
+      setStatus(t('online.msg.moveReceived'))
     }
   }
 
@@ -158,43 +160,43 @@ export default function OnlinePlayPage() {
     dc.onopen = () => {
       setConnected(true)
       setStep('connecte')
-      setStatus('Connecté — les blancs jouent.')
-      const sent = sendMessage(dc, { t: 'hello', v: PROTOCOL_VERSION, name: (account?.name ?? 'Joueur').slice(0, 32) })
-      if (!sent) setStatus('Canal ouvert, mais le message d’accueil n’a pas pu être envoyé.')
+      setStatus(t('online.msg.connectedWhite'))
+      const sent = sendMessage(dc, { t: 'hello', v: PROTOCOL_VERSION, name: (account?.name ?? t('online.playerDefault')).slice(0, 32) })
+      if (!sent) setStatus(t('online.msg.helloFailed'))
     }
     dc.onclose = () => {
       setConnected(false)
-      setStatus('L’adversaire a fermé la connexion.')
+      setStatus(t('online.msg.peerClosed'))
     }
-    dc.onerror = () => setStatus('Erreur du canal de données — connexion interrompue.')
+    dc.onerror = () => setStatus(t('online.msg.channelError'))
     dc.onmessage = (event) => {
       if (!allowIncoming()) {
-        setStatus('Messages trop rapides : certains ont été ignorés.')
+        setStatus(t('online.msg.rateLimited'))
         return
       }
       const msg = parseGameMessage(event.data)
       if (!msg) return
       if (msg.t === 'hello') {
         setPeerName(msg.name)
-        setStatus(`Connecté avec ${msg.name}.`)
+        setStatus(t('online.msg.connectedWith', { name: msg.name }))
       } else if (msg.t === 'move') {
         onRemoteMove(msg)
       } else if (msg.t === 'resign') {
-        setGameResult('L’adversaire a abandonné — vous gagnez.')
-        setStatus('L’adversaire a abandonné — vous gagnez.')
+        setGameResult(t('online.msg.oppResigned'))
+        setStatus(t('online.msg.oppResigned'))
       }
     }
   }
 
   const wirePeer = (pc: RTCPeerConnection) => {
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'failed') setStatus('Connexion échouée — relancez une partie.')
-      else if (pc.connectionState === 'disconnected') setStatus('Connexion interrompue…')
-      else if (pc.connectionState === 'connected') setStatus('Connexion établie.')
+      if (pc.connectionState === 'failed') setStatus(t('online.msg.connFailed'))
+      else if (pc.connectionState === 'disconnected') setStatus(t('online.msg.connInterrupted'))
+      else if (pc.connectionState === 'connected') setStatus(t('online.msg.connEstablished'))
       if (pc.remoteDescription?.sdp) setFingerprint(sdpFingerprint(pc.remoteDescription.sdp))
     }
     pc.oniceconnectionstatechange = () => {
-      if (pc.iceConnectionState === 'failed') setStatus('Connexion réseau impossible (NAT ou pare-feu).')
+      if (pc.iceConnectionState === 'failed') setStatus(t('online.msg.connNetwork'))
     }
   }
 
@@ -204,7 +206,7 @@ export default function OnlinePlayPage() {
     myColorRef.current = 'w'
     setStep('hote-offre')
     setWaiting(true)
-    setStatus('Préparation de l’invitation…')
+    setStatus(t('online.msg.preparingInvite'))
     try {
       const pc = createPeerConnection()
       pcRef.current = pc
@@ -215,12 +217,12 @@ export default function OnlinePlayPage() {
       await waitForIceGathering(pc)
       setSdpText(JSON.stringify(pc.localDescription))
       setWaiting(false)
-      setStatus('Invitation prête — envoyez-la à votre adversaire par un canal privé.')
+      setStatus(t('online.msg.inviteReady'))
     } catch {
       cleanup()
       setWaiting(false)
       setStep('choix')
-      notify('Impossible de créer l’invitation WebRTC.', 'error')
+      notify(t('online.toast.inviteFailed'), 'error')
     }
   }
 
@@ -229,14 +231,14 @@ export default function OnlinePlayPage() {
     try {
       offer = parseSignal(replyText, 'offer')
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Invitation invalide.', 'error')
+      notify(e instanceof Error ? e.message : t('online.toast.invalidInvite'), 'error')
       return
     }
     cleanup()
     resetGame()
     myColorRef.current = 'b'
     setWaiting(true)
-    setStatus('Préparation de la réponse…')
+    setStatus(t('online.msg.preparingReply'))
     try {
       const pc = createPeerConnection()
       pcRef.current = pc
@@ -250,12 +252,12 @@ export default function OnlinePlayPage() {
       setStep('invite-reponse')
       setSdpText(JSON.stringify(pc.localDescription))
       setWaiting(false)
-      setStatus('Réponse prête — renvoyez-la à l’hôte par le même canal privé.')
+      setStatus(t('online.msg.replyReady'))
     } catch {
       cleanup()
       setWaiting(false)
       setStep('choix')
-      notify('Invitation invalide ou navigateur incompatible avec WebRTC.', 'error')
+      notify(t('online.toast.inviteInvalidBrowser'), 'error')
     }
   }
 
@@ -264,15 +266,15 @@ export default function OnlinePlayPage() {
     try {
       answer = parseSignal(replyText, 'answer')
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Réponse invalide.', 'error')
+      notify(e instanceof Error ? e.message : t('online.toast.invalidReply'), 'error')
       return
     }
     try {
       await pcRef.current?.setRemoteDescription(answer)
       if (pcRef.current?.remoteDescription?.sdp) setFingerprint(sdpFingerprint(pcRef.current.remoteDescription.sdp))
-      setStatus('Réponse acceptée — connexion en cours…')
+      setStatus(t('online.msg.replyAccepted'))
     } catch {
-      notify('Réponse invalide ou déjà utilisée.', 'error')
+      notify(t('online.toast.replyInvalidUsed'), 'error')
     }
   }
 
@@ -281,7 +283,7 @@ export default function OnlinePlayPage() {
     const current = gameRef.current
     if (current.isGameOver()) return
     if (current.turn() !== myColorRef.current) {
-      notify('Ce n’est pas votre tour.', 'info')
+      notify(t('online.toast.notYourTurn'), 'info')
       return
     }
     if (!fulgurance.canPlayInstantly(current.fen(), uci)) return
@@ -296,8 +298,8 @@ export default function OnlinePlayPage() {
     if (!sent) {
       // Ne jamais laisser le plateau local diverger silencieusement.
       commitGame(current)
-      setStatus('Connexion perdue : le coup n’a pas été envoyé.')
-      notify('Connexion perdue : coup annulé.', 'error')
+      setStatus(t('online.msg.connLostMove'))
+      notify(t('online.toast.connLost'), 'error')
       return
     }
     if (next.isGameOver()) {
@@ -308,8 +310,8 @@ export default function OnlinePlayPage() {
 
   const resign = () => {
     sendMessage(dcRef.current, { t: 'resign', v: PROTOCOL_VERSION })
-    setGameResult('Vous avez abandonné.')
-    setStatus('Vous avez abandonné.')
+    setGameResult(t('online.msg.youResigned'))
+    setStatus(t('online.msg.youResigned'))
     window.setTimeout(cleanup, 250)
   }
 
@@ -317,9 +319,9 @@ export default function OnlinePlayPage() {
     if (!text) return
     try {
       await navigator.clipboard.writeText(text)
-      notify('Copié !', 'success')
+      notify(t('online.toast.copied'), 'success')
     } catch {
-      notify('Copie impossible — sélectionnez le texte manuellement.', 'error')
+      notify(t('online.toast.copyFailed'), 'error')
     }
   }
 
@@ -329,9 +331,9 @@ export default function OnlinePlayPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-4">
       <PageHeader
-        eyebrow="Sans serveur"
-        title="Jouer en ligne"
-        subtitle="Un duel direct entre deux navigateurs, pair-à-pair (WebRTC). Les coups sont validés localement par les règles du jeu."
+        eyebrow={t('online.eyebrow')}
+        title={t('online.title')}
+        subtitle={t('online.subtitle')}
         actions={<span className="chip chip-accent">Fulgurance</span>}
       />
 
@@ -341,18 +343,18 @@ export default function OnlinePlayPage() {
             <span className="grid h-10 w-10 place-items-center rounded-xl" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }} aria-hidden>
               <Icon name="swords" size={19} />
             </span>
-            <h3 className="mt-3 font-display text-[19px] font-semibold">Créer une partie</h3>
-            <p className="mt-1 flex-1 text-[12.5px] leading-relaxed text-[var(--text-soft)]">Vous jouez les blancs. Une invitation est générée : envoyez-la à votre adversaire par un canal privé (messagerie, e-mail…).</p>
-            <Button variant="primary" className="mt-4 self-start" onClick={hostGame}>Créer l’invitation</Button>
+            <h3 className="mt-3 font-display text-[19px] font-semibold">{t('online.createTitle')}</h3>
+            <p className="mt-1 flex-1 text-[12.5px] leading-relaxed text-[var(--text-soft)]">{t('online.createDesc')}</p>
+            <Button variant="primary" className="mt-4 self-start" onClick={hostGame}>{t('online.createCta')}</Button>
           </section>
           <section className="card flex flex-col">
             <span className="grid h-10 w-10 place-items-center rounded-xl" style={{ background: 'var(--surface-2)', color: 'var(--text-soft)' }} aria-hidden>
               <Icon name="globe" size={19} />
             </span>
-            <h3 className="mt-3 font-display text-[19px] font-semibold">Rejoindre une partie</h3>
-            <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--text-soft)]">Vous jouez les noirs. Collez l’invitation reçue de l’hôte.</p>
-            <textarea className="input mt-2.5 h-24 font-mono text-[10px]" value={replyText} onChange={(e) => setReplyText(e.target.value)} placeholder="Collez l’invitation ici" aria-label="Invitation reçue" />
-            <Button variant="primary" className="mt-2 self-start" onClick={acceptOffer} disabled={!replyText.trim() || waiting}>Rejoindre</Button>
+            <h3 className="mt-3 font-display text-[19px] font-semibold">{t('online.joinTitle')}</h3>
+            <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--text-soft)]">{t('online.joinDesc')}</p>
+            <textarea className="input mt-2.5 h-24 font-mono text-[10px]" value={replyText} onChange={(e) => setReplyText(e.target.value)} placeholder={t('online.joinPlaceholder')} aria-label={t('online.joinAria')} />
+            <Button variant="primary" className="mt-2 self-start" onClick={acceptOffer} disabled={!replyText.trim() || waiting}>{t('online.joinCta')}</Button>
           </section>
         </div>
       )}
@@ -360,37 +362,37 @@ export default function OnlinePlayPage() {
       {(step === 'hote-offre' || step === 'invite-reponse') && (
         <section className="card space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-display text-[18px] font-semibold">{step === 'hote-offre' ? 'Votre invitation' : 'Votre réponse'}</h3>
-            <span className="chip">{step === 'hote-offre' ? 'Étape 1 / 2' : 'Étape 2 / 2'}</span>
+            <h3 className="font-display text-[18px] font-semibold">{step === 'hote-offre' ? t('online.yourInvite') : t('online.yourReply')}</h3>
+            <span className="chip">{step === 'hote-offre' ? t('online.step1') : t('online.step2')}</span>
           </div>
           <textarea
             className="input h-32 font-mono text-[10px]"
             readOnly
-            value={waiting ? 'Collecte des adresses réseau…' : sdpText}
+            value={waiting ? t('online.collecting') : sdpText}
             onFocus={(e) => (e.target as HTMLTextAreaElement).select()}
-            aria-label={step === 'hote-offre' ? 'Invitation à copier' : 'Réponse à copier'}
+            aria-label={step === 'hote-offre' ? t('online.copyInviteAria') : t('online.copyReplyAria')}
           />
           <div className="flex flex-wrap gap-2">
-            <Button variant="primary" onClick={() => copy(sdpText)} disabled={!sdpText || waiting}><Icon name="copy" size={13} /> Copier</Button>
+            <Button variant="primary" onClick={() => copy(sdpText)} disabled={!sdpText || waiting}><Icon name="copy" size={13} /> {t('online.copy')}</Button>
             {step === 'hote-offre' && (
-              <span className="self-center text-[11px] text-[var(--text-dim)]">Envoyez cette invitation, puis collez la réponse ci-dessous.</span>
+              <span className="self-center text-[11px] text-[var(--text-dim)]">{t('online.hostHint')}</span>
             )}
           </div>
           {step === 'hote-offre' && (
             <div>
-              <label className="text-xs text-[var(--text-dim)]">Réponse de l’adversaire</label>
-              <textarea className="input mt-0.5 h-24 font-mono text-[10px]" value={replyText} onChange={(e) => setReplyText(e.target.value)} placeholder="Collez ici la réponse reçue" />
-              <Button variant="primary" className="mt-2" onClick={completeHost} disabled={!replyText.trim()}>Établir la connexion</Button>
+              <label className="text-xs text-[var(--text-dim)]">{t('online.oppReply')}</label>
+              <textarea className="input mt-0.5 h-24 font-mono text-[10px]" value={replyText} onChange={(e) => setReplyText(e.target.value)} placeholder={t('online.pasteReply')} />
+              <Button variant="primary" className="mt-2" onClick={completeHost} disabled={!replyText.trim()}>{t('online.establish')}</Button>
             </div>
           )}
-          <button className="btn-ghost" onClick={() => { cleanup(); setStep('choix'); setStatus('') }}>← Annuler</button>
+          <button className="btn-ghost" onClick={() => { cleanup(); setStep('choix'); setStatus('') }}>{t('online.cancel')}</button>
         </section>
       )}
 
       {step === 'invite-reponse' && (
         <p className="flex items-start gap-2 rounded-xl bg-[var(--surface)] px-3 py-2.5 text-[12.5px] leading-relaxed text-[var(--text-soft)]">
           <span className="mt-0.5 shrink-0 text-[var(--accent)]" aria-hidden><Icon name="info" size={14} /></span>
-          {status} La connexion s’établira dès que l’hôte collera votre réponse.
+          {status} {t('online.waitHost')}
         </p>
       )}
 
@@ -398,8 +400,8 @@ export default function OnlinePlayPage() {
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
           <div className="flex flex-col items-center">
             <div className="mb-2 flex w-full max-w-[600px] items-center justify-between gap-3 px-1 text-[12px]">
-              <span className="flex items-center gap-2 text-[var(--text-soft)]"><span className="avatar" aria-hidden><Icon name="user" size={14} /></span> Vous{peerName ? ` vs ${peerName}` : ''}</span>
-              <span className="chip">{result ? 'Partie terminée' : canPlayHere ? 'À vous de jouer' : 'Tour de l’adversaire'}</span>
+              <span className="flex items-center gap-2 text-[var(--text-soft)]"><span className="avatar" aria-hidden><Icon name="user" size={14} /></span> {t('online.you')}{peerName ? ` vs ${peerName}` : ''}</span>
+              <span className="chip">{result ? t('online.gameOver') : canPlayHere ? t('online.yourTurn') : t('online.oppTurn')}</span>
             </div>
             <Board
               fen={game.fen()}
@@ -410,27 +412,27 @@ export default function OnlinePlayPage() {
               interactiveSides={canPlayHere ? [myColor] : []}
             />
             <p className="mt-3 text-sm text-[var(--text-soft)]" role="status">
-              {status} · Vous jouez les {myColor === 'w' ? 'blancs' : 'noirs'}
+              {status} · {t('online.playingAs', { color: myColor === 'w' ? t('online.colorWhite') : t('online.colorBlack') })}
             </p>
             {fingerprint && (
               <p className="mt-1 max-w-[560px] break-all text-center text-[10px] leading-relaxed text-[var(--text-dim)]">
-                Empreinte DTLS de l’adversaire : <span className="mono">{fingerprint}</span> — comparez-la de vive voix avec votre adversaire.
+                {t('online.fingerprint')} <span className="mono">{fingerprint}</span> — {t('online.fingerprintHint')}
               </p>
             )}
             {result && (
               <p className="badge-pop mt-2 rounded-xl bg-[var(--surface-2)] px-4 py-2 text-sm font-semibold">{result}</p>
             )}
             {!result && (
-              <Button variant="danger" className="mt-3" onClick={resign}><Icon name="flag" size={13} /> Abandonner</Button>
+              <Button variant="danger" className="mt-3" onClick={resign}><Icon name="flag" size={13} /> {t('online.resign')}</Button>
             )}
           </div>
           <aside className="card lg:sticky lg:top-6 lg:self-start">
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="label">Coups</h3>
+              <h3 className="label">{t('online.moves')}</h3>
               <span className="chip">{history.length}</span>
             </div>
             <div className="max-h-80 overflow-y-auto">
-              {history.length === 0 && <p className="text-[12.5px] text-[var(--text-dim)]">La partie commence — les blancs jouent.</p>}
+              {history.length === 0 && <p className="text-[12.5px] text-[var(--text-dim)]">{t('online.gameStarts')}</p>}
               {Array.from({ length: Math.ceil(history.length / 2) }, (_, row) => (
                 <div key={row} className="flex items-center gap-1 px-1 py-[3px] text-[13px] hover:bg-[var(--surface-2)]">
                   <span className="mono w-7 text-right text-[11px] text-[var(--text-dim)]">{row + 1}.</span>
@@ -445,14 +447,10 @@ export default function OnlinePlayPage() {
 
       <div className="space-y-1 text-[11px] leading-relaxed text-[var(--text-dim)]">
         <p>
-          Vie privée : aucun serveur de jeu n’existe — les coups passent par une connexion directe chiffrée entre les deux
-          navigateurs (WebRTC/DTLS). Le seul échange externe est la découverte d’adresses réseau via le serveur STUN public de
-          Google, qui voit l’adresse IP publique des deux pairs. Voir les <a className="underline" href="#/legal">mentions légales</a>.
+          {t('online.privacy1a')} <a className="underline" href="#/legal">{t('app.legal')}</a>{t('online.privacy1b')}
         </p>
         <p>
-          Sécurité : l’invitation et la réponse SDP sont des secrets de connexion ; ne les publiez pas. Toute personne qui
-          possède les deux peut ouvrir le canal. Chess Studio n’a pas de serveur d’identité : pour écarter un intermédiaire,
-          comparez l’empreinte DTLS affichée avec votre adversaire par un autre canal (voix).
+          {t('online.privacy2')}
         </p>
       </div>
     </div>

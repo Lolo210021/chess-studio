@@ -11,7 +11,7 @@
  *
  * Studio Engine et Maestro suivent leurs propres politiques, indépendantes.
  */
-export const APP_VERSION = '0.9.2B'
+export const APP_VERSION = '0.9.3'
 export const APP_VERSION_SUFFIX = 'alpha'
 export const APP_CODENAME = 'Salle de Bal'
 export { STUDIO_ENGINE_VERSION } from '../engine/studio/types'
@@ -27,6 +27,20 @@ export interface VersionEntry {
 
 /** Historique complet de l'application, du plus récent au plus ancien. */
 export const CHANGELOG: VersionEntry[] = [
+  {
+    version: '0.9.3',
+    date: 'version courante',
+    highlights: [
+      'Revue de partie post-partie : précision par camp (formule Lichess publiée), ACPL, compteurs de coups classés, moments clés cliquables et historique annoté — accessible depuis la fin de partie et la Bibliothèque',
+      'Annotations du plateau : flèches et cercles dessinés en SVG avec quatre couleurs, outils dédiés dans la partie',
+      'Import PGN multi-parties dans la Bibliothèque, avec analyse moteur de toute partie importée',
+      'Correspondance asynchrone par échange de PGN : partie Duo « correspondance », reprise d’une partie importée via « Rejouer »',
+      'Tournoi Swiss local dans l’Arène : participants nommés, appariements sans rematch, exemption, saisie des résultats et classement avec Buchholz',
+      'Salon d’analyse `/analyse` : chargement FEN ou PGN, exploration libre des deux camps, évaluation moteur en direct, meilleur coup et historique navigable',
+      'Premoves (coups pré-enregistrés) : logique pure testée, résolution après le coup adverse, saisie par URL ?premove= — sans interface dédiée pour l’instant',
+      'Internationalisation FR/EN sans dépendance : sélecteur de langue dans les Paramètres, coque, Bibliothèque, Accueil, Compte, Puzzles, Jouer, Arène/Swiss, OnlinePlay, Créateur, Paramètres et revue de partie traduits ; gameStatus multilingue',
+    ],
+  },
   {
     version: '0.9.2B',
     date: 'version courante',

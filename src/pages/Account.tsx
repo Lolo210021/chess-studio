@@ -5,6 +5,7 @@ import { useStore } from '../store/useStore'
 import { APP_VERSION } from '../lib/version'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Icon } from '../components/ui/Icon'
+import { useI18n } from '../lib/i18n'
 
 export interface AccountInfo {
   name: string
@@ -22,6 +23,7 @@ export interface AccountInfo {
  *   JAMAIS envoyé à un serveur tiers.
  */
 export default function AccountPage() {
+  const { t } = useI18n()
   const account = useStore((s) => s.account)
   const setAccount = useStore((s) => s.setAccount)
   const { notify } = useToast()
@@ -52,7 +54,7 @@ export default function AccountPage() {
             const part = resp.credential!.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
             const padded = part + '='.repeat((4 - (part.length % 4)) % 4)
             const payload = JSON.parse(atob(padded)) as { name?: string; email?: string; picture?: string }
-            const name = (payload.name ?? 'Joueur').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40) || 'Joueur'
+            const name = (payload.name ?? t('account.defaultName')).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40) || t('account.defaultName')
             const email = (payload.email ?? '').trim().slice(0, 120)
             // N'accepter que les avatars servis par Google : une URL arbitraire
             // ferait fuiter l'IP de l'utilisateur vers un tiers.
@@ -60,9 +62,9 @@ export default function AccountPage() {
               ? payload.picture
               : undefined
             setAccount({ name, email, provider: 'google', picture })
-            notify('Connecté avec Google ✓', 'success')
+            notify(t('account.toast.google'), 'success')
           } catch {
-            notify('Impossible de lire la réponse Google.', 'error')
+            notify(t('account.toast.googleError'), 'error')
           }
         },
       })
@@ -74,33 +76,33 @@ export default function AccountPage() {
   }, [googleClientId, account?.provider, setAccount, notify])
 
   const saveLocal = () => {
-    if (!name.trim()) { notify('Indiquez au moins un nom.', 'error'); return }
+    if (!name.trim()) { notify(t('account.toast.nameRequired'), 'error'); return }
     setAccount({ name: name.trim(), email: email.trim(), provider: 'local' })
-    notify('Compte local créé ✓ (stocké uniquement dans ce navigateur)', 'success')
+    notify(t('account.toast.localCreated'), 'success')
   }
 
   const saveClientId = () => {
     const id = googleClientId.trim()
     if (!/^\d+-[a-z0-9-]+\.apps\.googleusercontent\.com$/i.test(id)) {
-      notify('Client ID Google invalide (format …apps.googleusercontent.com attendu).', 'error')
+      notify(t('account.toast.clientIdInvalid'), 'error')
       return
     }
     localStorage.setItem('cs-google-client-id', id)
     setGoogleClientId(id)
-    notify('Client ID enregistré. Rechargez la page pour afficher le bouton Google.', 'info')
+    notify(t('account.toast.clientIdSaved'), 'info')
   }
 
   const logout = () => {
     setAccount(null)
-    notify('Déconnecté.', 'info')
+    notify(t('account.toast.logout'), 'info')
   }
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <PageHeader
-        eyebrow="Profil"
-        title="Votre compte"
-        subtitle={`Chess Studio v${APP_VERSION} fonctionne 100 % en local : un compte sert uniquement à personnaliser l’expérience.`}
+        eyebrow={t('account.eyebrow')}
+        title={t('app.compte')}
+        subtitle={t('account.subtitle', { version: APP_VERSION })}
       />
 
       {account ? (
@@ -110,46 +112,44 @@ export default function AccountPage() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-lg font-bold">{account.name}</p>
-            <p className="truncate text-sm text-[var(--text-dim)]">{account.email || '—'} · via {account.provider === 'google' ? 'Google' : 'compte local'}</p>
+            <p className="truncate text-sm text-[var(--text-dim)]">{account.email || '—'} · via {account.provider === 'google' ? 'Google' : t('account.viaLocal')}</p>
           </div>
-          <Button variant="danger" onClick={logout}>Se déconnecter</Button>
+          <Button variant="danger" onClick={logout}>{t('account.logout')}</Button>
         </section>
       ) : (
         <>
           <section className="card space-y-3">
-            <h3 className="label">Créer un compte local (recommandé, immédiat)</h3>
+            <h3 className="label">{t('account.createTitle')}</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="text-xs text-[var(--text-dim)]">Nom / pseudo</label>
-                <input className="input mt-0.5" value={name} onChange={(e) => setName(e.target.value)} placeholder="Vos prénom ou pseudo" />
+                <label className="text-xs text-[var(--text-dim)]">{t('account.nameLabel')}</label>
+                <input className="input mt-0.5" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('account.namePlaceholder')} />
               </div>
               <div>
-                <label className="text-xs text-[var(--text-dim)]">E-mail (optionnel)</label>
-                <input className="input mt-0.5" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@exemple.fr" />
+                <label className="text-xs text-[var(--text-dim)]">{t('account.emailLabel')}</label>
+                <input className="input mt-0.5" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('account.emailPlaceholder')} />
               </div>
             </div>
-            <Button variant="primary" onClick={saveLocal}>Créer mon compte local</Button>
-            <p className="text-xs text-[var(--text-dim)]">Stocké uniquement dans ce navigateur (localStorage). Aucun mot de passe, aucune donnée envoyée.</p>
+            <Button variant="primary" onClick={saveLocal}>{t('account.createButton')}</Button>
+            <p className="text-xs text-[var(--text-dim)]">{t('account.localNote')}</p>
           </section>
 
           <section className="card space-y-3">
-            <h3 className="label">Connexion avec Google</h3>
+            <h3 className="label">{t('account.googleTitle')}</h3>
             <p className="text-[13px] text-[var(--text-soft)]">
-              Chess Studio ne peut pas activer Google tout seul : Google exige un <strong>Client ID OAuth</strong> créé
-              pour votre propre domaine (console Google Cloud → Identifiants → ID client OAuth, origine autorisée = votre
-              site en ligne). Une fois configuré, le bouton Google officiel s’affiche ici.
+              {t('account.googleDesc1')} <strong>Client ID OAuth</strong> {t('account.googleDesc2')}
             </p>
             <div className="flex flex-wrap items-end gap-2">
               <div className="min-w-64 flex-1">
                 <label className="text-xs text-[var(--text-dim)]">Google OAuth Client ID</label>
                 <input className="input mt-0.5 font-mono text-xs" value={googleClientId} onChange={(e) => setGoogleClientId(e.target.value)} placeholder="1234…apps.googleusercontent.com" />
               </div>
-              <Button variant="secondary" onClick={saveClientId}>Enregistrer le Client ID</Button>
+              <Button variant="secondary" onClick={saveClientId}>{t('account.saveClientId')}</Button>
             </div>
             <div ref={googleBtn} />
             <p className="text-xs text-[var(--text-dim)]">
-              Conformité : le jeton Google est utilisé uniquement pour lire nom/e-mail/avatar, il reste dans ce navigateur.
-              Voir les <a className="underline" href="#/legal">mentions légales</a>.
+              {t('account.compliance')}{' '}
+              <a className="underline" href="#/legal">{t('account.legalLink')}</a>.
             </p>
           </section>
         </>

@@ -1,5 +1,15 @@
 import { Chess } from 'chess.js'
-import type { EngineAnalysis, MoveEvaluation, Puzzle } from '../types'
+import type { EngineAnalysis, MoveEvaluation, Puzzle, Language } from '../types'
+import { translate } from './i18n/core'
+
+/** Raisons de nulle de gameStatus → clés de traduction existantes. */
+const DRAW_REASON_KEYS: Record<string, string> = {
+  nulle: 'play.reason.nulle',
+  pat: 'play.reason.pat',
+  répétition: 'play.reason.repetition',
+  'matériel insuffisant': 'play.reason.materiel',
+  'règle des 50 coups': 'play.reason.cinquantieme',
+}
 
 /** Convertit un coup UCI (« e2e4 », « e7e8q ») en objet pour chess.js. */
 export function uciToMove(u: string): { from: string; to: string; promotion?: string } {
@@ -358,11 +368,11 @@ export function materialScore(fen: string): number {
   }
 }
 
-/** Résultat lisible d’une fin de partie chess.js. */
-export function gameStatus(game: Chess): { over: boolean; text: string; result: 'white' | 'black' | 'draw' | null; reason: string } {
+/** Résultat lisible d’une fin de partie chess.js. Langue optionnelle (défaut : français). */
+export function gameStatus(game: Chess, lang: Language = 'fr'): { over: boolean; text: string; result: 'white' | 'black' | 'draw' | null; reason: string } {
   if (game.isCheckmate()) {
     const winner = game.turn() === 'w' ? 'black' : 'white'
-    return { over: true, text: winner === 'white' ? 'Échec et mat — les blancs gagnent' : 'Échec et mat — les noirs gagnent', result: winner, reason: 'mat' }
+    return { over: true, text: translate(lang, winner === 'white' ? 'status.checkmateWhite' : 'status.checkmateBlack'), result: winner, reason: 'mat' }
   }
   if (game.isDraw()) {
     let reason = 'nulle'
@@ -370,9 +380,10 @@ export function gameStatus(game: Chess): { over: boolean; text: string; result: 
     else if (game.isThreefoldRepetition()) reason = 'répétition'
     else if (game.isInsufficientMaterial()) reason = 'matériel insuffisant'
     else reason = 'règle des 50 coups'
-    return { over: true, text: `Partie nulle (${reason})`, result: 'draw', reason }
+    const reasonLabel = DRAW_REASON_KEYS[reason] ? translate(lang, DRAW_REASON_KEYS[reason]) : reason
+    return { over: true, text: translate(lang, 'status.draw', { reason: reasonLabel }), result: 'draw', reason }
   }
-  if (game.isCheck()) return { over: false, text: 'Échec !', result: null, reason: '' }
+  if (game.isCheck()) return { over: false, text: translate(lang, 'status.check'), result: null, reason: '' }
   return { over: false, text: '', result: null, reason: '' }
 }
 
