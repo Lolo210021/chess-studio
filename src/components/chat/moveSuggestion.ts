@@ -107,7 +107,7 @@ export function ensureSuggestionInReply(
   const display = suggestion.san?.trim() || suggestion.uci?.trim() || ''
   if (!display) return text
   const allowed = new Set([sanKey(display), (suggestion.san || '').toLowerCase(), (suggestion.uci || '').toLowerCase()])
-  const movePattern = /\b(?:O-O-O|O-O|[KQRBN]?[a-h][1-8]x?[a-h]?[1-8]?[+#]?|[a-h][1-8][a-h][1-8])\b/gi
+  const movePattern = /\b(?:[0O]-[0O](?:-[0O])?|[KQRBN]?[a-h][1-8]x?[a-h]?[1-8]?[+#]?|[a-h][1-8][a-h][1-8])\b/gi
   let foreignMove = false
   const cleaned = text.replace(movePattern, (match) => {
     const key = sanitizeMoveToken(match)
@@ -132,7 +132,7 @@ export function ensureSuggestionInReply(
 }
 
 function sanitizeMoveToken(value: string): string {
-  return value.replace(/[+#!?]+$/g, '').toLowerCase()
+  return canonicalSan(value).replace(/[+#!?]+$/g, '').toLowerCase()
 }
 
 /**

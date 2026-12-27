@@ -245,10 +245,8 @@ describe('replyMentionsSuggestion — la réponse cite le coup validé', () => {
     expect(replyMentionsSuggestion('Faites 0-0-0, plus ambitieux.', castleLong)).toBe(true)
   })
 
-  // Limite connue côté application : `mentionsToken` vérifie qu'un tiret suit
-  // « O-O » mais pas qu'un tiret le précède, donc « O-O-O » est aussi compté
-  // comme citant « O-O ». Ce test documente le défaut sans le masquer ; il
-  // passera au vert quand `moveSuggestion.ts` distinguera les deux roques.
+  // Les formes O et 0 sont canonisées séparément : le grand roque ne doit
+  // jamais être confondu avec le petit.
   it('ne confond pas le grand roque O-O-O avec le petit roque O-O', () => {
     const castleShort: MoveSuggestion = { uci: 'e1g1', san: 'O-O' }
     expect(replyMentionsSuggestion('Faites O-O-O, plus ambitieux.', castleShort)).toBe(false)
@@ -294,12 +292,8 @@ describe('ensureSuggestionInReply — le coup réel figure toujours dans la rép
     expect(tiny.endsWith('Coup suggéré : e4.')).toBe(true)
   })
 
-  // Défaut applicatif résiduel documenté (audit moteur) :
-  // `ensureSuggestionInReply` ajoute le coup validé mais ne retire pas un autre
-  // coup proposé par le modèle (« Je propose d4 » alors que le moteur a validé
-  // e4). La réponse affichée propose donc deux coups contradictoires, contre la
-  // promesse du prompt « ne propose aucun autre coup ». Ce test passera au vert
-  // quand le helper écartera les coups autres que la suggestion validée.
+  // Les coups étrangers, y compris les roques en chiffres, sont écartés au
+  // profit du seul coup validé par le moteur.
   it('rejette un autre coup proposé par le modèle au profit du seul coup validé', () => {
     const reply = ensureSuggestionInReply('Je propose d4, qui contrôle le centre.', e4)
     expect(reply).not.toContain('d4')
