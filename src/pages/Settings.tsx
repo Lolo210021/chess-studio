@@ -17,6 +17,7 @@ import { ACCENTS, getAccent } from '../lib/accents'
 import { SOUND_THEMES } from '../lib/sounds'
 import { AdvancedAISettings } from '../components/chat/AdvancedAISettings'
 import { gameOpponentDescription, gameOpponentShort } from '../lib/gameSetup'
+import { LANGUAGES } from '../lib/i18n'
 
 export default function SettingsPage() {
   const settings = useStore((s) => s.settings)
@@ -71,6 +72,19 @@ export default function SettingsPage() {
             ))}
           </div>
           {settings.theme === 'auto' && <p className="mt-1.5 text-[11.5px] text-[var(--text-dim)]">Suit automatiquement la préférence système.</p>}
+        </div>
+        <div>
+          <p className="label mb-2">Langue / Language</p>
+          <div className="segmented w-full max-w-xs" role="group" aria-label="Langue / Language">
+            {LANGUAGES.map((l) => (
+              <button key={l.id} className="flex-1" aria-pressed={settings.language === l.id} onClick={() => setSetting('language', l.id)}>
+                {l.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-[11.5px] text-[var(--text-dim)]">
+            La coque, la Bibliothèque et la revue de partie sont traduits ; les autres pages le seront progressivement.
+          </p>
         </div>
         <div>
           <p className="label mb-2">Animations des pièces</p>

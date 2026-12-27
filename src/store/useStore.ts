@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import type { EvalSummary, GameRecord, LocalStats, Puzzle, Settings } from '../types'
 
 const DEFAULT_SETTINGS: Settings = {
+  language: 'fr',
   theme: 'auto',
   sounds: false,
   soundTheme: 'bois',

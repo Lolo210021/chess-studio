@@ -3,7 +3,15 @@ import ReactDOM from 'react-dom/client'
 import { createHashRouter, RouterProvider } from 'react-router-dom'
 import App from './App'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
+import { I18nProvider } from './lib/i18n'
+import { useStore } from './store/useStore'
 import './index.css'
+
+/** Fournit la langue courante à toute l'app ; repli français sans provider. */
+function I18nRoot({ children }: { children: React.ReactNode }) {
+  const lang = useStore((s) => s.settings.language)
+  return <I18nProvider lang={lang}>{children}</I18nProvider>
+}
 
 // Découpage par route : l'accueil ne paie plus les données de puzzles,
 // l'analyse, l'arène ou le jeu en ligne.
@@ -50,9 +58,11 @@ const router = createHashRouter([
 // de la nouvelle au lieu de démonter App à chaque première visite.
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <ErrorBoundary>
-      <RouterProvider router={router} future={{ v7_startTransition: true }} />
-    </ErrorBoundary>
+    <I18nRoot>
+      <ErrorBoundary>
+        <RouterProvider router={router} future={{ v7_startTransition: true }} />
+      </ErrorBoundary>
+    </I18nRoot>
   </React.StrictMode>,
 )
 

@@ -10,9 +10,11 @@ interface Props {
   moveCount: number
   onReplay: () => void
   onClose: () => void
+  /** Ouvre la revue détaillée de la partie (précision, ACPL, moments clés). */
+  onReview?: () => void
 }
 
-export function GameEndModal({ open, title, detail, moveCount, onReplay, onClose }: Props) {
+export function GameEndModal({ open, title, detail, moveCount, onReplay, onClose, onReview }: Props) {
   const titleId = useId()
   const dialogRef = useDialogFocus(open, onClose)
   if (!open) return null
@@ -44,6 +46,7 @@ export function GameEndModal({ open, title, detail, moveCount, onReplay, onClose
           <p className="mt-2 text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]">{moveCount} coups joués</p>
         </div>
         <div className="flex flex-col gap-2 border-t border-[var(--border)] p-4">
+          {onReview && moveCount > 0 && <Button onClick={onReview}>Revoir l’analyse</Button>}
           <Button variant="primary" onClick={onReplay}>Nouvelle partie</Button>
           <Button onClick={onClose}>Fermer</Button>
         </div>

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Board } from '../components/board/Board'
+import { Board, type BoardArrow, type BoardMark } from '../components/board/Board'
 import { MoveHistory } from '../components/game/MoveHistory'
 import { Clock } from '../components/game/Clock'
 import { GameEndModal } from '../components/game/GameEndModal'
+import { GameReviewModal } from '../components/game/GameReviewModal'
 import { Button } from '../components/ui/Button'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { useToast } from '../components/ui/Toast'
@@ -96,6 +97,9 @@ const TIME_CONTROLS: TimeControl[] = [
 
 type Mode = 'bot' | 'duo'
 
+/** Couleurs proposées pour les flèches et cercles d'annotation. */
+const ANNOTATE_COLORS = ['#e05252', '#e6bd3c', '#6f9fd8', '#8fbf5a']
+
 /** Lit `?mode=bot|duo` ; toute autre valeur est ignorée. */
 function parseModeQuery(value: string | null): Mode | null {
   const raw = value?.trim().toLowerCase()
@@ -143,6 +147,9 @@ export default function PlayPage() {
   const [phase, setPhase] = useState<Phase>('setup')
   const [searchParams] = useSearchParams()
   const [mode, setMode] = useState<Mode>(() => parseModeQuery(searchParams.get('mode')) ?? 'bot')
+  // Correspondance par échange de PGN (mode duo) : l'adversaire est distant,
+  // on exporte le PGN après son coup et il l'importe de son côté.
+  const [correspondence, setCorrespondence] = useState(false)
   useEffect(() => {
     if (phase !== 'setup') return
     const requested = parseModeQuery(searchParams.get('mode'))
@@ -207,6 +214,12 @@ export default function PlayPage() {
   // La modale de fin peut être fermée sans effacer le résultat : le statut de
   // la partie reste « terminée » et les actions de jeu restent désactivées.
   const [endModalOpen, setEndModalOpen] = useState(false)
+  const [reviewOpen, setReviewOpen] = useState(false)
+  // Annotations du plateau (flèches, cercles) — session de la partie en cours.
+  const [annotateTool, setAnnotateTool] = useState<'fleche' | 'cercle' | null>(null)
+  const [annotateColor, setAnnotateColor] = useState('#e05252')
+  const [arrows, setArrows] = useState<BoardArrow[]>([])
+  const [marks, setMarks] = useState<BoardMark[]>([])
   const [confirmAction, setConfirmAction] = useState<'abandon' | 'newgame' | null>(null)
   const [confirmRestore, setConfirmRestore] = useState(false)
   const [botHint, setBotHint] = useState<string | null>(null)
@@ -498,6 +511,7 @@ export default function PlayPage() {
     }
     setPlayerColor(savedCurrent.playerColor)
     setOrientation(savedCurrent.playerColor)
+    setCorrespondence(savedCurrent.botId === 'correspondance')
     setMoves(g.history())
     setPlayBadges(new Map())
     reactionPliesRef.current.clear()
@@ -539,6 +553,9 @@ export default function PlayPage() {
     setOrientation(settings.defaultOrientation)
     setMoves([])
     setPlayBadges(new Map())
+    setArrows([])
+    setMarks([])
+    setAnnotateTool(null)
     reactionPliesRef.current.clear()
     setLiveEval(null)
     setOpening(null)
@@ -564,14 +581,14 @@ export default function PlayPage() {
     const rec: GameRecord = {
       id: newId(), startedAt: Date.now(), finishedAt: null,
       playerColor: color,
-      botId: mode === 'duo' ? 'duo' : bot.id,
-      botName: mode === 'duo' ? 'Joueur 2' : bot.name,
+      botId: mode === 'duo' ? (correspondence ? 'correspondance' : 'duo') : bot.id,
+      botName: mode === 'duo' ? (correspondence ? 'Correspondance' : 'Joueur 2') : bot.name,
       timeControl: effectiveTc, pgn: '', finalFen: gameRef.current.fen(), result: 'unfinished', endReason: '',
       moves: [], playerMoves: 0, startFen: start.fen === STARTS[0].fen ? undefined : start.fen,
       mode,
     }
     setCurrentGame(rec)
-    notify(`Nouvelle partie — ${mode === 'duo' ? 'deux joueurs' : bot.name}`, 'success')
+    notify(`Nouvelle partie — ${correspondence && mode === 'duo' ? 'correspondance (échange de PGN)' : mode === 'duo' ? 'deux joueurs' : bot.name}`, 'success')
   }
 
   /** Sauvegarde automatique de la partie en cours. */
@@ -591,8 +608,8 @@ export default function PlayPage() {
       const g = gameRef.current
       const cur = useStore.getState().currentGame
       const finishedMode = modeRef.current
-      const opponentId = finishedMode === 'duo' ? 'duo' : botRef.current.id
-      const opponentName = finishedMode === 'duo' ? 'Joueur 2' : botRef.current.name
+      const opponentId = finishedMode === 'duo' ? (correspondence ? 'correspondance' : 'duo') : botRef.current.id
+      const opponentName = finishedMode === 'duo' ? (correspondence ? 'Correspondance' : 'Joueur 2') : botRef.current.name
       let pgn = ''
       try { pgn = g.pgn() } catch { pgn = '' }
       const rec: GameRecord = {
@@ -646,7 +663,7 @@ export default function PlayPage() {
         launchPostGameSummary(facts, rec.id)
       }
     },
-    [addGame, playerColor, recordGameResult, setCurrentGame, addBotMsg, launchPostGameSummary],
+    [addGame, playerColor, recordGameResult, setCurrentGame, addBotMsg, launchPostGameSummary, correspondence],
   )
 
   // Détection de fin automatique
@@ -1236,9 +1253,25 @@ export default function PlayPage() {
                 </div>
               </div>
               {mode === 'duo' && (
-                <p className="text-[12.5px] leading-relaxed text-[var(--text-soft)]">
-                  Deux joueurs sur le même écran, chacun son camp. Utilisez « Retourner l’échiquier » si besoin.
-                </p>
+                <div>
+                  <p className="text-[12.5px] leading-relaxed text-[var(--text-soft)]">
+                    Deux joueurs sur le même écran, chacun son camp. Utilisez « Retourner l’échiquier » si besoin.
+                  </p>
+                  <label className="mt-2 flex items-start gap-2 text-[12.5px] leading-relaxed text-[var(--text-soft)]">
+                    <input
+                      type="checkbox"
+                      checked={correspondence}
+                      onChange={(e) => setCorrespondence(e.target.checked)}
+                      className="mt-0.5 accent-[var(--accent)]"
+                    />
+                    <span>
+                      Par correspondance — échange de PGN avec un adversaire distant.
+                      <span className="mt-0.5 block text-[11.5px] text-[var(--text-dim)]">
+                        Jouez votre camp, exportez le PGN (Options) et envoyez-le : l’adversaire l’importe dans sa Bibliothèque, joue sa réponse et vous le renvoie.
+                      </span>
+                    </span>
+                  </label>
+                </div>
               )}
             </section>
 
@@ -1495,6 +1528,15 @@ export default function PlayPage() {
               onPromotionChoice={handlePromotionChoice}
               onPromotionCancel={() => setPendingPromotion(null)}
               blindfold={blindfold}
+              arrows={arrows}
+              marks={marks}
+              annotateTool={annotateTool}
+              onAnnotateArrow={(from, to) => setArrows((prev) => [...prev, { from, to, color: annotateColor }])}
+              onAnnotateMark={(square) => setMarks((prev) => (
+                prev.some((m) => m.square === square)
+                  ? prev.filter((m) => m.square !== square)
+                  : [...prev, { square, color: annotateColor }]
+              ))}
             />
           </div>
 
@@ -1523,6 +1565,7 @@ export default function PlayPage() {
               {endInfo ? endInfo.title : status.text || `Trait aux ${gameRef.current.turn() === 'w' ? 'blancs' : 'noirs'}`}
               <span className="text-[var(--text-dim)]">· coup {moveNumber}</span>
               {opening && <span className="chip chip-accent hidden sm:inline-flex">{opening}</span>}
+              {correspondence && mode === 'duo' && <span className="chip hidden sm:inline-flex">Correspondance · exporter le PGN</span>}
               {settings.focusMode && <span className="chip hidden sm:inline-flex">Mode focus</span>}
               {settings.moveTiming && lastMoveMs != null && (
                 <span
@@ -1561,6 +1604,51 @@ export default function PlayPage() {
               <button className="icon-btn hidden sm:inline-flex" aria-pressed={blindfold} onClick={() => setBlindfold((b) => !b)} aria-label="Mode aveugle" data-tip="Masquer les pièces"><Icon name={blindfold ? 'eyeOff' : 'eye'} size={15} /></button>
               <button className="icon-btn hidden sm:inline-flex" aria-pressed={zen} onClick={() => setZen((z) => !z)} aria-label="Mode zen" data-tip="Mode zen"><Icon name="monitor" size={15} /></button>
               <button className="icon-btn" aria-pressed={paused} onClick={() => setPaused((p) => !p)} aria-label={paused ? 'Reprendre' : 'Pause'}><Icon name={paused ? 'play' : 'pause'} size={15} /></button>
+              <span className="mx-1 h-4 w-px bg-[var(--border)]" aria-hidden />
+              <button
+                type="button"
+                className="icon-btn"
+                aria-pressed={annotateTool === 'fleche'}
+                onClick={() => setAnnotateTool((t) => (t === 'fleche' ? null : 'fleche'))}
+                aria-label="Outil flèche"
+                data-tip="Dessiner une flèche"
+              >
+                <Icon name="pen" size={15} />
+              </button>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-pressed={annotateTool === 'cercle'}
+                onClick={() => setAnnotateTool((t) => (t === 'cercle' ? null : 'cercle'))}
+                aria-label="Outil cercle"
+                data-tip="Cercler une case"
+              >
+                <Icon name="circle" size={15} />
+              </button>
+              {annotateTool && (
+                <>
+                  {ANNOTATE_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      className="h-4 w-4 shrink-0 rounded-full"
+                      style={{ background: c, boxShadow: annotateColor === c ? '0 0 0 2px var(--bg), 0 0 0 4px var(--accent)' : 'none' }}
+                      aria-label={`Couleur d’annotation ${c}`}
+                      aria-pressed={annotateColor === c}
+                      onClick={() => setAnnotateColor(c)}
+                    />
+                  ))}
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => { setArrows([]); setMarks([]) }}
+                    aria-label="Effacer les annotations"
+                    data-tip="Effacer les annotations"
+                  >
+                    <Icon name="trash" size={15} />
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
@@ -1780,6 +1868,21 @@ export default function PlayPage() {
         moveCount={moves.length}
         onReplay={() => { setEndInfo(null); setEndModalOpen(false); resetPostGameSummary(); resetMoveExplanation(); setPhase('setup') }}
         onClose={() => setEndModalOpen(false)}
+        onReview={() => { setEndModalOpen(false); setReviewOpen(true) }}
+      />
+      <GameReviewModal
+        open={reviewOpen}
+        moves={moves}
+        startFen={startFenRef.current ?? undefined}
+        analyze={async (fen) => {
+          try {
+            return await analyzeFast(fen, 200)
+          } catch {
+            return null
+          }
+        }}
+        onSelectMove={(ply) => { setReviewOpen(false); nav(ply) }}
+        onClose={() => setReviewOpen(false)}
       />
     </div>
   )

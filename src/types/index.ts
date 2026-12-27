@@ -178,7 +178,11 @@ export interface BoardStyle {
 /** Timbre sonore global (synthèse WebAudio, aucun fichier externe). */
 export type SoundTheme = 'bois' | 'cristal' | 'minimal'
 
+export type Language = 'fr' | 'en'
+
 export interface Settings {
+  /** Langue de l’interface (français par défaut). */
+  language: Language
   theme: ThemeMode
   sounds: boolean
   /** Timbre utilisé par playSound : bois (défaut), cristal ou minimal. */

@@ -8,6 +8,7 @@ import { useStore } from '../store/useStore'
 import { UciEngine } from '../engine/externalEngines'
 import { Icon } from '../components/ui/Icon'
 import { MoveHistory } from '../components/game/MoveHistory'
+import { SwissPanel } from '../components/game/SwissPanel'
 import { useEngineStatus } from '../hooks/useEngineStatus'
 import { PageHeader } from '../components/ui/PageHeader'
 import type { BotProfile } from '../types'
@@ -54,6 +55,7 @@ function Row({ bot, side, colorId, setColorId, stockfishReady, disabled, childre
 
 /** Arène : fait s'affronter deux bots (Studio Engine vs Stockfish, etc.). */
 export default function ArenaPage() {
+  const [tab, setTab] = useState<'duel' | 'swiss'>('duel')
   const [whiteId, setWhiteId] = useState('diana')
   const [blackId, setBlackId] = useState('ravel')
   const [running, setRunning] = useState(false)
@@ -141,12 +143,22 @@ export default function ArenaPage() {
       <PageHeader
         eyebrow="Moteur contre moteur"
         title="L’Arène"
-        subtitle="Faites s’affronter deux bots — Studio Engine contre Stockfish, ou n’importe quel duel de l’écurie."
-        actions={!running
+        subtitle="Faites s’affronter deux bots — Studio Engine contre Stockfish, ou organisez un tournoi Swiss local."
+        actions={tab === 'duel' ? (!running
           ? <Button variant="primary" onClick={start} disabled={sameBot}><Icon name="play" size={14} /> Lancer le duel</Button>
-          : <Button variant="danger" onClick={stop}><Icon name="pause" size={14} /> Arrêter</Button>}
+          : <Button variant="danger" onClick={stop}><Icon name="pause" size={14} /> Arrêter</Button>)
+        : undefined}
       />
 
+      <div className="segmented w-full max-w-sm" role="tablist" aria-label="Mode de l’Arène">
+        <button role="tab" aria-selected={tab === 'duel'} onClick={() => setTab('duel')}>Duel de bots</button>
+        <button role="tab" aria-selected={tab === 'swiss'} onClick={() => setTab('swiss')}>Tournoi Swiss</button>
+      </div>
+
+      {tab === 'swiss' && <SwissPanel />}
+
+      {tab === 'duel' && (
+        <>
       {sameBot && <p className="text-sm text-[var(--warn)]">Choisissez deux bots différents pour lancer le duel.</p>}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -206,6 +218,8 @@ export default function ArenaPage() {
           </section>
         </div>
       </div>
+        </>
+      )}
     </div>
   )
 }

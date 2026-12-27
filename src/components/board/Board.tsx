@@ -7,6 +7,17 @@ import { useStore } from '../../store/useStore'
 import { useDialogFocus } from '../ui/useDialogFocus'
 import type { BoardStyle, Color } from '../../types'
 
+export interface BoardArrow {
+  from: string
+  to: string
+  color: string
+}
+
+export interface BoardMark {
+  square: string
+  color: string
+}
+
 export interface BoardProps {
   /** Skin complet (prioritaire sur le réglage global) */
   skin?: BoardSkin
@@ -35,6 +46,14 @@ export interface BoardProps {
   onSquareClickEditor?: (square: string) => void
   /** Mode aveugle : masque les pièces, garde les coordonnées et les coups légaux. */
   blindfold?: boolean
+  /** Flèches dessinées par-dessus le plateau (analyse, annotations). */
+  arrows?: BoardArrow[]
+  /** Cercles dessinés sur des cases. */
+  marks?: BoardMark[]
+  /** Outil d'annotation actif : les clics dessinent au lieu de jouer. */
+  annotateTool?: 'fleche' | 'cercle' | null
+  onAnnotateArrow?: (from: string, to: string) => void
+  onAnnotateMark?: (square: string) => void
 }
 
 const STYLE_PRESETS: Record<string, BoardStyle> = {
@@ -52,6 +71,7 @@ export function Board(props: BoardProps) {
     pendingPromotion, onPromotionChoice, onPromotionCancel,
     editable, onSquareClickEditor,
     blindfold = false,
+    arrows, marks, annotateTool = null, onAnnotateArrow, onAnnotateMark,
   } = props
 
   const skinSetting = useStore((s) => s.settings.boardSkin)
@@ -67,6 +87,7 @@ export function Board(props: BoardProps) {
   const rawBoard = useMemo(() => (game ? null : fenToBoard(fen)), [game, fen])
 
   const [selected, setSelected] = useState<string | null>(null)
+  const [annotateFrom, setAnnotateFrom] = useState<string | null>(null)
   const [dragFrom, setDragFrom] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState<string | null>(null)
   // Navigation clavier : une seule case est dans l'ordre de tabulation
@@ -78,6 +99,7 @@ export function Board(props: BoardProps) {
   // de puzzle ou un chargement de partie, aucune case ne doit rester active.
   useEffect(() => {
     setSelected(null)
+    setAnnotateFrom(null)
     setDragFrom(null)
     setDragOver(null)
   }, [fen])
@@ -134,6 +156,21 @@ export function Board(props: BoardProps) {
   const handleSquareClick = (square: string) => {
     if (editable) {
       onSquareClickEditor?.(square)
+      return
+    }
+    // Mode annotation : les clics dessinent au lieu de jouer les coups.
+    if (annotateTool === 'cercle') {
+      onAnnotateMark?.(square)
+      return
+    }
+    if (annotateTool === 'fleche') {
+      if (pendingPromotion) return
+      if (annotateFrom && annotateFrom !== square) {
+        onAnnotateArrow?.(annotateFrom, square)
+        setAnnotateFrom(null)
+        return
+      }
+      setAnnotateFrom(annotateFrom === square ? null : square)
       return
     }
     if (pendingPromotion) return
@@ -227,6 +264,16 @@ export function Board(props: BoardProps) {
   const hlFrom = highlightMove ? highlightMove.slice(0, 2) : null
   const hlTo = highlightMove ? highlightMove.slice(2, 4) : null
 
+  // Centre d'une case dans le repère SVG 8×8, selon l'orientation.
+  const squareCenter = (sq: string) => {
+    const f = FILES.indexOf(sq[0])
+    const rank = Number(sq[1])
+    const col = orientation === 'white' ? f : 7 - f
+    const row = orientation === 'white' ? 8 - rank : rank - 1
+    return { x: col + 0.5, y: row + 0.5 }
+  }
+  const arrowColors = Array.from(new Set((arrows ?? []).map((a) => a.color)))
+
   return (
     <div className="board-frame relative mx-auto w-full" style={{ maxWidth: 'min(560px, calc(100dvh - 220px))' }}>
       <div className="grid grid-cols-8 overflow-hidden rounded-[10px]" role="grid" aria-label="Échiquier">
@@ -238,7 +285,7 @@ export function Board(props: BoardProps) {
             const isLight = (r + f) % 2 === 0
             const isTarget = legalTargets.has(square)
             const isCapture = legalTargets.get(square)
-            const isSel = selected === square || dragFrom === square
+            const isSel = selected === square || dragFrom === square || annotateFrom === square
             const isLast = square === lastFrom || square === lastTo
             const isHl = square === hlFrom || square === hlTo
             const inCheck = square === kingSquare
@@ -351,6 +398,55 @@ export function Board(props: BoardProps) {
           </div>
         ))}
       </div>
+
+      {/* Couche d'annotations : flèches et cercles, au-dessus des pièces. */}
+      {((arrows && arrows.length > 0) || (marks && marks.length > 0)) && (
+        <svg className="pointer-events-none absolute left-0 top-0 z-10 aspect-square h-auto w-full" viewBox="0 0 8 8" aria-hidden>
+          <defs>
+            {arrowColors.map((c) => (
+              <marker
+                key={c}
+                id={`board-arrow-${c.replace('#', '')}`}
+                markerWidth="3.4"
+                markerHeight="3.4"
+                refX="2.8"
+                refY="1.7"
+                orient="auto"
+                markerUnits="strokeWidth"
+              >
+                <path d="M0,0.4 L3.4,1.7 L0,3 z" fill={c} />
+              </marker>
+            ))}
+          </defs>
+          {(marks ?? []).map((m, i) => {
+            const c = squareCenter(m.square)
+            return <circle key={`mark-${i}`} cx={c.x} cy={c.y} r="0.36" fill="none" stroke={m.color} strokeWidth="0.09" />
+          })}
+          {(arrows ?? []).map((a, i) => {
+            const p1 = squareCenter(a.from)
+            const p2 = squareCenter(a.to)
+            const dx = p2.x - p1.x
+            const dy = p2.y - p1.y
+            const len = Math.hypot(dx, dy) || 1
+            const ux = dx / len
+            const uy = dy / len
+            const trim = Math.min(0.35, len / 2 - 0.05)
+            return (
+              <line
+                key={`arrow-${i}`}
+                x1={p1.x + ux * trim}
+                y1={p1.y + uy * trim}
+                x2={p2.x - ux * trim}
+                y2={p2.y - uy * trim}
+                stroke={a.color}
+                strokeWidth="0.11"
+                strokeLinecap="round"
+                markerEnd={`url(#board-arrow-${a.color.replace('#', '')})`}
+              />
+            )
+          })}
+        </svg>
+      )}
 
       {pendingPromotion && (
         <PromotionDialog

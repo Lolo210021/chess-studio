@@ -9,7 +9,7 @@ export type IconName =
   | 'left' | 'right' | 'first' | 'last' | 'trophy' | 'hourglass' | 'x' | 'handshake' | 'clock'
   | 'menu' | 'grid' | 'trash' | 'copy' | 'chat' | 'sun' | 'moon' | 'monitor'
   | 'volume' | 'mute' | 'download' | 'upload' | 'info' | 'plus' | 'minus' | 'search'
-  | 'eye' | 'eyeOff' | 'undo' | 'link'
+  | 'eye' | 'eyeOff' | 'undo' | 'link' | 'pen' | 'circle'
 
 const PATHS: Record<IconName, React.ReactNode> = {
   bolt: <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" />,
@@ -205,6 +205,13 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="M13.5 10.5a4 4 0 0 0-5.66 0l-3 3a4 4 0 1 0 5.66 5.66l1.6-1.6" />
     </g>
   ),
+  pen: (
+    <g>
+      <path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+      <path d="m15 5 4 4" />
+    </g>
+  ),
+  circle: <circle cx="12" cy="12" r="8" />,
 }
 
 export function Icon({ name, size = 18, className }: { name: IconName; size?: number; className?: string }) {
