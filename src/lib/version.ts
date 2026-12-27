@@ -3,15 +3,15 @@
  *
  * POLITIQUE DE VERSION (alpha) — une version applicative unique, au format
  * SemVer `MAJOR.MINOR.PATCH`, sans suffixe de plateforme :
- *  - correction ou révision     → +0.0.1 (ex. 0.9.3 → 0.9.4) ;
- *  - fonctionnalité / refonte   → +0.1.0 (ex. 0.9.3 → 0.10.0) ;
+ *  - correction ou révision     → +0.0.1 (ex. 0.10.1 → 0.10.2) ;
+ *  - fonctionnalité / refonte   → +0.1.0 (ex. 0.10.x → 0.11.0) ;
  *  - le chiffre majeur reste 0 tant que le projet n'est pas déclaré stable.
  * `APP_BUILD_NUMBER` est le compteur natif commun à Android et Apple : il
  * augmente à chaque build natif, indépendamment du numéro SemVer affiché.
  * Studio Engine et Maestro suivent leurs propres politiques, indépendantes.
  */
-export const APP_VERSION = '0.10.0'
-export const APP_BUILD_NUMBER = 89
+export const APP_VERSION = '0.10.1'
+export const APP_BUILD_NUMBER = 90
 export const APP_VERSION_SUFFIX = 'alpha'
 export const APP_CODENAME = 'Salle de Bal'
 export { STUDIO_ENGINE_VERSION } from '../engine/studio/types'
@@ -28,8 +28,16 @@ export interface VersionEntry {
 /** Historique complet de l'application, du plus récent au plus ancien. */
 export const CHANGELOG: VersionEntry[] = [
   {
-    version: '0.10.0',
+    version: '0.10.1',
     date: 'version courante',
+    highlights: [
+      'Worker simple asynchrone : le message stop est traité pendant le calcul et aucun résultat tardif n’est publié après annulation',
+      'Tests de protocole du worker : résultat normal, interruption pendant une recherche longue et absence de publication tardive',
+    ],
+  },
+  {
+    version: '0.10.0',
+    date: 'génération précédente',
     highlights: [
       'Entraînement adaptatif `/entrainement` : trois puzzles recommandés à partir des parties récentes, session jouable, indices, score et historique local',
       'Moteur Studio transactionnel : seules les itérations complètement terminées publient leurs scores, PV et coups racines',

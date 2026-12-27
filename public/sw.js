@@ -9,7 +9,7 @@
 //  - navigation : réseau d'abord, repli sur `index.html` en cache ;
 //  - assets same-origin (JS, CSS, html, icônes, manifest) : cache d'abord,
 //    puis réseau et mise en cache (les chunks Vite sont hachés, donc immuables).
-const CACHE_NAME = 'chess-studio-shell-0.10.0'
+const CACHE_NAME = 'chess-studio-shell-0.10.1'
 const SHELL = [
   './',
   './index.html',

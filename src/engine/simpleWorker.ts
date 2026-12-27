@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { findBestMove } from './simpleEngine'
+import { findBestMoveAsync } from './simpleEngine'
 import type { SearchOptions } from './types'
 
 /** Worker du moteur simple : reçoit {fen, options} et renvoie un EngineResult. */
@@ -11,21 +11,32 @@ interface RequestMessage {
   options: SearchOptions
 }
 
-const stopFlags = new Map<number, { stopped: boolean }>()
+type WorkerRequest = RequestMessage | { type: 'stop' }
 
-self.onmessage = (e: MessageEvent<RequestMessage>) => {
+const stopFlags = new Map<number, { stopped: boolean }>()
+const workerContext = self as unknown as Worker
+
+self.onmessage = (e: MessageEvent<WorkerRequest>) => {
   const msg = e.data
   if (msg.type === 'search') {
     const flag = { stopped: false }
     stopFlags.set(msg.id, flag)
-    try {
-      const result = findBestMove(msg.fen, msg.options, flag)
-      ;(self as unknown as Worker).postMessage({ id: msg.id, type: 'result', result })
-    } catch (err) {
-      ;(self as unknown as Worker).postMessage({ id: msg.id, type: 'error', message: String(err) })
-    } finally {
-      stopFlags.delete(msg.id)
-    }
+    // La recherche coopérative rend la main entre les coups racine : un message
+    // stop peut ainsi être traité pendant le calcul, sans bloquer le worker.
+    void (async () => {
+      try {
+        const result = await findBestMoveAsync(msg.fen, msg.options, flag)
+        if (!flag.stopped) {
+          workerContext.postMessage({ id: msg.id, type: 'result', result })
+        }
+      } catch (err) {
+        if (!flag.stopped) {
+          workerContext.postMessage({ id: msg.id, type: 'error', message: String(err) })
+        }
+      } finally {
+        if (stopFlags.get(msg.id) === flag) stopFlags.delete(msg.id)
+      }
+    })()
   } else if (msg.type === 'stop') {
     for (const flag of stopFlags.values()) flag.stopped = true
   }

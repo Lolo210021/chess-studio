@@ -4,19 +4,14 @@
  * findBestMove / evaluate ci-dessous.
  */
 import { Chess } from 'chess.js'
-import { searchBestMove } from './studio/search'
+import { searchBestMove, searchBestMoveAsync } from './studio/search'
 import { evaluate as evaluateStudio } from './studio/evaluation'
 import type { StudioResult } from './studio/types'
 import type { EngineResult, SearchOptions } from './types'
 
 export { STUDIO_ENGINE_VERSION } from './studio/types'
 
-export function findBestMove(fen: string, options: SearchOptions = {}, stopSignal?: { stopped: boolean }): EngineResult {
-  const res: StudioResult = searchBestMove(
-    fen,
-    { depth: options.depth, timeMs: options.timeMs, multipv: options.multipv, personality: options.personality },
-    stopSignal,
-  )
+function toEngineResult(res: StudioResult): EngineResult {
   return {
     bestMoveUci: res.bestMoveUci,
     scoreCp: res.scoreCp,
@@ -27,6 +22,29 @@ export function findBestMove(fen: string, options: SearchOptions = {}, stopSigna
     nodes: res.nodes,
     rootMoves: res.rootMoves,
   }
+}
+
+export function findBestMove(fen: string, options: SearchOptions = {}, stopSignal?: { stopped: boolean }): EngineResult {
+  const res = searchBestMove(
+    fen,
+    { depth: options.depth, timeMs: options.timeMs, multipv: options.multipv, personality: options.personality },
+    stopSignal,
+  )
+  return toEngineResult(res)
+}
+
+/** Variante coopérative utilisée par le worker pour traiter stop pendant le calcul. */
+export async function findBestMoveAsync(
+  fen: string,
+  options: SearchOptions = {},
+  stopSignal?: { stopped: boolean },
+): Promise<EngineResult> {
+  const res = await searchBestMoveAsync(
+    fen,
+    { depth: options.depth, timeMs: options.timeMs, multipv: options.multipv, personality: options.personality },
+    stopSignal,
+  )
+  return toEngineResult(res)
 }
 
 /** Évaluation statique (cp, perspective blanche). */
