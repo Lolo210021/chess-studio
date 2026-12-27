@@ -83,7 +83,7 @@ Coque, découpage par route et service du build : [`docs/ARCHITECTURE.md`](docs/
 
 ## Sécurité
 
-Aucune clé API n'est durecodée dans le code. Le projet n'utilise pas de variables d'environnement côté client — tout le traitement IA s'effectue localement dans le navigateur. Voir `.env.example` et `.gitignore` à la racine du projet pour la configuration sûre des dépendances.
+Aucune clé API n'est durecodée dans le code. Le projet n'utilise pas de variables d'environnement côté client — tout le traitement IA s'effectue localement dans le navigateur. Voir `.env.example` et `.gitignore` à la racine du projet pour la configuration sûre des dépendances. L’audit des dépendances et les migrations majeures à planifier sont documentés dans [`docs/SECURITY.md`](docs/SECURITY.md).
 
 ## Versions et releases
 
