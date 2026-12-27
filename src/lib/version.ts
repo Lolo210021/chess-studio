@@ -1,17 +1,17 @@
 /**
  * Versions de Chess Studio et de ses composants.
  *
- * POLITIQUE DE VERSION (alpha) — Chess Studio reste en 0.x.y tant que le
- * projet n'est pas explicitement déclaré stable :
- *  - petite correction ou révision   → +0.0.1 (ex. 0.0.1 → 0.0.2) ;
- *  - fonctionnalité majeure / refonte → +0.1.0 (ex. 0.1.0 → 0.2.0) ;
- *  - le chiffre majeur reste 0 ; pas de 1.0.0 sans décision explicite.
- * Historique antérieur (2.x) : la numérotation a été ramenée à 0.x.y lors du
- * passage à la politique alpha — 2.5.0 est devenu la base 0.5.0.
- *
+ * POLITIQUE DE VERSION (alpha) — une version applicative unique, au format
+ * SemVer `MAJOR.MINOR.PATCH`, sans suffixe de plateforme :
+ *  - correction ou révision     → +0.0.1 (ex. 0.9.3 → 0.9.4) ;
+ *  - fonctionnalité / refonte   → +0.1.0 (ex. 0.9.3 → 0.10.0) ;
+ *  - le chiffre majeur reste 0 tant que le projet n'est pas déclaré stable.
+ * `APP_BUILD_NUMBER` est le compteur natif commun à Android et Apple : il
+ * augmente à chaque build natif, indépendamment du numéro SemVer affiché.
  * Studio Engine et Maestro suivent leurs propres politiques, indépendantes.
  */
-export const APP_VERSION = '0.9.3B'
+export const APP_VERSION = '0.10.0'
+export const APP_BUILD_NUMBER = 89
 export const APP_VERSION_SUFFIX = 'alpha'
 export const APP_CODENAME = 'Salle de Bal'
 export { STUDIO_ENGINE_VERSION } from '../engine/studio/types'
@@ -27,6 +27,17 @@ export interface VersionEntry {
 
 /** Historique complet de l'application, du plus récent au plus ancien. */
 export const CHANGELOG: VersionEntry[] = [
+  {
+    version: '0.10.0',
+    date: 'version courante',
+    highlights: [
+      'Entraînement adaptatif `/entrainement` : trois puzzles recommandés à partir des parties récentes, session jouable, indices, score et historique local',
+      'Moteur Studio transactionnel : seules les itérations complètement terminées publient leurs scores, PV et coups racines',
+      'Validation UCI stricte et correction du puzzle p18, avec tests de non-régression',
+      'Interface mobile et accessibilité affinées : orientation du plateau, cibles tactiles et raccourcis suspendus pendant la revue',
+      'Cibles natives alignées sur une version SemVer unique et un build commun Android/Apple',
+    ],
+  },
   {
     version: '0.9.3B',
     date: 'version courante',

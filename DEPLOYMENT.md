@@ -37,7 +37,15 @@ Le routage utilise `createHashRouter` : aucune réécriture d'URL n'est requise.
 - [ ] Vérifier manifest.webmanifest + icônes (PWA iPhone)
 - [ ] robots.txt présent
 
-## 6. Cibles natives
+## 6. Version et releases
+
+La version courante de cette copie est **0.10.0 alpha**, avec le build natif
+commun **89**. Le schéma SemVer et le processus de release sont documentés dans
+[`docs/RELEASES.md`](docs/RELEASES.md). Les releases GitHub sont au niveau du
+dépôt, pas d'une branche ; aucun build local ne supprime ou ne publie de
+release.
+
+## 7. Cibles natives
 
 - **Android** : `npm run android:build` construit le web puis l’APK debug via Capacitor.
 - **iOS** : `npm run ios:sync` synchronise `dist/` dans `ios/App/App/public` ; ouvrir ensuite `ios/App/App.xcodeproj` dans Xcode pour signer et archiver.

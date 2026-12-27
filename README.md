@@ -1,6 +1,6 @@
 # Chess Studio
 
-> **Work in progress.** Chess Studio évolue en continu (version alpha **0.9.3B**) : rien n'est figé, les
+> **Work in progress.** Chess Studio évolue en continu (version alpha **0.10.0**) : rien n'est figé, les
 > fonctionnalités peuvent changer d'une version à l'autre. Le chantier en cours est la **fusion Studio Engine
 > ↔ Stockfish** (Studio Engine 5) — le contrat commun est posé, la greffe progressive se fait mesure après
 > mesure ; voir [`docs/engine-fusion.md`](docs/engine-fusion.md).
@@ -81,25 +81,25 @@ Coque, découpage par route et service du build : [`docs/ARCHITECTURE.md`](docs/
 
 Aucune clé API n'est durecodée dans le code. Le projet n'utilise pas de variables d'environnement côté client — tout le traitement IA s'effectue localement dans le navigateur. Voir `.env.example` et `.gitignore` à la racine du projet pour la configuration sûre des dépendances.
 
-## Releases (une par plateforme, construites localement)
+## Versions et releases
 
-Chaque plateforme a **sa propre release** GitHub contenant uniquement les fichiers de sa plateforme. Les releases sont construites **localement** (pas de CI) avec les scripts suivants, puis publiées avec `gh release create` :
+La version courante de cette branche est **0.10.0 alpha**, avec le build natif commun **89**. Chess Studio utilise SemVer (`MAJOR.MINOR.PATCH`) : une fonctionnalité incrémente le mineur, une correction le patch, et le majeur reste à `0` tant que l’application n’est pas déclarée stable. Les builds Android et Apple partagent le même compteur entier.
 
-| Plateforme | Commande locale | Fichiers produits | Tag de release |
-|---|---|---|---|
-| Android | `./scripts/android-build.sh` | APK (~19 Mo) | `android-v<version>` |
-| Linux (x64) | `npm run release:linux` (+ `.deb` via electron-builder) | `.AppImage` + archive `.tar.gz` + `.deb` | `linux-v<version>` |
-| macOS (arm64 + Intel) | `npm run release:mac` | deux `.dmg` (Apple Silicon, Intel) | `macos-v<version>` |
+Pour une future release, le tag unique est **`v<version>`** (par exemple `v0.10.0`), avec les artefacts de toutes les plateformes dans la même release GitHub. Les anciens tags par plateforme (`android-v…`, `linux-v…`, etc.) restent des tags historiques.
 
-> Pas de release Windows : les builds Windows locaux existent (`npm run release:win`) mais ne sont pas publiés.
+> **Les releases GitHub sont au niveau du dépôt, pas d’une branche.** Elles ne peuvent donc pas être supprimées « dans `vibe/autonomie-chess-studio` ». Les releases `0.9.x` existantes sont conservées ; cette branche ne supprime aucune release et ne publie rien automatiquement.
 
-**Ce que fait chaque fichier (vérifié, pas supposé)** :
-- **APK Android** : application installable sur Android (Capacitor). Debug, non signé — autoriser les sources inconnues.
-- **`.AppImage` (Linux)** : exécutable ELF x86-64 autonome — `chmod +x` puis double-clic, fonctionne sur toutes les distributions récentes.
-- **`.tar.gz` (Linux)** : archive à extraire ; alternative à l'AppImage. Le paquet **`.deb` (amd64)** est également publié dans la release Linux.
-- **`.dmg` (macOS)** : image disque — l'ouvrir et glisser Chess Studio dans Applications. Signé **ad-hoc** (non notarisé) : clic droit → Ouvrir au premier lancement.
+Les artefacts sont construits localement, puis une release est créée explicitement après validation :
 
-Tous les desktops chargent la même app web `dist/` via Electron (`desktop/main.cjs`, hash router → aucun serveur, aucune donnée envoyée). Version **0.9.3** publiée : [`android-v0.9.3`](https://github.com/Lolo210021/chess-studio/releases/tag/android-v0.9.3), [`linux-v0.9.3`](https://github.com/Lolo210021/chess-studio/releases/tag/linux-v0.9.3), [`macos-v0.9.3`](https://github.com/Lolo210021/chess-studio/releases/tag/macos-v0.9.3) — construites localement. La version **0.9.3B** est en cours de développement : aucune release publiée pour l'instant.
+| Plateforme | Commande locale | Artefacts |
+|---|---|---|
+| Android | `./scripts/android-build.sh` | APK de debug Capacitor, non signé |
+| Linux x64 | `npm run release:linux` | AppImage et archive tar.gz Electron |
+| macOS | `npm run release:mac` | DMG Electron arm64 et x64 |
+| Windows x64 | `npm run release:win` | Installateur NSIS et portable Electron |
+| iOS | `npm run ios:sync`, puis Xcode | Synchronisation des assets ; compilation, signature et archive restent dans Xcode |
+
+Tous les desktops chargent la même application web `dist/` via Electron (`desktop/main.cjs`, hash router, aucune donnée envoyée). Le détail du processus et les contrôles avant publication sont dans [`docs/RELEASES.md`](docs/RELEASES.md).
 
 > Le site de présentation (dossier `website/`) vit désormais **hors du dépôt**, dans `~/Chess Studio Extras/website` — Chess Studio ne versionne que l'application.
 
@@ -110,7 +110,7 @@ Une version Android de Chess Studio est disponible sous forme d'APK généré vi
 - **Fichier** : `android/app/build/outputs/apk/debug/app-debug.apk` (~19 Mo)
 - **Construction automatisée** : `./scripts/android-build.sh` (assets ONNX + build web `dist/` → `npx cap sync android` → correctif Java 17 → `assembleDebug`)
 - **Prérequis** : JDK 17 (`brew install openjdk@17`), Android SDK (`~/Library/Android/sdk`), et `android/local.properties` pointant vers lui
-- **Version** : `versionName` suit la version de l'app (`0.9.3B`, `versionCode 88`) — voir `android/app/build.gradle`
+- **Version** : `versionName` suit la version de l'app (`0.10.0`, `versionCode 89`) — voir `android/app/build.gradle`
 - **Installation** : `adb install android/app/build/outputs/apk/debug/app-debug.apk`
 
 > Note : Ce build est debug. Pour un release APK, une configuration de signature (keystore) est nécessaire.
