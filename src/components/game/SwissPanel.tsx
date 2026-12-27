@@ -111,7 +111,7 @@ export function SwissPanel() {
       <section className="card">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h3 className="label">{t('swiss.round', { round: nextRound })}</h3>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="primary"
               onClick={generateRound}
@@ -177,7 +177,8 @@ export function SwissPanel() {
         {table.length === 0 ? (
           <p className="text-[12.5px] text-[var(--text-dim)]">{t('swiss.none')}</p>
         ) : (
-          <table className="w-full text-left text-[13px]">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-[13px]">
             <thead>
               <tr className="text-[10.5px] uppercase tracking-[0.1em] text-[var(--text-dim)]">
                 <th className="py-1 pr-2">#</th>
@@ -199,6 +200,7 @@ export function SwissPanel() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </section>
     </div>

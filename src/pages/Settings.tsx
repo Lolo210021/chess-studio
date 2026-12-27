@@ -453,7 +453,7 @@ function PieceShowcase({ skin }: { skin: (typeof SKINS)[number] }) {
       </div>
       <div className="flex flex-wrap items-end justify-between gap-1 px-2 pb-2 pt-1">
         {pieces.map((piece) => (
-          <span key={piece} className="block h-14 w-[13%] min-w-10">
+          <span key={piece} className="block h-14 min-w-0 flex-1">
             <PieceGlyph
               piece={piece}
               colors={skin.whitePiece}

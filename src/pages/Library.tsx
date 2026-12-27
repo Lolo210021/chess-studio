@@ -69,7 +69,7 @@ export default function LibraryPage() {
         title={t('library.title')}
         subtitle={t('library.subtitle')}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               ref={fileRef}
               type="file"
@@ -164,7 +164,7 @@ export default function LibraryPage() {
                   </div>
                 )}
 
-                <div className="mt-auto flex items-center gap-1.5 pt-1">
+                <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
 
                   {g.result === 'unfinished' && g.moves.length > 0 && (
                     <Button className="text-xs" onClick={() => { setCurrentGame(g); navigate('/jouer') }}><Icon name="play" size={12} /> {t('library.rejouer')}</Button>

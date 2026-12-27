@@ -105,11 +105,11 @@ export default function App() {
   const Brand = ({ compact = false }: { compact?: boolean }) => (
     <div className="flex items-center gap-2.5">
       <span
-        className="brand-mark grid h-9 w-9 place-items-center rounded-[11px]"
+        className="brand-mark grid h-9 w-9 place-items-center overflow-hidden rounded-[11px]"
         style={{ background: 'var(--accent-soft)', color: 'var(--accent)', boxShadow: 'inset 0 0 0 1px var(--accent-line)' }}
         aria-hidden
       >
-        <Icon name="knight" size={19} />
+        <img src="./chess-studio.svg" alt="" className="h-full w-full object-cover" />
       </span>
       <span className="min-w-0">
         <span className="block font-display text-[15px] font-semibold leading-tight tracking-tight text-[var(--text)]">
@@ -277,7 +277,7 @@ export default function App() {
                 <Outlet />
               </div>
             </Suspense>
-            <footer className="mt-auto flex flex-wrap items-center pt-10 gap-x-3 gap-y-1 border-t border-[var(--border)] pt-4 text-[11px] text-[var(--text-dim)]">
+            <footer className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--border)] pt-4 text-[11px] text-[var(--text-dim)]">
               <span>{t('app.footer', { version: APP_VERSION })}</span>
               <span aria-hidden>·</span>
               <NavLink to="/legal" className="hover:text-[var(--text-soft)]">{t('app.legal')}</NavLink>

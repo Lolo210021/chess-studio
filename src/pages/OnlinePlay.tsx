@@ -400,8 +400,8 @@ export default function OnlinePlayPage() {
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
           <div className="flex flex-col items-center">
             <div className="mb-2 flex w-full max-w-[600px] items-center justify-between gap-3 px-1 text-[12px]">
-              <span className="flex items-center gap-2 text-[var(--text-soft)]"><span className="avatar" aria-hidden><Icon name="user" size={14} /></span> {t('online.you')}{peerName ? ` vs ${peerName}` : ''}</span>
-              <span className="chip">{result ? t('online.gameOver') : canPlayHere ? t('online.yourTurn') : t('online.oppTurn')}</span>
+              <span className="flex min-w-0 items-center gap-2 text-[var(--text-soft)]"><span className="avatar shrink-0" aria-hidden><Icon name="user" size={14} /></span><span className="truncate">{t('online.you')}{peerName ? ` vs ${peerName}` : ''}</span></span>
+              <span className="chip shrink-0">{result ? t('online.gameOver') : canPlayHere ? t('online.yourTurn') : t('online.oppTurn')}</span>
             </div>
             <Board
               fen={game.fen()}

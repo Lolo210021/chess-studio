@@ -27,7 +27,7 @@ export function MoveHistory({ moves, currentPly, onSelect, badges }: Props) {
           {/* Les boutons gardent leur rôle natif : `role="listitem"` sur un
               bouton le privait de sa sémantique de bouton pour les lecteurs. */}
           <button
-            className={`san-move min-w-0 ${currentPly === row.wPly ? 'active' : ''}`}
+            className={`san-move min-w-0 flex-1 ${currentPly === row.wPly ? 'active' : ''}`}
             aria-current={currentPly === row.wPly ? 'true' : undefined}
             onClick={() => onSelect(row.wPly)}
           >
@@ -35,7 +35,7 @@ export function MoveHistory({ moves, currentPly, onSelect, badges }: Props) {
             {badges?.get(row.wPly) && <MoveBadge classification={badges.get(row.wPly)!} size="sm" />}
           </button>
           <button
-            className={`san-move min-w-0 ${currentPly === row.bPly ? 'active' : ''} ${row.black ? '' : 'pointer-events-none opacity-0'}`}
+            className={`san-move min-w-0 flex-1 ${currentPly === row.bPly ? 'active' : ''} ${row.black ? '' : 'pointer-events-none opacity-0'}`}
             aria-current={row.black && currentPly === row.bPly ? 'true' : undefined}
             tabIndex={row.black ? undefined : -1}
             aria-hidden={row.black ? undefined : true}

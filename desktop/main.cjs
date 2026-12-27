@@ -7,7 +7,14 @@
  * fonctionne sans serveur ni réécriture d'URL.
  */
 const { app, BrowserWindow } = require('electron')
+const fs = require('node:fs')
 const path = require('node:path')
+
+// Icône de fenêtre (Linux notamment) : présente en dev via build/icons,
+// absente du paquet (seuls dist/ et desktop/ sont embarqués) — dans ce cas
+// Electron utilise l'icône de l'application installée via le fichier .desktop.
+const iconPath = path.join(__dirname, '..', 'build', 'icons', 'icon.png')
+const windowIcon = fs.existsSync(iconPath) ? iconPath : undefined
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -17,6 +24,7 @@ function createWindow() {
     minHeight: 600,
     autoHideMenuBar: true,
     title: 'Chess Studio',
+    icon: windowIcon,
   })
   // index.html à la racine de dist/ — base './' déjà configurée dans Vite.
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))

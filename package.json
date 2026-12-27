@@ -57,21 +57,24 @@
       "target": [
         "nsis",
         "portable"
-      ]
+      ],
+      "icon": "build/icons/icon.ico"
     },
     "linux": {
       "target": [
         "AppImage",
         "deb"
       ],
-      "category": "Game"
+      "category": "Game",
+      "icon": "build/icons/icon.png"
     },
     "mac": {
       "target": [
         "dmg"
       ],
       "bundleShortVersion": "0.9.3B",
-      "bundleVersion": "0.9.3B"
+      "bundleVersion": "0.9.3B",
+      "icon": "build/icons/icon.icns"
     }
   }
 }

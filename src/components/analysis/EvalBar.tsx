@@ -34,14 +34,14 @@ export function EvalBar({ scoreCp, mateIn }: Props) {
 
   return (
     <div
-      className="relative flex w-[22px] shrink-0 self-stretch overflow-hidden rounded-[6px]"
+      className="relative flex w-7 shrink-0 self-stretch overflow-hidden rounded-[6px]"
       style={{ background: '#e9e4d8', boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.35)' }}
       role="img"
       aria-label={ariaLabel}
       title={ariaLabel}
     >
       <div
-        className="absolute inset-x-0 top-0 bg-[#1b1a17] transition-all duration-300"
+        className="absolute inset-x-0 top-0 overflow-hidden rounded-t-[6px] bg-[#1b1a17] transition-all duration-300"
         style={{ height: `${100 - whiteShare}%` }}
       />
       <span

@@ -339,7 +339,7 @@ export default function CreatorPage() {
             <Button onClick={testSolution}>{t('creator.testSolution')}</Button>
             {testResult && <p className="text-sm text-[var(--text-soft)]">{testResult}</p>}
             {testGame && (
-              <p className="text-[12.5px] text-[var(--text-soft)]">{testGame.isCheckmate() ? t('creator.test.mate') : t('creator.test.finalFen', { fen: testGame.fen() })}</p>
+              <p className="break-all text-[12.5px] text-[var(--text-soft)]">{testGame.isCheckmate() ? t('creator.test.mate') : t('creator.test.finalFen', { fen: testGame.fen() })}</p>
             )}
           </div>
 

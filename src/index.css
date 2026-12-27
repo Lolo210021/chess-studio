@@ -93,6 +93,8 @@ body {
   color: var(--text);
 }
 
+@layer components {
+
 /* ---------- Typographie ---------- */
 h1, h2, h3, h4 { @apply font-semibold tracking-tight; }
 
@@ -381,77 +383,6 @@ html:not(.dark) .board-frame { box-shadow: 0 0 0 1px var(--border), 0 18px 40px 
   flex-shrink: 0;
 }
 
-/* ---------- Animations ---------- */
-html[data-anim='douce'] { --piece-anim: 0.32s; --move-transition: 0.28s; }
-html[data-anim='normale'] { --piece-anim: 0.19s; --move-transition: 0.15s; }
-html[data-anim='rapide'] { --piece-anim: 0.1s; --move-transition: 0.08s; }
-html[data-anim='aucune'] .piece-slide,
-html[data-anim='aucune'] .animate-move { animation: none !important; transition: none !important; }
-.animate-move { transition: transform var(--move-transition, .15s) ease-out; }
-
-/* Glissement de la pièce jouée : la pièce arrive depuis sa case d'origine. */
-@keyframes piece-slide {
-  from { transform: translate(var(--slide-x, 0), var(--slide-y, 0)); }
-  to { transform: translate(0, 0); }
-}
-.piece-slide {
-  animation: piece-slide var(--piece-anim, 0.19s) cubic-bezier(0.22, 0.8, 0.25, 1);
-  will-change: transform;
-}
-/* Petite pression à l'atterrissage, très discrète. */
-@keyframes piece-settle {
-  0% { transform: scale(1); }
-  60% { transform: scale(0.96); }
-  100% { transform: scale(1); }
-}
-.piece-settle { animation: piece-settle 0.16s ease-out 0.16s both; }
-
-@keyframes piece-drop {
-  0% { transform: scale(1.4) translateY(-14%); opacity: .6; }
-  60% { transform: scale(.96) translateY(0); opacity: 1; }
-  100% { transform: scale(1) translateY(0); }
-}
-.piece-drop { animation: piece-drop .22s cubic-bezier(.2,.9,.3,1.2); }
-
-@keyframes badge-pop {
-  0% { transform: scale(0); opacity: 0; }
-  70% { transform: scale(1.25); }
-  100% { transform: scale(1); opacity: 1; }
-}
-.badge-pop { animation: badge-pop .35s cubic-bezier(.2,.9,.3,1.3); }
-
-@keyframes check-flash {
-  0%, 100% { box-shadow: inset 0 0 0 0 rgba(208,106,95,0); }
-  50% { box-shadow: inset 0 0 18px 6px rgba(208,106,95,.6); }
-}
-.check-flash { animation: check-flash .8s ease-in-out 2; }
-
-@keyframes slide-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.slide-in { animation: slide-in .45s ease-out both; }
-
-@keyframes fade-up {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.fade-up { animation: fade-up .35s ease-out both; }
-
-@keyframes float-soft {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
-}
-.float-soft { animation: float-soft 7s ease-in-out infinite; }
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
 /* ---------- Écrans éditoriaux ---------- */
 .hero-title {
   font-family: var(--font-display);
@@ -481,6 +412,7 @@ html[data-anim='aucune'] .animate-move { animation: none !important; transition:
 .home-hero {
   position: relative;
   isolation: isolate;
+  overflow-x: clip;
 }
 .home-hero::before {
   content: '';
@@ -581,10 +513,101 @@ html[data-anim='aucune'] .animate-move { animation: none !important; transition:
   to { transform: translateY(0); opacity: 1; }
 }
 
+/* Toasts : au-dessus de la tabbar mobile */
+.toast-container {
+  bottom: calc(1.25rem + 3.25rem + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 768px) {
+  .toast-container {
+    bottom: 1.25rem;
+  }
+}
+
+/* ---------- Paramètres : section Expérimentale ---------- */
+.experimental-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--warn);
+}
+
+} /* fin @layer components */
+
+/* ---------- Animations ---------- */
+html[data-anim='douce'] { --piece-anim: 0.32s; --move-transition: 0.28s; }
+html[data-anim='normale'] { --piece-anim: 0.19s; --move-transition: 0.15s; }
+html[data-anim='rapide'] { --piece-anim: 0.1s; --move-transition: 0.08s; }
+html[data-anim='aucune'] .piece-slide,
+html[data-anim='aucune'] .animate-move { animation: none !important; transition: none !important; }
+.animate-move { transition: transform var(--move-transition, .15s) ease-out; }
+
+/* Glissement de la pièce jouée : la pièce arrive depuis sa case d'origine. */
+@keyframes piece-slide {
+  from { transform: translate(var(--slide-x, 0), var(--slide-y, 0)); }
+  to { transform: translate(0, 0); }
+}
+.piece-slide {
+  animation: piece-slide var(--piece-anim, 0.19s) cubic-bezier(0.22, 0.8, 0.25, 1);
+  will-change: transform;
+}
+/* Petite pression à l'atterrissage, très discrète. */
+@keyframes piece-settle {
+  0% { transform: scale(1); }
+  60% { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+.piece-settle { animation: piece-settle 0.16s ease-out 0.16s both; }
+
+@keyframes piece-drop {
+  0% { transform: scale(1.4) translateY(-14%); opacity: .6; }
+  60% { transform: scale(.96) translateY(0); opacity: 1; }
+  100% { transform: scale(1) translateY(0); }
+}
+.piece-drop { animation: piece-drop .22s cubic-bezier(.2,.9,.3,1.2); }
+
+@keyframes badge-pop {
+  0% { transform: scale(0); opacity: 0; }
+  70% { transform: scale(1.25); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.badge-pop { animation: badge-pop .35s cubic-bezier(.2,.9,.3,1.3); }
+
+@keyframes check-flash {
+  0%, 100% { box-shadow: inset 0 0 0 0 rgba(208,106,95,0); }
+  50% { box-shadow: inset 0 0 18px 6px rgba(208,106,95,.6); }
+}
+.check-flash { animation: check-flash .8s ease-in-out 2; }
+
+@keyframes slide-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.slide-in { animation: slide-in .45s ease-out both; }
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fade-up .35s ease-out both; }
+
+@keyframes float-soft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.float-soft { animation: float-soft 7s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* ---------- Mobile (≤ 640 px) : interface resserrée, l'échiquier d'abord ---------- */
 @media (max-width: 640px) {
   .card { padding: 0.85rem; }
-  .player-bar { padding: 0.22rem 0.45rem; gap: 0.45rem; }
+  .player-bar { padding: 0.22rem 0.45rem; gap: 0.45rem; flex-wrap: wrap; }
   .avatar { width: 26px; height: 26px; }
   .play-layout { gap: 0.7rem; }
   /* Le pied de page desktop est redondant : version et liens vivent dans la
@@ -626,14 +649,6 @@ html[data-anim='aucune'] .animate-move { animation: none !important; transition:
    100dvh reste appliqué en paysage). */
 @media (max-width: 640px) and (orientation: portrait) {
   .board-frame { max-width: 100% !important; }
-}
-
-/* ---------- Paramètres : section Expérimentale ---------- */
-.experimental-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--warn);
 }
 
 /* ---------- Mode focus (expérimental) : masquer la coque de navigation ---------- */
@@ -684,4 +699,3 @@ body.zen-mode .play-layout > div:first-child {
   max-width: 620px;
   width: 100%;
 }
-

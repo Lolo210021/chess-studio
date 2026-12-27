@@ -1431,7 +1431,7 @@ export default function PlayPage() {
                   ))}
                 </div>
                 {tcId === 'custom' && (
-                  <div className="mt-2.5 flex items-center gap-2 text-[12px] text-[var(--text-soft)]">
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[12px] text-[var(--text-soft)]">
                     <input aria-label={translate('play.minutes')} type="number" min={1} max={120} className="input w-16 py-1.5" value={customBase} onChange={(e) => setCustomBase(Number(e.target.value) || 1)} />
                     <span>{translate('play.min')}</span>
                     <input aria-label={translate('play.increment')} type="number" min={0} max={60} className="input w-16 py-1.5" value={customInc} onChange={(e) => setCustomInc(Math.max(0, Number(e.target.value) || 0))} />
@@ -1768,7 +1768,7 @@ export default function PlayPage() {
 
         {panelTab === 'options' && (
           <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <Button onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}><Icon name="flip" size={14} /> {translate('play.flip')}</Button>
               <Button onClick={() => setPaused((p) => !p)}><Icon name={paused ? 'play' : 'pause'} size={14} /> {paused ? translate('play.resume') : translate('play.pause')}</Button>
               {!duo && <Button onClick={offerDraw}><Icon name="handshake" size={14} /> {translate('play.offerDraw')}</Button>}
@@ -1813,7 +1813,7 @@ export default function PlayPage() {
                 )}
               </div>
             )}
-            <div className="grid grid-cols-2 gap-2 border-t border-[var(--border)] pt-3">
+            <div className="grid grid-cols-1 gap-2 border-t border-[var(--border)] pt-3 sm:grid-cols-2">
               <Button onClick={() => setZen((z) => !z)} aria-pressed={zen}>
                 <Icon name="monitor" size={14} /> {zen ? translate('play.quitZen') : translate('play.zenAria')}
               </Button>

@@ -275,8 +275,11 @@ export function Board(props: BoardProps) {
   const arrowColors = Array.from(new Set((arrows ?? []).map((a) => a.color)))
 
   return (
-    <div className="board-frame relative mx-auto w-full" style={{ maxWidth: 'min(560px, calc(100dvh - 220px))' }}>
-      <div className="grid grid-cols-8 overflow-hidden rounded-[10px]" role="grid" aria-label="Échiquier">
+    <div className="board-frame relative mx-auto w-full" style={{ maxWidth: 'min(560px, 100%)' }}>
+      {/* Conteneur relative : la grille et le SVG d'annotations partagent la même boîte,
+          sans le padding du board-frame. Le viewBox 8×8 est ainsi aligné sur les cases. */}
+      <div className="relative">
+        <div className="grid grid-cols-8 overflow-hidden rounded-[10px]" role="grid" aria-label="Échiquier">
         {ranks.map((r) => (
           <div key={`row-${r}`} role="row" style={{ display: 'contents' }}>
             {filesOrder.map((f) => {
@@ -403,9 +406,11 @@ export function Board(props: BoardProps) {
         ))}
       </div>
 
-      {/* Couche d'annotations : flèches et cercles, au-dessus des pièces. */}
+      {/* Couche d'annotations : flèches et cercles, au-dessus des pièces.
+          absolute inset-0 h-full w-full : le viewBox 8×8 épouse exactement la grille,
+          sans le padding du board-frame. */}
       {((arrows && arrows.length > 0) || (marks && marks.length > 0)) && (
-        <svg className="pointer-events-none absolute left-0 top-0 z-10 aspect-square h-auto w-full" viewBox="0 0 8 8" aria-hidden>
+        <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full" viewBox="0 0 8 8" aria-hidden>
           <defs>
             {arrowColors.map((c) => (
               <marker
@@ -451,6 +456,7 @@ export function Board(props: BoardProps) {
           })}
         </svg>
       )}
+      </div>
 
       {pendingPromotion && (
         <PromotionDialog
@@ -489,15 +495,15 @@ function PromotionDialog({ color, skin, onChoose, onCancel }: { color: Color; sk
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="slide-in rounded-2xl p-3 outline-none"
+        className="slide-in max-w-full rounded-2xl p-3 outline-none"
         style={{ background: 'var(--surface)', boxShadow: '0 30px 70px -20px rgba(0,0,0,.8), 0 0 0 1px var(--border)' }}
       >
         <p id={titleId} className="mb-2 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-dim)]">Promouvoir en</p>
-        <div className="flex gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {pieces.map((p) => (
             <button
               key={p.key}
-              className="group flex w-[62px] flex-col items-center gap-1 rounded-xl px-2 py-2 transition-colors hover:bg-[var(--surface-2)]"
+              className="group flex flex-col items-center gap-1 rounded-xl px-2 py-2 transition-colors hover:bg-[var(--surface-2)]"
               onClick={() => onChoose(p.key)}
               aria-label={`Promouvoir en ${p.label}`}
             >

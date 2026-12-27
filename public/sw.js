@@ -9,7 +9,7 @@
 //  - navigation : réseau d'abord, repli sur `index.html` en cache ;
 //  - assets same-origin (JS, CSS, html, icônes, manifest) : cache d'abord,
 //    puis réseau et mise en cache (les chunks Vite sont hachés, donc immuables).
-const CACHE_NAME = 'chess-studio-shell-0.8.1'
+const CACHE_NAME = 'chess-studio-shell-0.9.3B'
 const SHELL = [
   './',
   './index.html',
@@ -17,7 +17,9 @@ const SHELL = [
   './chess-studio.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
+  './icons/ms-icon-144x144.png',
 ]
 
 const NEVER_CACHE = /(\/stockfish(-fast)?\/|\/ort\/|\.wasm$|\.onnx$|\.bin$)/

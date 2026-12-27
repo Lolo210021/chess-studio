@@ -176,8 +176,8 @@ export function GameReviewModal({ open, moves, startFen, analyze, onSelectMove, 
                         onClick={() => onSelectMove(m.ply)}
                       >
                         <MoveBadge classification={m.classification} size="sm" />
-                        <span className="text-[12.5px] font-semibold">{m.san}</span>
-                        <span className="text-[11px] capitalize text-[var(--text-dim)]">{t(m.color === 'white' ? 'review.blancs' : 'review.noirs')}</span>
+                        <span className="min-w-0 truncate text-[12.5px] font-semibold">{m.san}</span>
+                        <span className="min-w-0 truncate text-[11px] capitalize text-[var(--text-dim)]">{t(m.color === 'white' ? 'review.blancs' : 'review.noirs')}</span>
                         {m.lossCp != null && <span className="mono ml-auto text-[11px] text-[var(--text-dim)]">−{Math.round(m.lossCp)} cp</span>}
                       </button>
                     ))}
