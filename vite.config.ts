@@ -26,6 +26,11 @@ function dropUnusedOrtWasm(): Plugin {
 // fichier ne décrit que le build et le serveur de développement.
 export default defineConfig({
   base: './',
+  build: {
+    // Manifeste utilisé par scripts/inject-pwa-manifest.mjs pour précharger
+    // les routes lazy sans suivre les imports des gros moteurs locaux.
+    manifest: true,
+  },
   plugins: [react(), dropUnusedOrtWasm()],
   worker: {
     // Le worker du LLM local importe dynamiquement Transformers.js (modules ES) :

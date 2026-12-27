@@ -5,13 +5,13 @@
 Chess Studio utilise une version applicative unique au format SemVer
 `MAJOR.MINOR.PATCH`, sans suffixe `B` ni nom de plateforme :
 
-- `0.10.3` est la version alpha courante de cette branche ;
+- `0.10.4` est la version alpha courante de cette branche ;
 - une fonctionnalité ou une refonte incrémente le mineur (`0.10.x` → `0.11.0`) ;
-- une correction incrémente le patch (`0.10.3` → `0.10.4`) ;
+- une correction incrémente le patch (`0.10.4` → `0.10.5`) ;
 - le majeur reste à `0` tant que le projet n'est pas déclaré stable.
 
 `APP_BUILD_NUMBER` dans `src/lib/version.ts` est le compteur natif commun à
-Android et Apple. Il vaut `92` pour cette version et augmente à chaque build
+Android et Apple. Il vaut `93` pour cette version et augmente à chaque build
 natif. Les valeurs sont alignées dans :
 
 - `package.json` et `package-lock.json` ;
@@ -31,7 +31,7 @@ peut donc pas posséder une collection de releases indépendante. Les releases
 `vibe/autonomie-chess-studio`.
 
 Pour une nouvelle release, utiliser un tag unique `v<version>` (par exemple
-`v0.10.3`) et regrouper les artefacts des plateformes dans cette release. Ne pas
+`v0.10.4`) et regrouper les artefacts des plateformes dans cette release. Ne pas
 reprendre l'ancien schéma `android-v…`, `linux-v…`, `macos-v…` ou `windows-v…`
 pour les nouvelles releases.
 
@@ -47,6 +47,10 @@ npm run release:mac
 npm run release:win
 npm run ios:sync
 ```
+
+Le build Vite génère aussi `.vite/manifest.json` ; `scripts/inject-pwa-manifest.mjs`
+injecte les chunks de routes lazy dans `dist/sw.js`, sans suivre les imports
+des gros moteurs ni les binaires WASM/ONNX.
 
 Les commandes de build ne publient rien. La compilation iOS, sa signature et
 son archive necessit une installation Xcode complète. Les builds Electron et

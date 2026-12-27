@@ -70,8 +70,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   </React.StrictMode>,
 )
 
-// PWA : la coque (`index.html`, assets Vite hachés, icônes) est mise en cache
-// par `public/sw.js` pour un lancement hors ligne après la première visite.
+// PWA : la coque (`index.html`, assets Vite hachés, icônes) et les chunks de
+// routes lazy sont mis en cache par `public/sw.js` après la première visite.
 // Enregistré uniquement dans le build de production : en développement, le
 // service worker masquerait les rechargements à chaud de Vite.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

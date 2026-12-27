@@ -1,6 +1,6 @@
 # Chess Studio
 
-> **Work in progress.** Chess Studio évolue en continu (version alpha **0.10.3**) : rien n'est figé, les
+> **Work in progress.** Chess Studio évolue en continu (version alpha **0.10.4**) : rien n'est figé, les
 > fonctionnalités peuvent changer d'une version à l'autre. Le chantier en cours est la **fusion Studio Engine
 > ↔ Stockfish** (Studio Engine 5) — le contrat commun est posé, la greffe progressive se fait mesure après
 > mesure ; voir [`docs/engine-fusion.md`](docs/engine-fusion.md).
@@ -21,6 +21,10 @@ npm run preview    # sert dist/ sur http://localhost:4173
 ```
 
 `dist/` doit être **servi par un serveur statique** (`npm run preview`, nginx, GitHub Pages…) : le build est en modules ES et le routeur utilise le hash, donc ouvrir `dist/index.html` par double-clic (`file://`) ne lance pas l'application.
+
+## Hors ligne (PWA)
+
+Le service worker précache la coque et les **chunks des routes paresseuses** grâce au manifeste Vite généré pendant `npm run build`. Les imports statiques nécessaires aux pages sont inclus, tandis que WebLLM, Transformers.js et les binaires WASM/ONNX restent exclus : leurs caches dédiés restent responsables de leur téléchargement. Les tests du manifeste sont dans `scripts/inject-pwa-manifest.test.mjs`.
 
 > Les anciens scripts de démarrage (`lancer.sh`, `lancer-linux.sh`, `lancer-windows.bat`, `Lancer le site.command`, entrée de menu `.desktop`, paquet Debian depuis les sources) ont été **retirés** : les applications installables les remplacent.
 
@@ -83,9 +87,9 @@ Aucune clé API n'est durecodée dans le code. Le projet n'utilise pas de variab
 
 ## Versions et releases
 
-La version courante de cette branche est **0.10.3 alpha**, avec le build natif commun **92**. Chess Studio utilise SemVer (`MAJOR.MINOR.PATCH`) : une fonctionnalité incrémente le mineur, une correction le patch, et le majeur reste à `0` tant que l’application n’est pas déclarée stable. Les builds Android et Apple partagent le même compteur entier.
+La version courante de cette branche est **0.10.4 alpha**, avec le build natif commun **93**. Chess Studio utilise SemVer (`MAJOR.MINOR.PATCH`) : une fonctionnalité incrémente le mineur, une correction le patch, et le majeur reste à `0` tant que l’application n’est pas déclarée stable. Les builds Android et Apple partagent le même compteur entier.
 
-Pour une future release, le tag unique est **`v<version>`** (par exemple `v0.10.3`), avec les artefacts de toutes les plateformes dans la même release GitHub. Les anciens tags par plateforme (`android-v…`, `linux-v…`, etc.) restent des tags historiques.
+Pour une future release, le tag unique est **`v<version>`** (par exemple `v0.10.4`), avec les artefacts de toutes les plateformes dans la même release GitHub. Les anciens tags par plateforme (`android-v…`, `linux-v…`, etc.) restent des tags historiques.
 
 > **Les releases GitHub sont au niveau du dépôt, pas d’une branche.** Elles ne peuvent donc pas être supprimées « dans `vibe/autonomie-chess-studio` ». Les releases `0.9.x` existantes sont conservées ; cette branche ne supprime aucune release et ne publie rien automatiquement.
 
@@ -110,7 +114,7 @@ Une version Android de Chess Studio est disponible sous forme d'APK généré vi
 - **Fichier** : `android/app/build/outputs/apk/debug/app-debug.apk` (~19 Mo)
 - **Construction automatisée** : `./scripts/android-build.sh` (assets ONNX + build web `dist/` → `npx cap sync android` → correctif Java 17 → `assembleDebug`)
 - **Prérequis** : JDK 17 (`brew install openjdk@17`), Android SDK (`~/Library/Android/sdk`), et `android/local.properties` pointant vers lui
-- **Version** : `versionName` suit la version de l'app (`0.10.3`, `versionCode 92`) — voir `android/app/build.gradle`
+- **Version** : `versionName` suit la version de l'app (`0.10.4`, `versionCode 93`) — voir `android/app/build.gradle`
 - **Installation** : `adb install android/app/build/outputs/apk/debug/app-debug.apk`
 
 > Note : Ce build est debug. Pour un release APK, une configuration de signature (keystore) est nécessaire.

@@ -8,8 +8,10 @@
 // Stratégies :
 //  - navigation : réseau d'abord, repli sur `index.html` en cache ;
 //  - assets same-origin (JS, CSS, html, icônes, manifest) : cache d'abord,
-//    puis réseau et mise en cache (les chunks Vite sont hachés, donc immuables).
-const CACHE_NAME = 'chess-studio-shell-0.10.3'
+//    puis réseau et mise en cache (les chunks Vite sont hachés, donc immuables) ;
+//  - au build, ROUTE_ASSETS contient les pages lazy et leurs imports statiques ;
+//    les imports dynamiques des gros moteurs ne sont jamais precachés.
+const CACHE_NAME = 'chess-studio-shell-0.10.4'
 const SHELL = [
   './',
   './index.html',
@@ -20,13 +22,17 @@ const SHELL = [
   './icons/apple-touch-icon.png',
 ]
 
+// Remplacé au build par scripts/inject-pwa-manifest.mjs. En développement,
+// cette liste reste vide et le cache runtime fait office de repli.
+const ROUTE_ASSETS = []
+
 const NEVER_CACHE = /(\/stockfish(-fast)?\/|\/ort\/|\.wasm$|\.onnx$|\.bin$)/
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(SHELL))
+      .then((cache) => cache.addAll([...new Set([...SHELL, ...ROUTE_ASSETS])]))
       .then(() => self.skipWaiting()),
   )
 })

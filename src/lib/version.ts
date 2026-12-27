@@ -3,15 +3,15 @@
  *
  * POLITIQUE DE VERSION (alpha) — une version applicative unique, au format
  * SemVer `MAJOR.MINOR.PATCH`, sans suffixe de plateforme :
- *  - correction ou révision     → +0.0.1 (ex. 0.10.3 → 0.10.4) ;
+ *  - correction ou révision     → +0.0.1 (ex. 0.10.4 → 0.10.5) ;
  *  - fonctionnalité / refonte   → +0.1.0 (ex. 0.10.x → 0.11.0) ;
  *  - le chiffre majeur reste 0 tant que le projet n'est pas déclaré stable.
  * `APP_BUILD_NUMBER` est le compteur natif commun à Android et Apple : il
  * augmente à chaque build natif, indépendamment du numéro SemVer affiché.
  * Studio Engine et Maestro suivent leurs propres politiques, indépendantes.
  */
-export const APP_VERSION = '0.10.3'
-export const APP_BUILD_NUMBER = 92
+export const APP_VERSION = '0.10.4'
+export const APP_BUILD_NUMBER = 93
 export const APP_VERSION_SUFFIX = 'alpha'
 export const APP_CODENAME = 'Salle de Bal'
 export { STUDIO_ENGINE_VERSION } from '../engine/studio/types'
@@ -28,8 +28,17 @@ export interface VersionEntry {
 /** Historique complet de l'application, du plus récent au plus ancien. */
 export const CHANGELOG: VersionEntry[] = [
   {
-    version: '0.10.3',
+    version: '0.10.4',
     date: 'version courante',
+    highlights: [
+      'PWA hors ligne enrichie : le build injecte les chunks des routes lazy et leurs imports statiques dans le service worker',
+      'Les modèles WebLLM/Transformers et les binaires WASM/ONNX restent exclus du precache pour ne pas alourdir l’installation',
+      'Manifeste Vite et tests Node ajoutés pour vérifier les assets injectés et les exclusions',
+    ],
+  },
+  {
+    version: '0.10.3',
+    date: 'génération précédente',
     highlights: [
       'Validation FEN renforcée : les droits de roque doivent correspondre au roi et aux tours présents',
       'Import PGN durci : en-têtes malformés, résultats inconnus et couples SetUp/FEN incohérents refusés',
