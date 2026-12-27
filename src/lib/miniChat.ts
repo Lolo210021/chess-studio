@@ -562,6 +562,38 @@ function cleanSuggestion(value: unknown): string | null {
   return cleanSuggestionString(rec.uci)
 }
 
+/** Vérifie seulement que les droits de roque ont les pièces correspondantes. */
+function castlingMatchesPlacement(placement: string, castleRaw: string): boolean {
+  if (castleRaw === '-') return true
+  const ranks = placement.split('/')
+  const pieceAt = (square: string): string | null => {
+    const row = ranks[8 - Number(square[1])]
+    if (!row) return null
+    const target = square.charCodeAt(0) - 97
+    let file = 0
+    for (const ch of row) {
+      if (ch >= '1' && ch <= '8') {
+        file += Number(ch)
+        continue
+      }
+      if (file === target) return ch
+      file += 1
+    }
+    return null
+  }
+  const requirements = [
+    { right: 'K', king: 'e1', rook: 'h1', kingPiece: 'K', rookPiece: 'R' },
+    { right: 'Q', king: 'e1', rook: 'a1', kingPiece: 'K', rookPiece: 'R' },
+    { right: 'k', king: 'e8', rook: 'h8', kingPiece: 'k', rookPiece: 'r' },
+    { right: 'q', king: 'e8', rook: 'a8', kingPiece: 'k', rookPiece: 'r' },
+  ] as const
+  return requirements.every((requirement) => {
+    if (!castleRaw.includes(requirement.right)) return true
+    return pieceAt(requirement.king) === requirement.kingPiece
+      && pieceAt(requirement.rook) === requirement.rookPiece
+  })
+}
+
 /** Parse un FEN standard et en extrait uniquement des faits factuels (pas de coup). */
 function parseFen(raw: string | null): FenFacts | null {
   if (!raw) return null
@@ -571,6 +603,7 @@ function parseFen(raw: string | null): FenFacts | null {
   if (!/^[rnbqkpRNBQKP1-8]+(?:\/[rnbqkpRNBQKP1-8]+){7}$/.test(placement)) return null
   if (turnRaw !== 'w' && turnRaw !== 'b') return null
   if (castleRaw !== '-' && !/^[KQkq]{1,4}$/.test(castleRaw)) return null
+  if (!castlingMatchesPlacement(placement, castleRaw)) return null
   if (epRaw !== '-' && !/^[a-h][36]$/.test(epRaw)) return null
   if (!/^\d+$/.test(halfRaw) || !/^\d+$/.test(fullRaw)) return null
   const castling = castleRaw === '-'

@@ -1,7 +1,7 @@
 {
   "name": "chess-studio",
   "private": true,
-  "version": "0.10.5",
+  "version": "0.10.6",
   "author": "Lolo210021 <332605967+Lolo210021@users.noreply.github.com>",
   "type": "module",
   "main": "desktop/main.cjs",
@@ -73,8 +73,8 @@
       "target": [
         "dmg"
       ],
-      "bundleShortVersion": "0.10.5",
-      "bundleVersion": "94"
+      "bundleShortVersion": "0.10.6",
+      "bundleVersion": "95"
     }
   }
 }

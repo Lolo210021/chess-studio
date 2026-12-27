@@ -11,7 +11,7 @@
 //    puis réseau et mise en cache (les chunks Vite sont hachés, donc immuables) ;
 //  - au build, ROUTE_ASSETS contient les pages lazy et leurs imports statiques ;
 //    les imports dynamiques des gros moteurs ne sont jamais precachés.
-const CACHE_NAME = 'chess-studio-shell-0.10.5'
+const CACHE_NAME = 'chess-studio-shell-0.10.6'
 const SHELL = [
   './',
   './index.html',
