@@ -17,7 +17,7 @@ npm run build        # copie les runtimes ONNX puis construit dist/
 Le routage utilise `createHashRouter` : aucune réécriture d'URL n'est requise.
 
 ## 3. Moteurs (optionnel)
-- L’ancien dossier `public/stockfish/` (Stockfish 19, ~95 Mo) a été supprimé :
+- L’ancien dossier `public/stockfish/` (Stockfish 19, ~96 Mo) a été supprimé :
   aucun code ne le référençait (le moteur chargé est `public/stockfish-fast/`,
   Stockfish.js 10). Pour le restaurer, voir l’historique git.
 - Moteurs externes (Torch, Lc0…) : placer les builds dans `public/engines/<id>/`,
@@ -40,8 +40,8 @@ Le routage utilise `createHashRouter` : aucune réécriture d'URL n'est requise.
 
 ## 6. Version et releases
 
-La version courante de cette copie est **0.10.6 alpha**, avec le build natif
-commun **95**. Le schéma SemVer et le processus de release sont documentés dans
+La version courante de cette copie est **0.11.0 alpha**, avec le build natif
+commun **96**. Le schéma SemVer et le processus de release sont documentés dans
 [`docs/RELEASES.md`](docs/RELEASES.md). Les releases GitHub sont au niveau du
 dépôt, pas d'une branche ; aucun build local ne supprime ou ne publie de
 release.

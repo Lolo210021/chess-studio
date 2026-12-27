@@ -4,28 +4,40 @@ Chess Studio est une application locale : les parties, préférences et statisti
 restent dans le stockage local du navigateur. Aucun secret client, jeton durable
 ou donnée sensible ne doit être ajouté au bundle navigateur.
 
-## Audit local des dépendances
+## Audit initial des dépendances
 
-La commande `npm audit --json` a été exécutée dans la copie autonome. Elle
-signale **26 vulnérabilités** : 8 modérées, 14 élevées et 4 critiques. Les
-correctifs automatiques non destructifs sont insuffisants :
-`npm audit fix --dry-run --json` ne propose aucun paquet à ajouter ou à changer
-(`add: []`, `change: []`).
+La première commande `npm audit --json` a signalé **26 vulnérabilités** : 8
+modérées, 14 élevées et 4 critiques. Le correctif automatique non destructif
+était insuffisant : `npm audit fix --dry-run --json` ne proposait aucun paquet à
+ajouter ou à changer.
 
-Les migrations suivantes sont donc à planifier séparément, avec tests et builds
-sur toutes les plateformes :
+## Migration effectuée dans la copie autonome
 
-| Dépendance | Ligne utilisée | Correctif proposé par npm |
-|---|---|---|
-| Vite | 5.x | 8.4.6 — changement majeur |
-| Vitest | 2.x | 5.1.2 — changement majeur |
-| React Router DOM | 6.x | 7.18.8 — changement majeur |
-| Electron | 33.x | 45.8.2 — changement majeur |
-| electron-builder | 25.x | 26.18.0 — changement majeur |
+Les outils ont été migrés vers les versions corrigées suivantes :
 
-Il ne faut pas appliquer `npm audit fix --force` sans lire les migrations et
-valider le résultat. Chaque migration doit être isolée, suivie de `npm ci`, de
-toute la suite de tests, du typecheck et des builds web, Android, iOS et Electron.
+| Dépendance | Version utilisée |
+|---|---|
+| Vite | 8.4.6 |
+| Vitest | 5.1.2 |
+| React Router DOM | 7.18.8 |
+| Electron | 45.8.2 |
+| electron-builder | 26.18.1 |
+
+Adaptations nécessaires : suppression de la prop `future` de `RouterProvider`
+en React Router 7 et timeout de tests porté à 120 s pour les recherches moteur
+et les bots humains sous charge. Le build Vite 8, la suite Vitest et les tests
+PWA ont été validés après migration.
+
+## Audit après migration
+
+La dernière commande `npm audit --json` signale **8 vulnérabilités** : 7
+modérées, 1 élevée et **0 critique**. Elles restent dans la chaîne
+`electron-builder` (`minimatch`, `semver` et `tar`). Un second dry-run ne propose
+aucun ajout ou changement supplémentaire ; il ne faut pas forcer le retour à
+`electron-builder` 26.0.20, qui serait une régression avec changement cassant.
+
+Les migrations futures doivent rester isolées, avec `npm ci`, toute la suite de
+tests, le typecheck et les builds web, Android, iOS et Electron.
 
 ## Règles de sécurité locales
 

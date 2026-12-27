@@ -57,14 +57,14 @@ const router = createHashRouter([
 
 // La frontière Suspense vit dans <App /> autour de <Outlet /> : la coque
 // (barre latérale, en-tête, pied de page) reste montée pendant qu'une route
-// paresseuse se charge. v7_startTransition fait passer la navigation dans
+// paresseuse se charge. React Router 7 gère nativement les transitions dans
 // React.startTransition, donc l'ancienne page reste affichée jusqu'au commit
 // de la nouvelle au lieu de démonter App à chaque première visite.
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <I18nRoot>
       <ErrorBoundary>
-        <RouterProvider router={router} future={{ v7_startTransition: true }} />
+        <RouterProvider router={router} />
       </ErrorBoundary>
     </I18nRoot>
   </React.StrictMode>,

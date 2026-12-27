@@ -3,15 +3,15 @@
  *
  * POLITIQUE DE VERSION (alpha) — une version applicative unique, au format
  * SemVer `MAJOR.MINOR.PATCH`, sans suffixe de plateforme :
- *  - correction ou révision     → +0.0.1 (ex. 0.10.6 → 0.10.7) ;
- *  - fonctionnalité / refonte   → +0.1.0 (ex. 0.10.x → 0.11.0) ;
+ *  - correction ou révision     → +0.0.1 (ex. 0.11.0 → 0.11.1) ;
+ *  - fonctionnalité / refonte   → +0.1.0 (ex. 0.11.x → 0.12.0) ;
  *  - le chiffre majeur reste 0 tant que le projet n'est pas déclaré stable.
  * `APP_BUILD_NUMBER` est le compteur natif commun à Android et Apple : il
  * augmente à chaque build natif, indépendamment du numéro SemVer affiché.
  * Studio Engine et Maestro suivent leurs propres politiques, indépendantes.
  */
-export const APP_VERSION = '0.10.6'
-export const APP_BUILD_NUMBER = 95
+export const APP_VERSION = '0.11.0'
+export const APP_BUILD_NUMBER = 96
 export const APP_VERSION_SUFFIX = 'alpha'
 export const APP_CODENAME = 'Salle de Bal'
 export { STUDIO_ENGINE_VERSION } from '../engine/studio/types'
@@ -28,8 +28,17 @@ export interface VersionEntry {
 /** Historique complet de l'application, du plus récent au plus ancien. */
 export const CHANGELOG: VersionEntry[] = [
   {
-    version: '0.10.6',
+    version: '0.11.0',
     date: 'version courante',
+    highlights: [
+      'Migration des outils : Vite 8, Vitest 5, React Router 7, Electron 45 et electron-builder 26',
+      'Suppression de la prop future dépréciée de RouterProvider et timeout de tests adapté aux recherches moteur',
+      'Audit des dépendances réduit à 8 alertes restantes, sans vulnérabilité critique',
+    ],
+  },
+  {
+    version: '0.10.6',
+    date: 'génération précédente',
     highlights: [
       'Chat local : les droits de roque d’un FEN sont vérifiés contre les rois et tours présents',
       'Un FEN avec des roques impossibles n’annonce plus qu’un roque est disponible ; les positions factices restent tolérées',
