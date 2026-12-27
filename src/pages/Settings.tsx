@@ -282,6 +282,7 @@ export default function SettingsPage() {
               settings.dailyPuzzle,
               settings.fulguranceTelemetry,
               settings.moveTiming,
+              settings.keyMomentsAlerts,
             ].filter(Boolean).length })}
           </span>
         </div>
@@ -322,6 +323,14 @@ export default function SettingsPage() {
           />
           <p className="text-[11px] leading-relaxed text-[var(--text-dim)]">
             {t('settings.timingDesc')}
+          </p>
+          <Toggle
+            checked={settings.keyMomentsAlerts}
+            onChange={(v) => setSetting('keyMomentsAlerts', v)}
+            label={t('settings.keyMomentsAlerts')}
+          />
+          <p className="text-[11px] leading-relaxed text-[var(--text-dim)]">
+            {t('settings.keyMomentsDesc')}
           </p>
         </div>
       </section>

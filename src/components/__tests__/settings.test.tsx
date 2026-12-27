@@ -7,6 +7,10 @@ import { DEFAULT_SETTINGS, useStore } from '../../store/useStore'
 // Contrats des réglages 0.8.1 dans la page Paramètres :
 //  - trois sonorités (`soundTheme`) et les nouveaux interrupteurs ;
 //  - la restauration des paramètres par défaut conserve les données locales.
+// Contrats 0.9.3B :
+//  - l'interrupteur expérimental « Alertes de moments clés en direct »
+//    (keyMomentsAlerts, désactivé par défaut) est persisté et compté dans le
+//    nombre de réglages expérimentaux actifs.
 
 vi.mock('../../hooks/useEngineStatus', () => ({
   useEngineStatus: () => ({
@@ -130,6 +134,32 @@ describe('Paramètres — réglages 0.8.1', () => {
       )
       expect(button, name).toBeTruthy()
     }
+  })
+
+  it('0.9.3B : l’interrupteur « Alertes de moments clés en direct » est persisté et compté parmi les réglages actifs', async () => {
+    await render()
+
+    const chipText = () => {
+      const chip = Array.from(host.querySelectorAll('span.chip')).find(
+        (c) => /^\d+ active/.test(c.textContent?.trim() ?? ''),
+      )
+      expect(chip, 'puce du compteur de réglages actifs').toBeTruthy()
+      return chip!.textContent!.trim()
+    }
+
+    // Désactivé par défaut, et le compteur expérimental vaut 0.
+    expect(switchByLabel('Alertes de moments clés en direct').getAttribute('aria-checked')).toBe('false')
+    expect(useStore.getState().settings.keyMomentsAlerts).toBe(false)
+    expect(chipText()).toBe('0 active')
+
+    await click(switchByLabel('Alertes de moments clés en direct'))
+
+    expect(useStore.getState().settings.keyMomentsAlerts).toBe(true)
+    expect(switchByLabel('Alertes de moments clés en direct').getAttribute('aria-checked')).toBe('true')
+    expect(chipText()).toBe('1 active')
+
+    // Le descritif du réglage est affiché.
+    expect(host.textContent).toContain('Affiche un toast dès qu’un coup joué pendant la partie est un moment clé')
   })
 
   it('restaurer les paramètres par défaut remet tous les réglages sans toucher aux données locales', async () => {

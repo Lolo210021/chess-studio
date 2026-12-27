@@ -3,24 +3,31 @@ import { Chess } from 'chess.js'
 import { Board } from '../components/board/Board'
 import { EvalBar } from '../components/analysis/EvalBar'
 import { MoveHistory } from '../components/game/MoveHistory'
+import { GameReviewModal } from '../components/game/GameReviewModal'
 import { Button } from '../components/ui/Button'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Icon } from '../components/ui/Icon'
 import { useToast } from '../components/ui/Toast'
 import { analyzeFast } from '../engine'
 import { parsePgnGame } from '../lib/pgnImport'
+import { reviewGame, type GameReview } from '../lib/gameReview'
+import { annotatedPgn } from '../lib/pgnAnnotations'
+import { bookAt } from '../lib/openings'
 import { useI18n } from '../lib/i18n'
-import type { EngineAnalysis } from '../types'
+import { useStore } from '../store/useStore'
+import type { EngineAnalysis, GameRecord } from '../types'
 
 /**
  * Salon d'analyse — plateau libre, simple d'usage.
  * On charge une position (FEN) ou une partie (PGN), on déplace les pièces des
  * deux camps pour explorer, le moteur évalue la position en direct.
+ * Les parties sauvegardées (Bibliothèque) sont listées et chargeables en un clic.
  * 100 % local : aucune donnée ne quitte l'appareil.
  */
 export default function AnalysePage() {
   const { t } = useI18n()
   const { notify } = useToast()
+  const games = useStore((s) => s.games)
   const gameRef = useRef(new Chess())
   const startFenRef = useRef<string | null>(null)
   const [fen, setFen] = useState(() => gameRef.current.fen())
@@ -31,6 +38,23 @@ export default function AnalysePage() {
   const [pgnInput, setPgnInput] = useState('')
   const [hint, setHint] = useState<string | null>(null)
   const [analyzing, setAnalyzing] = useState(false)
+  /** Revue de partie de la partie chargée (FEN/PGN/partie sauvegardée). */
+  const [reviewOpen, setReviewOpen] = useState(false)
+  const [review, setReview] = useState<GameReview | null>(null)
+  /** Résultat connu de la partie chargée (partie sauvegardée uniquement). */
+  const [gameResult, setGameResult] = useState<GameRecord['result'] | null>(null)
+
+  /** Analyse moteur utilisée par la revue et l'export PGN annoté. */
+  const analyzeForReview = async (f: string) => {
+    try {
+      return await analyzeFast(f, 200)
+    } catch {
+      return null
+    }
+  }
+
+  /** Parties sauvegardées avec au moins un coup. */
+  const savedGames = games.filter((g) => g.moves.length > 0)
 
   /** Recharge une position de départ (FEN ou position initiale). */
   const loadPosition = (startFen: string | null, sans: string[]) => {
@@ -48,6 +72,11 @@ export default function AnalysePage() {
     setMoves(g.history())
     setViewPly(g.history().length)
     setHint(null)
+    // Nouvelle position chargée : la revue et le résultat précédents ne
+    // correspondent plus à la partie affichée.
+    setReview(null)
+    setGameResult(null)
+    setReviewOpen(false)
   }
 
   const loadFen = () => {
@@ -73,6 +102,25 @@ export default function AnalysePage() {
     notify(t('analyse.toast.pgnLoaded'), 'success')
   }
 
+  /** Charge une partie sauvegardée dans le plateau d'analyse. */
+  const loadSavedGame = (game: GameRecord) => {
+    loadPosition(game.startFen ?? null, game.moves)
+    setGameResult(game.result)
+    notify(t('analyse.toast.gameLoaded', { opponent: game.botName }), 'success')
+  }
+
+  /** Formate un timestamp en date courte. */
+  const formatDate = (ts: number) =>
+    new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+  /** Libellé du résultat d'une partie sauvegardée. */
+  const resultLabel = (game: GameRecord) => {
+    if (game.result === 'unfinished') return t('analyse.saved.unfinished')
+    if (game.result === 'draw') return t('library.result.draw')
+    if (game.result === 'white') return t('library.result.white')
+    return t('library.result.black')
+  }
+
   /** Coup joué librement sur le plateau d'analyse (les deux camps). */
   const onMove = (uci: string) => {
     const g = gameRef.current
@@ -96,6 +144,55 @@ export default function AnalysePage() {
   }
 
   const reset = () => loadPosition(startFenRef.current, [])
+
+  /** Résultat de la partie chargée : celui de la sauvegarde, sinon déduit de
+   *  la position si la partie est terminée (mat, pat, nulle). */
+  const currentResult = (): GameRecord['result'] | null => {
+    if (gameResult) return gameResult
+    const g = gameRef.current
+    if (!g.isGameOver()) return null
+    if (g.isDraw()) return 'draw'
+    return g.turn() === 'w' ? 'black' : 'white'
+  }
+
+  /** Libellé traduit d'un résultat de partie. */
+  const resultText = (r: GameRecord['result'] | null) => {
+    if (!r || r === 'unfinished') return t('analyse.saved.unfinished')
+    if (r === 'draw') return t('library.result.draw')
+    if (r === 'white') return t('library.result.white')
+    return t('library.result.black')
+  }
+
+  /** Exporte la partie chargée en PGN annoté (symboles de classification).
+   *  Si la revue n'a pas encore été calculée, elle est lancée d'abord. */
+  const exportAnnotatedPgn = async () => {
+    if (moves.length === 0) {
+      notify(t('analyse.toast.nothingExport'), 'error')
+      return
+    }
+    try {
+      let current = review
+      if (!current) {
+        current = await reviewGame({
+          startFen: startFenRef.current,
+          moves,
+          analyze: analyzeForReview,
+        })
+        setReview(current)
+      }
+      const pgn = annotatedPgn({ startFen: startFenRef.current, moves, review: current })
+      const blob = new Blob([pgn], { type: 'text/plain' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `chess-studio-analyse-${new Date().toISOString().slice(0, 10)}.pgn`
+      a.click()
+      URL.revokeObjectURL(url)
+      notify(t('analyse.toast.pgnAnnotated'), 'success')
+    } catch {
+      notify(t('analyse.toast.exportFailed'), 'error')
+    }
+  }
 
   // Navigation dans l'historique de l'analyse.
   const nav = (ply: number) => {
@@ -144,6 +241,9 @@ export default function AnalysePage() {
 
   const atLive = viewPly === moves.length
 
+  /** Livre d'ouvertures de la position AFFICHÉE (openings trainer). */
+  const book = bookAt(fen)
+
   return (
     <div className="space-y-4">
       <PageHeader
@@ -172,6 +272,8 @@ export default function AnalysePage() {
             <Button onClick={undo} disabled={moves.length === 0}><Icon name="undo" size={14} /> {t('analyse.undo')}</Button>
             <Button onClick={reset}><Icon name="refresh" size={14} /> {t('analyse.reset')}</Button>
             <Button variant="primary" onClick={askHint} loading={analyzing}><Icon name="bulb" size={14} /> {t('analyse.hint')}</Button>
+            <Button onClick={() => setReviewOpen(true)} disabled={moves.length === 0}><Icon name="book" size={14} /> {t('analyse.review')}</Button>
+            <Button onClick={exportAnnotatedPgn} disabled={moves.length === 0}><Icon name="download" size={14} /> {t('analyse.exportAnnotated')}</Button>
           </div>
 
           {hint && (
@@ -182,8 +284,38 @@ export default function AnalysePage() {
           {analyzing && <p className="text-[12px] text-[var(--text-dim)]" role="status">{t('analyse.analyzing')}</p>}
         </div>
 
-        <aside className="card space-y-3 lg:sticky lg:top-6 lg:self-start">
+        <aside className="card space-y-4 lg:sticky lg:top-6 lg:self-start">
+          {/* Parties sauvegardées */}
           <div>
+            <h3 className="label mb-1.5">{t('analyse.savedGames')}</h3>
+            {savedGames.length === 0 ? (
+              <p className="text-[12px] text-[var(--text-dim)]">{t('analyse.savedEmpty')}</p>
+            ) : (
+              <div className="max-h-48 space-y-1.5 overflow-y-auto pr-1">
+                {savedGames.map((game) => (
+                  <div
+                    key={game.id}
+                    className="flex items-center gap-2 rounded-[8px] px-2 py-1.5"
+                    style={{ background: 'var(--surface-2)' }}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[12px] font-medium">
+                        {formatDate(game.startedAt)} · {game.moves.length} {t('analyse.saved.moves')}
+                      </p>
+                      <p className="truncate text-[10.5px] text-[var(--text-dim)]">
+                        {game.botName} · {resultLabel(game)}
+                      </p>
+                    </div>
+                    <Button className="shrink-0 px-2 py-1 text-[11px]" onClick={() => loadSavedGame(game)}>
+                      {t('analyse.saved.load')}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="border-t border-[var(--border)] pt-3">
             <h3 className="label mb-1.5">{t('analyse.loadFen')}</h3>
             <div className="flex gap-2">
               <input
@@ -208,7 +340,62 @@ export default function AnalysePage() {
             />
             <Button className="mt-2" onClick={loadPgn}>{t('analyse.load')}</Button>
           </div>
-          <div>
+          {/* Openings trainer (expérimental) : ouverture courante et jusqu'à
+              3 coups théoriques cliquables, joués sur le plateau en direct. */}
+          <div className="border-t border-[var(--border)] pt-3">
+            <h3 className="label mb-1.5">{t('analyse.trainer.title')}</h3>
+            {book.moves.length === 0 ? (
+              <p className="text-[12px] text-[var(--text-dim)]">{t('analyse.trainer.empty')}</p>
+            ) : (
+              <>
+                {book.name && <p className="mb-1 text-[12px] font-medium">{book.name}</p>}
+                <p className="mb-1.5 text-[11px] text-[var(--text-dim)]">
+                  {atLive ? t('analyse.trainer.live') : t('analyse.trainer.wait')}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {book.moves.slice(0, 3).map((m) => (
+                    <Button
+                      key={m.uci}
+                      className="px-2.5 py-1 text-[12px]"
+                      disabled={!atLive}
+                      onClick={() => onMove(m.uci)}
+                    >
+                      {m.san}
+                    </Button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+          {/* Statistiques de la partie chargée, dès que la revue est disponible. */}
+          {review && (
+            <div className="border-t border-[var(--border)] pt-3">
+              <h3 className="label mb-1.5">{t('analyse.stats.title')}</h3>
+              <dl className="space-y-1 text-[12px]">
+                <div className="flex justify-between gap-2">
+                  <dt className="text-[var(--text-dim)]">{t('analyse.stats.moves')}</dt>
+                  <dd className="mono">{moves.length}</dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-[var(--text-dim)]">{t('analyse.stats.opening')}</dt>
+                  <dd className="max-w-[60%] truncate text-right">{review.opening ?? '—'}</dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-[var(--text-dim)]">{t('analyse.stats.result')}</dt>
+                  <dd className="text-right">{resultText(currentResult())}</dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-[var(--text-dim)]">{t('analyse.stats.white')}</dt>
+                  <dd className="mono text-right">{review.white.accuracy.toFixed(1)} % · {t('analyse.stats.acpl', { acpl: review.white.acpl })}</dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-[var(--text-dim)]">{t('analyse.stats.black')}</dt>
+                  <dd className="mono text-right">{review.black.accuracy.toFixed(1)} % · {t('analyse.stats.acpl', { acpl: review.black.acpl })}</dd>
+                </div>
+              </dl>
+            </div>
+          )}
+          <div className="border-t border-[var(--border)] pt-3">
             <h3 className="label mb-1.5">{t('analyse.history')}</h3>
             <div className="max-h-56 overflow-y-auto">
               <MoveHistory moves={moves} currentPly={viewPly} onSelect={nav} />
@@ -216,6 +403,16 @@ export default function AnalysePage() {
           </div>
         </aside>
       </div>
+
+      <GameReviewModal
+        open={reviewOpen}
+        moves={moves}
+        startFen={startFenRef.current ?? undefined}
+        analyze={analyzeForReview}
+        onSelectMove={(ply) => { setReviewOpen(false); nav(ply) }}
+        onReview={(r) => setReview(r)}
+        onClose={() => setReviewOpen(false)}
+      />
     </div>
   )
 }

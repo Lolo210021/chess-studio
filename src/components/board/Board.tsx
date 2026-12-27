@@ -291,7 +291,11 @@ export function Board(props: BoardProps) {
             const inCheck = square === kingSquare
             const canDrag = !editable && !blindfold && piece && canInteract(square)
 
-            const cellStyle: CSSProperties = { backgroundColor: isLight ? style.light : style.dark }
+            const cellStyle: CSSProperties = {
+              backgroundColor: isLight ? style.light : style.dark,
+              touchAction: 'manipulation',
+              WebkitTapHighlightColor: 'transparent',
+            }
             const coordColor = isLight ? style.coord : style.whitePiece.fill
 
             const inner: ReactNode[] = []

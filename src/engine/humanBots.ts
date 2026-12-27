@@ -34,10 +34,55 @@ export const CX_VERSION = '1.1'
  */
 const engine = new SimpleEngine()
 
-/** Délai total simulé (réflexion + réaction), tiré dans l'intervalle du bot. */
-export function humanThinkDelayMs(bot: BotProfile): number {
+/** Contexte de position utilisé pour moduler le temps de réflexion. */
+export interface ThinkContext {
+  /** Nombre de coups légaux dans la position. */
+  legalMoves: number
+  /** true si la position est en ouverture (≤ 8 demi-coups joués). */
+  isOpening: boolean
+  /** true si la position est en finale (≤ 10 pièces hors rois). */
+  isEndgame: boolean
+  /** true si des échecs sont disponibles. */
+  hasChecks: boolean
+  /** true si des captures sont disponibles. */
+  hasCaptures: boolean
+  /** true si un mat en 1 est disponible. */
+  hasMateIn1: boolean
+}
+
+/**
+ * Délai total simulé (réflexion + réaction), tiré dans l'intervalle du bot.
+ * `context` (optionnel) module le délai selon la position :
+ *  - position forcée (≤ 5 coups légaux) ou mat en 1 : décision rapide ;
+ *  - présence d'échecs/prises : réflexion un peu plus longue (on calcule) ;
+ *  - ouverture : réflexion longue (on connaît la théorie) ;
+ *  - finale épurée : décision plus rapide (position claire).
+ * Sans contexte, comportement inchangé (tirage uniforme dans l'intervalle).
+ */
+export function humanThinkDelayMs(bot: BotProfile, context?: ThinkContext): number {
   const [min, max] = bot.human?.reactionMs ?? [600, 1800]
-  return Math.round(min + Math.random() * Math.max(0, max - min))
+  const span = Math.max(0, max - min)
+  if (!context) return Math.round(min + Math.random() * span)
+
+  // Facteur multiplicateur selon la position (1 = délai normal).
+  let factor = 1
+  if (context.hasMateIn1 || context.legalMoves <= 5) {
+    // Position quasi forcée : un humain décide vite.
+    factor = 0.4
+  } else if (context.isEndgame && !context.hasChecks && !context.hasCaptures) {
+    // Finale épurée sans tactique : position claire, décision rapide.
+    factor = 0.6
+  } else if (context.hasChecks || context.hasCaptures) {
+    // Tactique présente : on calcule un peu plus longtemps.
+    factor = 1.3
+  } else if (context.isOpening) {
+    // Ouverture : on réfléchit (théorie, développement).
+    factor = 1.2
+  }
+
+  // Tirer dans [min, max] puis appliquer le facteur, borné au intervalle du bot.
+  const base = min + Math.random() * span
+  return Math.round(Math.max(min, Math.min(max, base * factor)))
 }
 
 /** Tirage pondéré d'un coup « plausible » : les captures et les échecs attirent l'œil. */
@@ -58,6 +103,48 @@ function plausibleMove(game: Chess): { lan: string; san: string } | null {
   }
   const last = moves[moves.length - 1]
   return { lan: last.lan, san: last.san }
+}
+
+/**
+ * Choisit une « erreur franche » crédible à partir des lignes racine du
+ * moteur (multi-variantes). Au lieu de tirer au hasard parmi tous les coups
+ * légaux (ce qui ignore le moteur et produit des coups absurdes), on prend
+ * un coup parmi les meilleures variantes du moteur — mais pas la meilleure —
+ * en favorisant les coups tactiques (captures, échecs, menaces) : c'est une
+ * erreur humaine plausible, pas une aberration.
+ *
+ * Stratégie :
+ *  - Si le moteur a fourni des rootMoves, on exclut le meilleur coup et on
+ *    tire pondéré parmi les autres, avec un bonus pour captures/échecs.
+ *  - Si pas de rootMoves, repli sur plausibleMove (comportement legacy).
+ */
+function engineBasedMistake(
+  game: Chess,
+  rootMoves: Array<{ uci: string; san: string; score: number }>,
+  bestMoveUci: string | null,
+): { lan: string; san: string } | null {
+  // Filtrer pour exclure le meilleur coup (celui que le moteur préfère).
+  const candidates = rootMoves.filter((line) => line.uci !== bestMoveUci)
+  if (candidates.length === 0) return plausibleMove(game)
+
+  // Pondération : les coups tactiques (capture, échec) attirent l'œil humain.
+  const verboseMoves = game.moves({ verbose: true })
+  const moveInfo = new Map(verboseMoves.map((m) => [m.lan, m]))
+  const weights = candidates.map((line) => {
+    const m = moveInfo.get(line.uci)
+    let w = 1
+    if (m?.captured) w += 3
+    if (m?.san.includes('+') || m?.san.includes('#')) w += 2
+    return w
+  })
+  const total = weights.reduce((a, b) => a + b, 0)
+  let roll = Math.random() * total
+  for (let i = 0; i < candidates.length; i++) {
+    roll -= weights[i]
+    if (roll <= 0) return { lan: candidates[i].uci, san: candidates[i].san }
+  }
+  const last = candidates[candidates.length - 1]
+  return { lan: last.uci, san: last.san }
 }
 
 // ----- Tempéraments (style) — biais humains, jamais de triche -----
@@ -162,7 +249,7 @@ function applyStyle(
 }
 
 /**
- * Choix du coup pour un bot humain. Asynchrone : le délai de réflexion
+ * Choisit le coup pour un bot humain. Asynchrone : le délai de réflexion
  * (intervalle `reactionMs`) est inclus, comme un vrai temps de pensée.
  * `options.skipReactionDelay` court-circuite ce délai (tests, batch).
  */
@@ -177,8 +264,9 @@ export async function pickHumanMove(fen: string, bot: BotProfile, options?: { sk
   const playedPlies = game.history().length
   const nonKingPieces = game.board().flat().filter((p) => p && p.type !== 'k').length
   const isEndgame = nonKingPieces <= 10
+  const isOpening = playedPlies < 8
   const mistakeChance = isEndgame ? traits.mistakeChance / 2 : traits.mistakeChance
-  const softErrorChance = Math.min(1, playedPlies < 8 ? traits.softErrorChance * 1.5 : traits.softErrorChance)
+  const softErrorChance = Math.min(1, isOpening ? traits.softErrorChance * 1.5 : traits.softErrorChance)
   // La conscience de mat ne remonte que si elle existe déjà : un bot
   // explicitement « distrait » (mateAwareness 0) le reste, même en finale.
   const mateAwareness = traits.mateAwareness > 0 && isEndgame ? Math.min(1, traits.mateAwareness + 0.15) : traits.mateAwareness
@@ -193,19 +281,31 @@ export async function pickHumanMove(fen: string, bot: BotProfile, options?: { sk
     nodes: base?.nodes ?? 0,
   })
 
+  // Analyser la position pour le temps de réflexion variable.
+  const hasChecks = moves.some((m) => m.san.includes('+') || m.san.includes('#'))
+  const hasCaptures = moves.some((m) => m.captured)
+  const mate = moves.find((m) => m.san.includes('#'))
+  const hasMateIn1 = mate != null
+
+  const thinkContext: ThinkContext = {
+    legalMoves: moves.length,
+    isOpening,
+    isEndgame,
+    hasChecks,
+    hasCaptures,
+    hasMateIn1,
+  }
+
   // Le temps de réaction arrive AVANT le calcul : un humain « ressent » puis
   // calcule — et l'interface reste réactive pendant tout le processus.
-  // Peaufinage : en position quasi forcée (≤ 5 coups légaux), un joueur humain
-  // décide nettement plus vite — le délai est réduit de moitié (bornes du bot).
   if (!options?.skipReactionDelay) {
-    let delay = humanThinkDelayMs(bot)
-    if (moves.length <= 5) delay = Math.round(delay / 2)
+    const delay = humanThinkDelayMs(bot, thinkContext)
     await new Promise((resolve) => setTimeout(resolve, delay))
   }
+
   // Les humains voient le mat en 1… la plupart du temps. Quand ils ne le
   // voient pas, ils ne le trouveront pas « par moteur » : le coup matant est
   // écarté du choix final (c'est ça, rater un mat).
-  const mate = moves.find((m) => m.san.includes('#'))
   const spotted = mate != null && Math.random() < mateAwareness
   if (mate && spotted) {
     return finish(mate.lan, mate.san, { mateIn: 1, depth: 1 })
@@ -216,8 +316,9 @@ export async function pickHumanMove(fen: string, bot: BotProfile, options?: { sk
   const roll = Math.random()
 
   if (roll < mistakeChance) {
-    // Erreur franche : un coup plausible au hasard (souvent médiocre).
-    const mistake = plausibleMove(game)
+    // Erreur franche : un coup tactique plausible mais sous-optimal, choisi
+    // parmi les variantes racine du moteur (pas au hasard absolu).
+    const mistake = engineBasedMistake(game, root, res.bestMoveUci)
     if (mistake) return finish(mistake.lan, mistake.san, { depth: res.depth, scoreCp: null })
   }
 

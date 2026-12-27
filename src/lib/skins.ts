@@ -18,6 +18,9 @@ export type PieceSet =
   | 'geometric'
   | 'paper'
   | 'aurora'
+  | 'rosewood'
+  | 'emeraude'
+  | 'givre'
 
 export interface BoardSkin {
   id: string
@@ -168,7 +171,7 @@ export const SKINS: BoardSkin[] = [
     selection: 'rgba(250, 204, 21, 0.4)', lastMove: 'rgba(52, 211, 153, 0.45)',
     highlight: '#10b981', check: 'rgba(239, 68, 68, 0.55)',
     legalDot: 'rgba(10, 40, 25, 0.32)', captureRing: 'rgba(239, 68, 68, 0.55)',
-    pieceSet: 'carved',
+    pieceSet: 'emeraude',
     signature: 'Éclat d’émeraude',
     pieceAccent: '#34d399',
     whitePiece: { fill: '#f7fbf4', stroke: '#1c3a2b' },
@@ -182,7 +185,7 @@ export const SKINS: BoardSkin[] = [
     selection: 'rgba(251, 191, 36, 0.42)', lastMove: 'rgba(244, 114, 182, 0.45)',
     highlight: '#be123c', check: 'rgba(239, 68, 68, 0.55)',
     legalDot: 'rgba(60, 20, 25, 0.3)', captureRing: 'rgba(190, 18, 60, 0.55)',
-    pieceSet: 'staunton',
+    pieceSet: 'rosewood',
     signature: 'Filet de palissandre',
     pieceAccent: '#e0a3a3',
     whitePiece: { fill: '#fff6ef', stroke: '#4a1f26' },
@@ -196,7 +199,7 @@ export const SKINS: BoardSkin[] = [
     selection: 'rgba(56, 189, 248, 0.3)', lastMove: 'rgba(125, 211, 252, 0.42)',
     highlight: '#0ea5e9', check: 'rgba(239, 68, 68, 0.55)',
     legalDot: 'rgba(15, 40, 60, 0.32)', captureRing: 'rgba(14, 165, 233, 0.55)',
-    pieceSet: 'outline',
+    pieceSet: 'givre',
     signature: 'Flocon de givre',
     pieceAccent: '#38bdf8',
     whitePiece: { fill: '#ffffff', stroke: '#1e3a4f' },

@@ -10,7 +10,7 @@ import {
   difficultyForLevel,
   chooseBotMove,
 } from '../index'
-import { humanThinkDelayMs, pickHumanMove, leavesLoosePiece } from '../humanBots'
+import { humanThinkDelayMs, pickHumanMove, leavesLoosePiece, type ThinkContext } from '../humanBots'
 import type { BotProfile } from '../../types'
 
 // La recherche CX passe par le repli « fil principal coopératif » en test
@@ -130,6 +130,101 @@ describe('temps de réflexion humain', () => {
       expect(d).toBeGreaterThanOrEqual(cx.human!.reactionMs[0])
       expect(d).toBeLessThanOrEqual(cx.human!.reactionMs[1])
     }
+  })
+
+  it('position forcée (peu de coups légaux ou mat en 1) : décision rapide', () => {
+    const cx = BOTS.find((b) => b.id === 'cx')!
+    const [min, max] = cx.human!.reactionMs
+    const context: ThinkContext = {
+      legalMoves: 3, isOpening: false, isEndgame: false,
+      hasChecks: false, hasCaptures: false, hasMateIn1: false,
+    }
+    // Avec le facteur 0.4, le délai est borné mais tend vers le bas de l'intervalle.
+    let total = 0
+    const n = 200
+    for (let i = 0; i < n; i++) {
+      const d = humanThinkDelayMs(cx, context)
+      expect(d).toBeGreaterThanOrEqual(min)
+      expect(d).toBeLessThanOrEqual(max)
+      total += d
+    }
+    // La moyenne doit être nettement inférieure à la moyenne sans contexte (~milieu d'intervalle).
+    const mid = (min + max) / 2
+    expect(total / n).toBeLessThan(mid)
+  })
+
+  it('mat en 1 disponible : décision encore plus rapide', () => {
+    const cx = BOTS.find((b) => b.id === 'cx')!
+    const [min, max] = cx.human!.reactionMs
+    const context: ThinkContext = {
+      legalMoves: 20, isOpening: false, isEndgame: false,
+      hasChecks: true, hasCaptures: false, hasMateIn1: true,
+    }
+    let total = 0
+    const n = 200
+    for (let i = 0; i < n; i++) {
+      const d = humanThinkDelayMs(cx, context)
+      expect(d).toBeGreaterThanOrEqual(min)
+      expect(d).toBeLessThanOrEqual(max)
+      total += d
+    }
+    expect(total / n).toBeLessThan((min + max) / 2)
+  })
+
+  it('tactique présente (échecs/prises) : réflexion plus longue que la moyenne', () => {
+    const cx = BOTS.find((b) => b.id === 'cx')!
+    const [min, max] = cx.human!.reactionMs
+    const context: ThinkContext = {
+      legalMoves: 30, isOpening: false, isEndgame: false,
+      hasChecks: true, hasCaptures: true, hasMateIn1: false,
+    }
+    let total = 0
+    const n = 200
+    for (let i = 0; i < n; i++) {
+      const d = humanThinkDelayMs(cx, context)
+      expect(d).toBeGreaterThanOrEqual(min)
+      expect(d).toBeLessThanOrEqual(max)
+      total += d
+    }
+    // Facteur 1.3 : la moyenne tend vers le haut de l'intervalle, mais bornée à max.
+    expect(total / n).toBeGreaterThan(min + (max - min) * 0.3)
+  })
+
+  it('finale épurée sans tactique : décision plus rapide', () => {
+    const cx = BOTS.find((b) => b.id === 'cx')!
+    const [min, max] = cx.human!.reactionMs
+    const context: ThinkContext = {
+      legalMoves: 25, isOpening: false, isEndgame: true,
+      hasChecks: false, hasCaptures: false, hasMateIn1: false,
+    }
+    let total = 0
+    const n = 200
+    for (let i = 0; i < n; i++) {
+      const d = humanThinkDelayMs(cx, context)
+      expect(d).toBeGreaterThanOrEqual(min)
+      expect(d).toBeLessThanOrEqual(max)
+      total += d
+    }
+    expect(total / n).toBeLessThan((min + max) / 2)
+  })
+
+  it('ouverture : réflexion longue (théorie)', () => {
+    const cx = BOTS.find((b) => b.id === 'cx')!
+    const [min, max] = cx.human!.reactionMs
+    const context: ThinkContext = {
+      legalMoves: 20, isOpening: true, isEndgame: false,
+      hasChecks: false, hasCaptures: false, hasMateIn1: false,
+    }
+    let total = 0
+    const n = 200
+    for (let i = 0; i < n; i++) {
+      const d = humanThinkDelayMs(cx, context)
+      expect(d).toBeGreaterThanOrEqual(min)
+      expect(d).toBeLessThanOrEqual(max)
+      total += d
+    }
+    // Facteur 1.2 : tendance vers le haut de l'intervalle.
+    expect(total / n).toBeGreaterThan(min + (max - min) * 0.4)
   })
 
   it('chooseBotMove route les bots humains vers pickHumanMove (coup légal)', async () => {

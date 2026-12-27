@@ -2,12 +2,15 @@ import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EngineAnalysis } from '../../types'
+import type { GameReview } from '../../lib/gameReview'
 import { GameReviewModal } from '../game/GameReviewModal'
 
 // Contrats de la revue de partie post-partie :
 //  - l'analyse moteur est lancée à l'ouverture, avec progression ;
 //  - précision et ACPL sont affichées pour les deux camps ;
 //  - les moments clés et l'historique annoté sont cliquables (saut au coup) ;
+//  - la légende des badges (BadgeLegend) est rendue une fois la revue disponible ;
+//  - onReview remonte la revue complète une fois l'analyse terminée (0.9.3B) ;
 //  - fermer la fenêtre arrête le calcul et appelle onClose.
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -40,7 +43,7 @@ afterEach(() => {
   host.remove()
 })
 
-async function renderModal(overrides: { open?: boolean } = {}) {
+async function renderModal(overrides: { open?: boolean; onReview?: (review: GameReview) => void } = {}) {
   const props = {
     open: true,
     moves: ['a3', 'a6', 'b4', 'b5'],
@@ -66,6 +69,19 @@ describe('GameReviewModal — revue de partie', () => {
     // Évaluations neutres partout : perte 0, précision 100 %, ACPL 0.
     expect(text).toContain('100.0 %')
     expect(text).toContain('ACPL 0 cp')
+  })
+
+  it('rend la légende des badges (BadgeLegend) une fois la revue disponible', async () => {
+    await renderModal()
+    const text = host.textContent ?? ''
+    // Le titre de section « Légende des badges » est présent.
+    expect(text).toContain('Légende des badges')
+    // BadgeLegend liste les classifications avec leurs pastilles.
+    const legend = host.querySelector('[aria-label="Légende des badges"]')
+    expect(legend).toBeTruthy()
+    // Les pastilles de badges sont présentes dans la légende.
+    const badges = legend!.querySelectorAll('.badge')
+    expect(badges.length).toBeGreaterThanOrEqual(10)
   })
 
   it('les moments clés sont cliquables et sautent au coup demandé', async () => {
@@ -103,6 +119,18 @@ describe('GameReviewModal — revue de partie', () => {
       await sleep(20)
     })
     expect(props.onClose).toHaveBeenCalled()
+  })
+
+  it('onReview remonte la revue complète une fois l’analyse terminée', async () => {
+    const onReview = vi.fn()
+    await renderModal({ onReview })
+    expect(onReview).toHaveBeenCalledTimes(1)
+    const review = onReview.mock.calls[0][0] as GameReview
+    expect(review.moves).toHaveLength(4)
+    expect(review.complete).toBe(true)
+    // Évaluations neutres : tous les coups sont classés « bon ».
+    expect(review.white.counts.bon).toBe(2)
+    expect(review.black.counts.bon).toBe(2)
   })
 
   it('n’affiche rien lorsque la fenêtre est fermée', async () => {

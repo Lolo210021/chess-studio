@@ -24,14 +24,15 @@ import { parseSharedFen, shareUrlForFen } from '../lib/sharing'
 import { formatMoveSeconds } from '../lib/moveTiming'
 import { PIECE_VALUES } from '../engine/simpleEngineAnalysis'
 import { isBookMove, openingName, bookAt } from '../lib/openings'
-import { evalToWhiteCp, classifyMove as classifyMoveDecision, isSacrifice } from '../lib/gameReview'
+import { evalToWhiteCp, classifyMove as classifyMoveDecision, isSacrifice, winPercentFromCp } from '../lib/gameReview'
+import { isKeyMoment } from '../lib/keyMoments'
 import { Fulgurance, type FulguranceStats } from '../lib/fulgurance'
 import { requiresBotSelection, gameModeOf, gameOpponentShort } from '../lib/gameSetup'
 import { botLine, botReplyTo, botReact } from '../lib/botChat'
 import type { MiniChatContext } from '../lib/miniChat'
 import { MoveBadge } from '../components/analysis/MoveBadge'
 import { MaterialDiff } from '../components/game/MaterialDiff'
-import type { BotProfile, Color, GameRecord, TimeControl } from '../types'
+import type { BotProfile, Color, GameRecord, MoveClassification, TimeControl } from '../types'
 import { useEngineStatus } from '../hooks/useEngineStatus'
 import { PageHeader } from '../components/ui/PageHeader'
 import { useLocalLLM } from '../components/chat/useLocalLLM'
@@ -115,6 +116,17 @@ const REASON_KEYS: Record<string, string> = {
 
 /** Couleurs proposées pour les flèches et cercles d'annotation. */
 const ANNOTATE_COLORS = ['#e05252', '#e6bd3c', '#6f9fd8', '#8fbf5a']
+
+/** Clés de libellé des types de moments clés pour les alertes en direct. */
+const KEY_MOMENT_LABELS: Partial<Record<MoveClassification, string>> = {
+  brillant: 'play.keyMoment.brillant',
+  excellent: 'play.keyMoment.excellent',
+  meilleur: 'play.keyMoment.meilleur',
+  erreur: 'play.keyMoment.erreur',
+  gaffe: 'play.keyMoment.gaffe',
+  imprecision: 'play.keyMoment.imprecision',
+  coupManque: 'play.keyMoment.coupManque',
+}
 
 /** Lit `?mode=bot|duo` ; toute autre valeur est ignorée. */
 function parseModeQuery(value: string | null): Mode | null {
@@ -851,6 +863,23 @@ export default function PlayPage() {
         })
         setPlayBadges((prev) => new Map(prev).set(ply, cls))
         if (cls === 'brillant') playSound('brilliant', settings.sounds, settings.soundTheme)
+        // Alertes de moments clés en direct (réglage expérimental) : chute de
+        // chances de victoire calculée du point de vue du joueur qui vient de
+        // jouer, puis toast clair avec le SAN et le type de moment.
+        if (settings.keyMomentsAlerts) {
+          const winBefore = winPercentFromCp(moverWhite ? wB : -wB)
+          const winAfter = winPercentFromCp(moverWhite ? wA : -wA)
+          const winDrop = winBefore - winAfter
+          if (isKeyMoment(cls, winDrop)) {
+            notify(
+              translate('play.toast.keyMoment', {
+                san: mv.san,
+                type: translate(KEY_MOMENT_LABELS[cls] ?? 'play.keyMoment.default'),
+              }),
+              'info',
+            )
+          }
+        }
         // Conversation : le bot commente les coups (joueur et siens) avec la
         // mini-IA locale uniquement.
         if (modeRef.current !== 'duo') {
@@ -870,7 +899,7 @@ export default function PlayPage() {
       return true
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [notify, persistCurrent, settings.sounds, settings.soundTheme, settings.autoFlip, announceMoveReaction],
+    [notify, persistCurrent, settings.sounds, settings.soundTheme, settings.autoFlip, settings.keyMomentsAlerts, announceMoveReaction, translate],
   )
 
   // Mode zen : masque la coque de l'application (sidebar, header, footer).
@@ -1512,17 +1541,17 @@ export default function PlayPage() {
   }
 
   return (
-    <div className="play-layout grid gap-5 lg:grid-cols-[minmax(0,1fr)_336px]">
+    <div className="play-layout grid gap-3 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_336px]">
       <div className="min-w-0">
-        <div className="mx-auto flex w-full max-w-[560px] flex-col gap-2">
+        <div className="mx-auto flex w-full max-w-[560px] flex-col gap-1.5 sm:gap-2">
           {/* Barre du haut */}
           <div className={`player-bar ${clockActive(topColor === 'white' ? 'w' : 'b') ? 'active' : ''}`}>
             <span className="avatar" aria-hidden>
               <Icon name={duo ? 'user' : 'knight'} size={15} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-semibold leading-tight">{topLabel}</span>
-              <span className="block text-[10.5px] text-[var(--text-dim)]">{sideName(topColor)}{!duo ? ` · ≈${bot.elo}` : ''}</span>
+              <span className="block truncate text-[12px] font-semibold leading-tight sm:text-[13px]">{topLabel}</span>
+              <span className="block text-[10px] text-[var(--text-dim)] sm:text-[10.5px]">{sideName(topColor)}{!duo ? ` · ≈${bot.elo}` : ''}</span>
             </span>
             {thinking && (
               <span className="hidden items-center gap-1.5 text-[10.5px] text-[var(--accent)] sm:flex" role="status">
@@ -1584,8 +1613,8 @@ export default function PlayPage() {
               <Icon name="user" size={15} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-semibold leading-tight">{bottomLabel}</span>
-              <span className="block text-[10.5px] text-[var(--text-dim)]">{sideName(playerColor)}</span>
+              <span className="block truncate text-[12px] font-semibold leading-tight sm:text-[13px]">{bottomLabel}</span>
+              <span className="block text-[10px] text-[var(--text-dim)] sm:text-[10.5px]">{sideName(playerColor)}</span>
             </span>
             {playBadges.size > 0 && (
               <span className="hidden items-center gap-1 text-[10.5px] text-[var(--text-dim)] sm:flex">
@@ -1597,7 +1626,7 @@ export default function PlayPage() {
           </div>
 
           {/* Statut + navigation */}
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-2 px-1">
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-1.5 px-1 sm:gap-2 sm:px-2">
             <p className="flex items-center gap-2 text-[12.5px] text-[var(--text-soft)]" role="status">
               <span className="pulse-dot" aria-hidden style={{ background: paused || endInfo ? 'var(--text-dim)' : 'var(--ok)' }} />
               {endInfo ? endInfo.title : status.text || translate(gameRef.current.turn() === 'w' ? 'play.turnWhite' : 'play.turnBlack')}

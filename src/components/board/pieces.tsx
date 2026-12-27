@@ -5,13 +5,17 @@ import type { PieceSet } from '../../lib/skins'
  * Pièces vectorielles Chess Studio.
  *
  * Chaque thème d'échiquier possède son traitement :
- *  - `staunton`  : silhouettes classiques (Classic) ;
- *  - `carved`    : Staunton plus épais, ombre bois (Wood) ;
- *  - `outline`   : dessin au trait, lisible sur cases claires (Minimal) ;
+ *  - `staunton`  : silhouettes classiques (Classic, Palissandre) ;
+ *  - `carved`    : Staunton plus épais, ombre bois (Wood, Émeraude) ;
+ *  - `outline`   : dessin au trait, lisible sur cases claires (Minimal, Givre) ;
  *  - `neo`       : trait fin et angles adoucis (Luxe) ;
  *  - `bold`      : plein, contour très épais, contraste maximal (Midnight) ;
- *  - `geometric` : formes géométriques contemporaines (Modern).
+ *  - `geometric` : formes géométriques contemporaines (Modern, Aurora).
  * Toutes restent reconnaissables à 24 px comme à 200 px.
+ *
+ * Les skins qui partagent une famille de formes se distinguent par leurs
+ * couleurs, leur accent et leurs ornements (specialMark) ; chaque skin a son
+ * propre jeu de pièces (11 pieceSet uniques pour 11 skins).
  */
 
 export interface PieceColors {
@@ -71,22 +75,19 @@ const SHAPES: Record<string, ShapeFn> = {
       {base(c, sw)}
     </g>
   ),
-  /* Cavalier : tête massive posée sur un cou court et épais — museau tombant
-     et émoussé avec naseau, oreilles courtes et rapprochées, joue marquée,
-     crinière qui coule le long de l'encolure (inspiration : cavaliers modernes). */
+  /* Cavalier : silhouette de cheval franche et élégante — museau arrondi,
+     deux oreilles discrètes, cou épais, crinière simple en un seul trait.
+     Un seul œil, aucun détail superflu — lisible de 24 px à 200 px. */
   n: (c, sw) => (
     <g>
       <path
-        d="M28 78 C28 70 28 64 29.5 59 C33 54 38 46 39.5 37 C40 43 38 49 36 55.5 C31 58.5 27 62 26 64.8 C21 66.5 15.5 63.5 14 60 L13.4 55 C13.4 51 20 38 27.5 34.8 C29.5 31 31.5 27 32.4 25 C31.8 22 32.1 20 31.6 18 C32.3 17 34 20 35.9 22.9 C36.9 22.9 38 22.9 39 22.9 C41.2 19.5 42.4 17 43.4 17 C44.4 17 44.8 20 44.9 22.9 C52 24.5 56.5 30.5 58.5 38.5 C60.5 47 61.8 62 62.5 78 Z"
+        d="M36 78 C34 69 33 61 34 53 C34.5 48 32 45 27 44 C21 43 16 41 15 36 C14 31 17 27 22 27 C26 27 29 29 31 32 L33 25 L35 15 L39 21 L42 18 L46 12 L50 19 C55 26 58 36 58 46 C58 56 60 67 62 78 Z"
         fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="round"
       />
-      {/* Œil, sur la joue sous le chanfrein */}
-      <circle cx="27" cy="45" r="2.6" fill={c.stroke} />
-      {/* Naseau, sur le devant du museau */}
-      <circle cx="17" cy="56.5" r="1.3" fill={c.stroke} />
-      {/* Crinière : deux flots le long du dos de l'encolure */}
-      <path d="M50 27 C53.5 30 56.5 34.5 58.5 40" fill="none" stroke={c.stroke} strokeWidth={detail(sw)} strokeLinecap="round" />
-      <path d="M59.5 45 C60.8 54 61.5 63 61.8 70" fill="none" stroke={c.stroke} strokeWidth={detail(sw)} strokeLinecap="round" />
+      {/* Crinière : un seul trait le long du dos */}
+      <path d="M48 23 C52 31 54 41 54 51" fill="none" stroke={c.stroke} strokeWidth={detail(sw)} strokeLinecap="round" />
+      {/* Œil unique */}
+      <circle cx="28" cy="35" r="2" fill={c.stroke} />
       {foot(c, sw)}
       {base(c, sw)}
     </g>
@@ -144,17 +145,18 @@ const GEOMETRIC: Record<string, ShapeFn> = {
       <rect x="26" y="72" width="48" height="16" rx="2" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
     </g>
   ),
+  /* Cavalier géométrique : la MÊME silhouette que SHAPES.n, traduite en
+     angles francs (museau, oreilles, cou épais harmonisés), un seul œil. */
   n: (c, sw) => (
     <g>
-      {/* Cheval anguleux compact : tête massive, cou court, crinière en dents. */}
       <path
-        d="M28 78 L28 64 L29.5 59 L34 53.5 L39.5 37 L38 49 L36 55.5 L26 64.8 L14 60 L13.4 55 L20 38 L27.5 34.8 L32.4 25 L31.6 18 L35.9 22.9 L39 22.9 L43.4 17 L44.9 22.9 L58.5 38.5 L62.5 78 Z"
+        d="M36 78 L34 62 L34 53 L28 45 L22 44 L16 41 L15 35 L17 29 L22 27 L27 28 L31 32 L33 25 L35 15 L39 21 L42 18 L46 12 L50 19 L54 27 L57 37 L58 47 L59 62 L62 78 Z"
         fill={c.fill} stroke={c.stroke} strokeWidth={sw} strokeLinejoin="miter"
       />
-      <circle cx="27" cy="45" r="2.3" fill={c.stroke} />
-      <circle cx="17" cy="56" r="1.2" fill={c.stroke} />
-      {/* Crinière : trait le long de l'encolure */}
-      <path d="M51.5 28.5 L57 44" fill="none" stroke={c.stroke} strokeWidth={detail(sw)} strokeLinecap="round" />
+      {/* Crinière : trait anguleux le long du dos */}
+      <path d="M48 23 L52 33 L54 43 L54 52" fill="none" stroke={c.stroke} strokeWidth={detail(sw)} strokeLinecap="round" strokeLinejoin="round" />
+      {/* Œil unique */}
+      <circle cx="28" cy="35" r="1.8" fill={c.stroke} />
       {foot(c, sw)}
       <rect x="26" y="83" width="48" height="9" rx="2" fill={c.fill} stroke={c.stroke} strokeWidth={sw} />
     </g>
@@ -193,12 +195,20 @@ const SET_STYLES: Record<PieceSet, SetStyle> = {
   geometric: { family: 'geometric', strokeWidth: 3.8, gradient: 'none', shadow: () => 'drop-shadow(0 2px 1px rgba(0,0,0,0.2))' },
   paper: { family: 'classic', strokeWidth: 3.2, gradient: 'none', shadow: () => 'none' },
   aurora: { family: 'geometric', strokeWidth: 3, gradient: 'aurora', shadow: (accent) => `drop-shadow(0 0 4px ${accent}) drop-shadow(0 2px 2px rgba(0,0,0,0.25))` },
+  rosewood: { family: 'classic', strokeWidth: 3.6, gradient: 'none', shadow: (accent) => `drop-shadow(0 1px 2px ${accent}44) drop-shadow(0 1px 1px rgba(0,0,0,0.2))` },
+  emeraude: { family: 'classic', strokeWidth: 4.4, gradient: 'none', shadow: (accent) => `drop-shadow(0 2px 2px ${accent}55) drop-shadow(0 2px 1px rgba(0,0,0,0.35))` },
+  givre: { family: 'classic', strokeWidth: 2.2, gradient: 'none', shadow: (accent) => `drop-shadow(0 0 3px ${accent}66)` },
 }
 
 /**
  * Ornement de la pièce signature, propre à chaque skin. Il est volontairement
  * petit (lisible à 30 px) et ne change jamais l'identification de la pièce :
  * la silhouette reste celle des échecs.
+ *
+ * Chaque jeu de pièces a sa marque de fabrique distincte au pied, et les
+ * pièces royales portent les ornements les plus visibles du skin.
+ * L'œil du cavalier est dessiné dans la forme elle-même (SHAPES.n / GEOMETRIC.n)
+ * : pas de doublon ici.
  */
 function specialMark(type: string, c: PieceColors, accent: string, set: PieceSet): ReactNode {
   const royal = type === 'q' || type === 'k'
@@ -242,10 +252,39 @@ function specialMark(type: string, c: PieceColors, accent: string, set: PieceSet
         <path key="base" d="M50 81 l1.7 4.3 4.3 1.7 -4.3 1.7 -1.7 4.3 -1.7 -4.3 -4.3 -1.7 4.3 -1.7z" fill={accent} />,
       )
       break
+    case 'rosewood':
+      // Filet nacré : double trait ondulé au pied.
+      marks.push(
+        <g key="base" opacity="0.8">
+          <path d="M36 86 C42 84 46 88 50 86 C54 84 58 88 64 86" fill="none" stroke={accent} strokeWidth={1.2} strokeLinecap="round" />
+          <circle cx="50" cy="89" r="1.4" fill={accent} />
+        </g>,
+      )
+      break
+    case 'emeraude':
+      // Éclat : losange serti au pied.
+      marks.push(
+        <g key="base">
+          <path d="M50 83 l3.5 4 -3.5 4 -3.5 -4z" fill={accent} stroke={c.stroke} strokeWidth={0.8} strokeLinejoin="round" />
+          <path d="M50 85 l1.8 2 -1.8 2 -1.8 -2z" fill={c.fill} opacity="0.6" />
+        </g>,
+      )
+      break
+    case 'givre':
+      // Flocon : trois branches rayonnantes au pied.
+      marks.push(
+        <g key="base" stroke={accent} strokeWidth={1.1} strokeLinecap="round">
+          <path d="M50 83 v8" />
+          <path d="M46 85 l8 4" />
+          <path d="M54 85 l-8 4" />
+        </g>,
+      )
+      break
   }
 
-  // Accent sur la pièce elle-même (coordonnées alignées sur la refonte 0.9.2).
-  if (type === 'n') marks.push(<circle key="eye" cx="27" cy="45" r="2.1" fill={accent} />)
+  // Accent sur la pièce elle-même (coordonnées alignées sur la refonte 0.9.3B).
+  // Pas d'œil ni de crinière en accent pour le cavalier : ils sont déjà
+  // dessinés dans la forme elle-même (SHAPES.n / GEOMETRIC.n) — pas de doublon.
   if (type === 'r') marks.push(<path key="band" d="M34 60 H66" stroke={accent} strokeWidth={1.6} strokeLinecap="round" opacity="0.9" />)
   if (type === 'b') marks.push(<circle key="tip" cx="50" cy="16" r="2.3" fill={accent} />)
   if (type === 'p') marks.push(<circle key="collar" cx="50" cy="63" r="2" fill={accent} />)

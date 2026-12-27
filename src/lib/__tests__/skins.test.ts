@@ -14,14 +14,30 @@ describe('Skins — collections et pièces signatures', () => {
   it('chaque skin possède une pièce signature distincte et un jeu de pièces du catalogue', () => {
     const sets = SKINS.map((s) => s.pieceSet)
     const signatures = SKINS.map((s) => s.signature)
-    // Onze skins partagent les huit jeux de pièces (les nouvelles collections
-    // réutilisent des jeux existants) ; toutes les pièces signatures restent uniques.
-    expect(new Set(sets).size).toBe(8)
-    expect(sets.every((set) => ['staunton', 'carved', 'outline', 'neo', 'bold', 'geometric', 'paper', 'aurora'].includes(set))).toBe(true)
+    // Onze skins, onze jeux de pièces uniques (chaque collection a son set dédié).
+    expect(new Set(sets).size).toBe(11)
+    expect(sets.every((set) => [
+      'staunton', 'carved', 'outline', 'neo', 'bold', 'geometric',
+      'paper', 'aurora', 'emeraude', 'rosewood', 'givre',
+    ].includes(set))).toBe(true)
     expect(new Set(signatures).size).toBe(SKINS.length)
     for (const skin of SKINS) {
       expect(skin.signature.length).toBeGreaterThan(3)
       expect(skin.pieceAccent).toMatch(/^#[0-9a-f]{6}$/i)
+    }
+  })
+
+  it('chaque skin a des couleurs de plateau et des ornements distincts', () => {
+    // Les paires (light, dark) doivent être uniques : deux skins ne partagent
+    // pas la même palette de cases.
+    const palettes = SKINS.map((s) => `${s.light}|${s.dark}`)
+    expect(new Set(palettes).size).toBe(SKINS.length)
+    // Les accents de pièces (ornements) sont des couleurs valides ; deux skins
+    // peuvent partager un accent (ex. aurora et givre : #38bdf8).
+    for (const skin of SKINS) {
+      expect(skin.pieceAccent).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(skin.light).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(skin.dark).toMatch(/^#[0-9a-f]{6}$/i)
     }
   })
 

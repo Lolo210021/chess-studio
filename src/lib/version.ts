@@ -11,7 +11,7 @@
  *
  * Studio Engine et Maestro suivent leurs propres politiques, indépendantes.
  */
-export const APP_VERSION = '0.9.3'
+export const APP_VERSION = '0.9.3B'
 export const APP_VERSION_SUFFIX = 'alpha'
 export const APP_CODENAME = 'Salle de Bal'
 export { STUDIO_ENGINE_VERSION } from '../engine/studio/types'
@@ -27,6 +27,18 @@ export interface VersionEntry {
 
 /** Historique complet de l'application, du plus récent au plus ancien. */
 export const CHANGELOG: VersionEntry[] = [
+  {
+    version: '0.9.3B',
+    date: 'version courante',
+    highlights: [
+      'Cavalier refait : silhouette redessinée dans les familles de pièces',
+      'Salon d’analyse `/analyse` enrichi : bouton « Revue de partie » directement dans l’analyseur et export PGN annoté de la partie explorée',
+      'Statistiques de la partie chargée dans le salon d’analyse',
+      'Openings trainer expérimental dans le salon d’analyse : jusqu’à trois coups théoriques cliquables depuis le livre local',
+      'Alertes de moments clés en direct : nouveau réglage expérimental keyMomentsAlerts (désactivé par défaut) pour être alerté des moments décisifs pendant la partie',
+      'Improvements mobile : interface tactile affûtée (onglets, feuille de menu, échiquier pleine largeur)',
+    ],
+  },
   {
     version: '0.9.3',
     date: 'version courante',

@@ -225,6 +225,8 @@ export interface Settings {
   fulguranceTelemetry: boolean
   /** Expérimental : chronométrage du temps passé par coup, affiché dans la partie. */
   moveTiming: boolean
+  /** Expérimental : alertes de moments clés en direct pendant la partie. */
+  keyMomentsAlerts: boolean
 }
 
 export interface PuzzleStats {

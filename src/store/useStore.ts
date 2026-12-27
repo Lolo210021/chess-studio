@@ -32,6 +32,7 @@ const DEFAULT_SETTINGS: Settings = {
   dailyPuzzle: false,
   fulguranceTelemetry: false,
   moveTiming: false,
+  keyMomentsAlerts: false,
 }
 
 const DEFAULT_STATS: LocalStats = {

@@ -1,6 +1,6 @@
 # Chess Studio
 
-> **Work in progress.** Chess Studio évolue en continu (version alpha **0.9.3**) : rien n'est figé, les
+> **Work in progress.** Chess Studio évolue en continu (version alpha **0.9.3B**) : rien n'est figé, les
 > fonctionnalités peuvent changer d'une version à l'autre. Le chantier en cours est la **fusion Studio Engine
 > ↔ Stockfish** (Studio Engine 5) — le contrat commun est posé, la greffe progressive se fait mesure après
 > mesure ; voir [`docs/engine-fusion.md`](docs/engine-fusion.md).
@@ -28,7 +28,7 @@ npm run preview    # sert dist/ sur http://localhost:4173
 
 - **Jouer** : 60 bots — dont la catégorie « Humain » avec la famille **CX 1.1** (jeu non parfait : temps de réaction, erreurs plausibles, mats ratés, variété d'ouverture et conscience de finale) et ses tempéraments — **CX Sacrifice** (gambits), **CX Rempart** (défensif, ne laisse rien en prise), **CX Flamme** (attaquant, échecs et pression sur le roi) — et 10 personnalités de moteur, 2 modes (vs bot, deux joueurs), 12 accents, départs alternatifs, horloges, annulation, indice, copie FEN/PGN, partage de position par lien, sauvegarde automatique.
 
-- **Revue et analyse** : revue de partie post-partie avec précision par camp et moments clés cliquables, flèches/cercles sur le plateau, import PGN multi-parties et salon `/analyse` pour explorer une position FEN ou une partie avec évaluation moteur en direct.
+- **Revue et analyse** : revue de partie post-partie avec précision par camp et moments clés cliquables, flèches/cercles sur le plateau, import PGN multi-parties et salon `/analyse` pour explorer une position FEN ou une partie avec évaluation moteur en direct — bouton **« Revue de partie » directement dans l'analyseur** et **export PGN annoté** de la partie explorée (0.9.3B).
 
 - **Parties et tournois** : correspondance asynchrone par échange de PGN, tournoi Swiss local avec classement Buchholz et premoves par URL (`?premove=e2e4`).
 
@@ -42,11 +42,11 @@ npm run preview    # sert dist/ sur http://localhost:4173
 
 - **FULGURANCE (moteur anti-latence)** : couche anti-latence du jeu — coups légaux pré-calculés pour la position courante et chaque position fille (le clic ne déclenche jamais de calcul), application optimiste du coup avant envoi, file d'envoi asynchrone qui ne bloque jamais le fil principal et réception idempotente. Intégré au jeu local et au jeu en ligne.
 
-- **Onze skins de plateau** avec un jeu de pièces dédié et une **pièce signature** (joyau, nœud de bois, anneau, perle, œil de lune, facettes, encre, cristal, émeraude, palissandre, givre). Jeu de pièces redessiné en 0.9.2 (cavalier reconstruit, socles harmonisés). Détails : [`docs/SKINS.md`](docs/SKINS.md).
+- **Onze skins de plateau** avec un jeu de pièces dédié et une **pièce signature** (joyau, nœud de bois, anneau, perle, œil de lune, facettes, encre, cristal, émeraude, palissandre, givre). Jeu de pièces redessiné en 0.9.2 (socles harmonisés) et **cavalier refait en 0.9.3B**. Détails : [`docs/SKINS.md`](docs/SKINS.md).
 
 - **Puzzles** : plus de 3 400 problèmes intégrés et générés (mats, fourchettes, promotions — les puzzles générés incluent des variantes miroir et sont mélangés à chaque régénération), progression, filtres, indices, score local, **Puzzle Sprint 3 minutes** avec enchaînement automatique.
 
-- **Expérimental** : modèle de synthèse local (résumé de fin de partie, explication du dernier coup), mode focus, puzzle du jour, **télémétrie FULGURANCE** (compteurs anti-latence réels dans la partie) et **chronométrage par coup** (temps réel entre deux coups). Tout est désactivé par défaut.
+- **Expérimental** : modèle de synthèse local (résumé de fin de partie, explication du dernier coup), mode focus, puzzle du jour, **télémétrie FULGURANCE** (compteurs anti-latence réels dans la partie), **chronométrage par coup** (temps réel entre deux coups), **openings trainer** (travail des lignes d'ouverture contre le livre local) et **alertes de moments clés en direct** (réglage `keyMomentsAlerts`, 0.9.3B). Tout est désactivé par défaut.
 
 - **Ouvertures** : livre local de 20 lignes, nom d'ouverture, **coups théoriques cliquables** dans la partie, badges de théorie et classification qui exclut le livre de la précision.
 
@@ -97,7 +97,7 @@ Chaque plateforme a **sa propre release** GitHub contenant uniquement les fichie
 - **`.tar.gz` (Linux)** : archive à extraire ; alternative à l'AppImage. Le paquet **`.deb` (amd64)** est également publié dans la release Linux.
 - **`.dmg` (macOS)** : image disque — l'ouvrir et glisser Chess Studio dans Applications. Signé **ad-hoc** (non notarisé) : clic droit → Ouvrir au premier lancement.
 
-Tous les desktops chargent la même app web `dist/` via Electron (`desktop/main.cjs`, hash router → aucun serveur, aucune donnée envoyée). Version **0.9.3** publiée : [`android-v0.9.3`](https://github.com/Lolo210021/chess-studio/releases/tag/android-v0.9.3), [`linux-v0.9.3`](https://github.com/Lolo210021/chess-studio/releases/tag/linux-v0.9.3), [`macos-v0.9.3`](https://github.com/Lolo210021/chess-studio/releases/tag/macos-v0.9.3) — construites localement.
+Tous les desktops chargent la même app web `dist/` via Electron (`desktop/main.cjs`, hash router → aucun serveur, aucune donnée envoyée). Version **0.9.3** publiée : [`android-v0.9.3`](https://github.com/Lolo210021/chess-studio/releases/tag/android-v0.9.3), [`linux-v0.9.3`](https://github.com/Lolo210021/chess-studio/releases/tag/linux-v0.9.3), [`macos-v0.9.3`](https://github.com/Lolo210021/chess-studio/releases/tag/macos-v0.9.3) — construites localement. La version **0.9.3B** est en cours de développement : aucune release publiée pour l'instant.
 
 > Le site de présentation (dossier `website/`) vit désormais **hors du dépôt**, dans `~/Chess Studio Extras/website` — Chess Studio ne versionne que l'application.
 
@@ -108,7 +108,7 @@ Une version Android de Chess Studio est disponible sous forme d'APK généré vi
 - **Fichier** : `android/app/build/outputs/apk/debug/app-debug.apk` (~19 Mo)
 - **Construction automatisée** : `./scripts/android-build.sh` (build web → `www/` → `npx cap sync` → correctif Java 17 → `assembleDebug`)
 - **Prérequis** : JDK 17 (`brew install openjdk@17`), Android SDK (`~/Library/Android/sdk`), et `android/local.properties` pointant vers lui
-- **Version** : `versionName` suit la version de l'app (`0.9.3`) — voir `android/app/build.gradle`
+- **Version** : `versionName` suit la version de l'app (`0.9.3B`, `versionCode 88`) — voir `android/app/build.gradle`
 - **Installation** : `adb install android/app/build/outputs/apk/debug/app-debug.apk`
 
 > Note : Ce build est debug. Pour un release APK, une configuration de signature (keystore) est nécessaire.

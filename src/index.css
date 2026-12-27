@@ -593,7 +593,34 @@ html[data-anim='aucune'] .animate-move { animation: none !important; transition:
   .app-mobile-header {
     padding-top: calc(0.4rem + env(safe-area-inset-top, 0px));
   }
+  /* Contrôles tactiles : cibles plus larges pour le pouce. */
   .icon-btn { height: 2.2rem; width: 2.2rem; }
+  .undo-btn { height: 2.2rem; padding-inline: 0.75rem; }
+  /* Barre de navigation de partie : espacement resserré, wrap propre. */
+  .play-layout .flex.flex-wrap.items-center.gap-1[role='navigation'] {
+    gap: 0.35rem;
+  }
+  /* Revue de partie : footer aligné, boutons pleine largeur sur mobile. */
+  .review-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  .review-footer .btn,
+  .review-footer .btn-primary,
+  .review-footer .btn-secondary {
+    width: 100%;
+    justify-content: center;
+  }
+  /* Cartes blanche/noir de la revue : une colonne sur mobile. */
+  .review-side-card {
+    padding: 0.75rem;
+  }
+  /* Moments clés : cibles tactiles plus larges. */
+  .review-key-moment {
+    min-height: 2.5rem;
+    padding-block: 0.5rem;
+  }
 }
 /* En portrait, l'échiquier occupe toute la largeur (le budget vertical
    100dvh reste appliqué en paysage). */

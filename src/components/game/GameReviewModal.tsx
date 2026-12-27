@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { EngineAnalysis, MoveClassification } from '../../types'
 import { reviewGame, type GameReview } from '../../lib/gameReview'
 import { useI18n } from '../../lib/i18n'
-import { ClassificationCount, MoveBadge } from '../analysis/MoveBadge'
+import { BadgeLegend, ClassificationCount, MoveBadge } from '../analysis/MoveBadge'
 import { MoveHistory } from './MoveHistory'
 import { Button } from '../ui/Button'
 import { useDialogFocus } from '../ui/useDialogFocus'
@@ -17,6 +17,8 @@ interface Props {
   analyze: (fen: string) => Promise<EngineAnalysis[] | null>
   /** Sauter l'échiquier au coup demandé (ply 1-based, comme MoveReview.ply). */
   onSelectMove: (ply: number) => void
+  /** Appelé lorsque l'analyse est terminée et la revue disponible. */
+  onReview?: (review: GameReview) => void
   onClose: () => void
 }
 
@@ -25,6 +27,7 @@ const COUNT_ORDER: MoveClassification[] = [
   'imprecision', 'erreur', 'gaffe', 'coupManque', 'force',
 ]
 
+/** Carte de précision d'un camp : label, accuracy, ACPL, compteurs de coups. */
 function SideCard({ label, accuracy, acpl, counts }: {
   label: string
   accuracy: number
@@ -33,7 +36,7 @@ function SideCard({ label, accuracy, acpl, counts }: {
 }) {
   const { t } = useI18n()
   return (
-    <div className="panel p-3 text-left">
+    <div className="panel review-side-card p-3 text-left">
       <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)]">{label}</p>
       <p className="mt-1 flex items-baseline gap-2">
         <span className="mono text-[26px] font-semibold leading-none" style={{ color: 'var(--accent)' }}>
@@ -50,13 +53,23 @@ function SideCard({ label, accuracy, acpl, counts }: {
   )
 }
 
+/** Titre de section de la revue, avec filet discret. */
+function SectionTitle({ children }: { children: ReactNode }) {
+  return (
+    <div className="mb-2 flex items-center gap-2">
+      <h3 className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)]">{children}</h3>
+      <span className="h-px flex-1" style={{ background: 'var(--border)' }} aria-hidden />
+    </div>
+  )
+}
+
 /**
  * Revue de partie post-partie : précision et ACPL par camp (formule Lichess),
  * compteurs de coups classés, moments clés cliquables et historique annoté.
- * L'analyse moteur est lancee à l'ouverture, avec progression et annulation ;
+ * L'analyse moteur est lancée à l'ouverture, avec progression et annulation ;
  * fermer la fenêtre arrête le calcul.
  */
-export function GameReviewModal({ open, moves, startFen, analyze, onSelectMove, onClose }: Props) {
+export function GameReviewModal({ open, moves, startFen, analyze, onSelectMove, onReview, onClose }: Props) {
   const { t } = useI18n()
   const dialogRef = useDialogFocus(open, onClose)
   const [review, setReview] = useState<GameReview | null>(null)
@@ -64,6 +77,8 @@ export function GameReviewModal({ open, moves, startFen, analyze, onSelectMove, 
   const [running, setRunning] = useState(false)
   const analyzeRef = useRef(analyze)
   analyzeRef.current = analyze
+  const onReviewRef = useRef(onReview)
+  onReviewRef.current = onReview
   const stoppedRef = useRef(false)
 
   useEffect(() => {
@@ -82,6 +97,7 @@ export function GameReviewModal({ open, moves, startFen, analyze, onSelectMove, 
       if (stoppedRef.current) return
       setReview(result)
       setRunning(false)
+      onReviewRef.current?.(result)
     }).catch(() => {
       if (stoppedRef.current) return
       setRunning(false)
@@ -135,25 +151,28 @@ export function GameReviewModal({ open, moves, startFen, analyze, onSelectMove, 
           )}
 
           {review && (
-            <div className="space-y-4">
+            <div className="space-y-5">
               {!review.complete && (
                 <p className="rounded-[8px] px-2.5 py-2 text-[11.5px]" style={{ background: 'var(--accent-soft)', color: 'var(--text-soft)' }}>
-                  {t('review.partial')}                </p>
+                  {t('review.partial')}
+                </p>
               )}
-              <div className="grid grid-cols-2 gap-3">
+
+              {/* Cartes blanches/noires : responsives, une colonne sur mobile */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <SideCard label={t('review.white')} accuracy={review.white.accuracy} acpl={review.white.acpl} counts={review.white.counts} />
                 <SideCard label={t('review.black')} accuracy={review.black.accuracy} acpl={review.black.acpl} counts={review.black.counts} />
               </div>
 
               {review.critical.length > 0 && (
-                <div>
-                  <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)]">{t('review.keyMoments')}</p>
+                <section>
+                  <SectionTitle>{t('review.keyMoments')}</SectionTitle>
                   <div className="space-y-1">
                     {review.critical.map((m) => (
                       <button
                         key={m.ply}
                         type="button"
-                        className="flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-left hover:bg-[var(--accent-soft)]"
+                        className="review-key-moment flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-left hover:bg-[var(--accent-soft)]"
                         onClick={() => onSelectMove(m.ply)}
                       >
                         <MoveBadge classification={m.classification} size="sm" />
@@ -163,20 +182,26 @@ export function GameReviewModal({ open, moves, startFen, analyze, onSelectMove, 
                       </button>
                     ))}
                   </div>
-                </div>
+                </section>
               )}
 
-              <div>
-                <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)]">{t('review.allMoves')}</p>
+              <section>
+                <SectionTitle>{t('review.allMoves')}</SectionTitle>
                 <div className="max-h-56 overflow-y-auto rounded-[10px] border border-[var(--border)] p-2">
                   <MoveHistory moves={moves} currentPly={0} onSelect={onSelectMove} badges={badges} />
                 </div>
-              </div>
+              </section>
+
+              {/* Légende des badges */}
+              <section>
+                <SectionTitle>{t('review.legend')}</SectionTitle>
+                <BadgeLegend />
+              </section>
             </div>
           )}
         </div>
 
-        <div className="flex gap-2 border-t border-[var(--border)] p-4">
+        <div className="review-footer flex items-center justify-end gap-2 border-t border-[var(--border)] p-4">
           {running && <Button onClick={onClose}>{t('review.cancel')}</Button>}
           {!running && <Button variant="primary" onClick={onClose}>{t('review.close')}</Button>}
         </div>
