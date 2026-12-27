@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js'
 import type { GameRecord } from '../types'
+import { validatePgnHeaders } from './chessUtils'
 
 /**
  * Import PGN — analyse libre de parties venues de l'extérieur.
@@ -64,6 +65,16 @@ function headerValue(pgn: string, name: string): string | null {
 /** Convertit un PGN en partie importée, ou renvoie l'erreur de lecture. */
 export function parsePgnGame(pgn: string): ImportedPgnGame {
   const game = new Chess()
+  const headerError = validatePgnHeaders(pgn)
+  if (headerError) {
+    return {
+      pgn,
+      moves: [],
+      finalFen: game.fen(),
+      result: 'unfinished',
+      error: headerError,
+    }
+  }
   try {
     game.loadPgn(pgn, { strict: false })
   } catch (e) {

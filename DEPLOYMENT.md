@@ -39,8 +39,8 @@ Le routage utilise `createHashRouter` : aucune réécriture d'URL n'est requise.
 
 ## 6. Version et releases
 
-La version courante de cette copie est **0.10.2 alpha**, avec le build natif
-commun **91**. Le schéma SemVer et le processus de release sont documentés dans
+La version courante de cette copie est **0.10.3 alpha**, avec le build natif
+commun **92**. Le schéma SemVer et le processus de release sont documentés dans
 [`docs/RELEASES.md`](docs/RELEASES.md). Les releases GitHub sont au niveau du
 dépôt, pas d'une branche ; aucun build local ne supprime ou ne publie de
 release.

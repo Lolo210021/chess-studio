@@ -41,9 +41,46 @@ export function tryMove(game: Chess, uci: string): ReturnType<Chess['move']> | n
   }
 }
 
+const PGN_TAG_PAIR = /^\[([A-Za-z0-9_]+)\s+"((?:\\.|[^"\\])*)"\]$/
+const PGN_RESULTS = new Set(['1-0', '0-1', '1/2-1/2', '*'])
+
+/** Valide la syntaxe des en-têtes PGN sans rejeter les parties sans en-têtes. */
+export function validatePgnHeaders(pgn: string): string | null {
+  const headers = new Map<string, string>()
+  let inMovetext = false
+  for (const line of pgn.split(/\r?\n/)) {
+    const trimmed = line.trim()
+    if (!trimmed) continue
+    if (!inMovetext && trimmed.startsWith('[')) {
+      const match = trimmed.match(PGN_TAG_PAIR)
+      if (!match) return `En-tête PGN invalide : ${trimmed}`
+      headers.set(match[1], match[2])
+      continue
+    }
+    if (trimmed.startsWith(';')) continue
+    inMovetext = true
+  }
+
+  const result = headers.get('Result')
+  if (result && !PGN_RESULTS.has(result)) return `Résultat PGN inconnu : ${result}`
+  const setup = headers.get('SetUp')
+  const fen = headers.get('FEN')
+  if (setup && setup !== '0' && setup !== '1') return `SetUp PGN invalide : ${setup}`
+  if (setup === '1' && !fen) return 'Un PGN avec SetUp 1 doit contenir un en-tête FEN.'
+  if (fen) {
+    try {
+      new Chess(fen)
+    } catch {
+      return 'L’en-tête FEN du PGN est invalide.'
+    }
+  }
+  return null
+}
+
 /** Parse un PGN avec tolérance d’erreur. Renvoie null si illisible. */
 export function parsePgn(pgn: string): { history: string[]; headers: Record<string, string> } | null {
   if (!pgn || !pgn.trim()) return null
+  if (validatePgnHeaders(pgn)) return null
   try {
     const game = new Chess()
     game.loadPgn(pgn, { strict: false })
@@ -121,6 +158,28 @@ export function validatePosition(fen: string): string | null {
   }
   if (whiteKings !== 1) return 'La position doit contenir exactement un roi blanc.'
   if (blackKings !== 1) return 'La position doit contenir exactement un roi noir.'
+
+  const castling = parts[2]
+  if (castling !== '-') {
+    if (!/^[KQkq]+$/.test(castling) || new Set(castling).size !== castling.length) {
+      return 'FEN invalide : les droits de roque doivent être uniques et limités à K, Q, k ou q.'
+    }
+    const pieceAt = (square: string) => board[8 - Number(square[1])]?.[square.charCodeAt(0) - 97]
+    const requirements = [
+      { right: 'K', color: 'w', king: 'e1', rook: 'h1' },
+      { right: 'Q', color: 'w', king: 'e1', rook: 'a1' },
+      { right: 'k', color: 'b', king: 'e8', rook: 'h8' },
+      { right: 'q', color: 'b', king: 'e8', rook: 'a8' },
+    ] as const
+    for (const requirement of requirements) {
+      if (!castling.includes(requirement.right)) continue
+      const king = pieceAt(requirement.king)
+      const rook = pieceAt(requirement.rook)
+      if (king?.color !== requirement.color || king?.type !== 'k' || rook?.color !== requirement.color || rook?.type !== 'r') {
+        return `Roque incohérent : le droit ${requirement.right} exige le roi et la tour sur ${requirement.king}/${requirement.rook}.`
+      }
+    }
+  }
 
   if (ep !== '-') {
     const file = ep.charCodeAt(0) - 97
@@ -312,7 +371,10 @@ export function forkMotif(fen: string, uci: string): ForkMotif {
   if (!move) return miss
   const board = game.board() as unknown as BoardCell[][]
   const enemy = move.color === 'w' ? 'b' : 'w'
-  const attacked = attackedSquares(board, move.to, { color: move.color, type: move.piece })
+  // chess.js conserve piece: 'p' après une promotion ; il faut analyser la
+  // pièce réellement présente sur la case d’arrivée (q, r, b ou n).
+  const movedPiece = move.promotion ?? move.piece
+  const attacked = attackedSquares(board, move.to, { color: move.color, type: movedPiece })
     .filter((sq) => {
       const cell = board[8 - Number(sq[1])][FILES.indexOf(sq[0])]
       return Boolean(cell && cell.color === enemy && MOTIF_PIECES.includes(cell.type))

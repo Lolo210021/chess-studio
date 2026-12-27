@@ -3,15 +3,15 @@
  *
  * POLITIQUE DE VERSION (alpha) — une version applicative unique, au format
  * SemVer `MAJOR.MINOR.PATCH`, sans suffixe de plateforme :
- *  - correction ou révision     → +0.0.1 (ex. 0.10.2 → 0.10.3) ;
+ *  - correction ou révision     → +0.0.1 (ex. 0.10.3 → 0.10.4) ;
  *  - fonctionnalité / refonte   → +0.1.0 (ex. 0.10.x → 0.11.0) ;
  *  - le chiffre majeur reste 0 tant que le projet n'est pas déclaré stable.
  * `APP_BUILD_NUMBER` est le compteur natif commun à Android et Apple : il
  * augmente à chaque build natif, indépendamment du numéro SemVer affiché.
  * Studio Engine et Maestro suivent leurs propres politiques, indépendantes.
  */
-export const APP_VERSION = '0.10.2'
-export const APP_BUILD_NUMBER = 91
+export const APP_VERSION = '0.10.3'
+export const APP_BUILD_NUMBER = 92
 export const APP_VERSION_SUFFIX = 'alpha'
 export const APP_CODENAME = 'Salle de Bal'
 export { STUDIO_ENGINE_VERSION } from '../engine/studio/types'
@@ -28,8 +28,17 @@ export interface VersionEntry {
 /** Historique complet de l'application, du plus récent au plus ancien. */
 export const CHANGELOG: VersionEntry[] = [
   {
-    version: '0.10.2',
+    version: '0.10.3',
     date: 'version courante',
+    highlights: [
+      'Validation FEN renforcée : les droits de roque doivent correspondre au roi et aux tours présents',
+      'Import PGN durci : en-têtes malformés, résultats inconnus et couples SetUp/FEN incohérents refusés',
+      'Fourchettes de promotion analysées avec la pièce promue, et droits de roque impossibles supprimés des puzzles miroirs',
+    ],
+  },
+  {
+    version: '0.10.2',
+    date: 'génération précédente',
     highlights: [
       'Quiescence corrigée : pat, matériel insuffisant et répétition triple renvoient toujours un score nul, même après une capture ou une parade',
       'Tests de non-régression avec évaluateur non nul pour vérifier qu’aucune position nulle n’est évaluée comme une position ordinaire',

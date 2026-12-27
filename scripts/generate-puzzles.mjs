@@ -341,7 +341,7 @@ for (const [fa, fb] of [['a', 'b'], ['b', 'c'], ['c', 'd'], ['d', 'e'], ['e', 'f
 // --- Variabilité : variantes en miroir (a↔h) + mélange à graine datée ---
 // Les motifs de base sont déterministes ; pour ne pas retomber toujours sur
 // les mêmes puzzles, on ajoute à chaque motif une variante miroir
-// (colonnes inversées, roques et case en passant adaptés), on ne garde que
+// (colonnes inversées, roques impossibles supprimés, case en passant adaptée), on ne garde que
 // les miroirs qui passent la même validation que les motifs, puis on mélange.
 const mirrorSquare = (sq) => FILES[7 - FILES.indexOf(sq[0])] + sq.slice(1)
 const mirrorUci = (u) => mirrorSquare(u.slice(0, 2)) + mirrorSquare(u.slice(2, 4)) + (u[4] || '')
@@ -349,11 +349,10 @@ const mirrorFen = (fen) => {
   const fields = fen.split(' ')
   // miroir de chaque rangée : renverser la chaîne préserve les chiffres de cases vides
   fields[0] = fields[0].split('/').map((r) => [...r].reverse().join('')).join('/')
-  if (fields[2] && fields[2] !== '-') {
-    fields[2] = fields[2]
-      .replace(/K/g, 'x').replace(/Q/g, 'K').replace(/x/g, 'Q')
-      .replace(/k/g, 'y').replace(/q/g, 'k').replace(/y/g, 'q')
-  }
+  // Un miroir horizontal déplace les rois hors des cases e1/e8 : les droits
+  // de roque standard ne sont plus représentables. Les supprimer évite de
+  // produire des FEN impossibles que chess.js accepte pourtant silencieusement.
+  fields[2] = '-'
   if (fields[3] && fields[3] !== '-') fields[3] = mirrorSquare(fields[3])
   return fields.join(' ')
 }

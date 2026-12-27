@@ -203,7 +203,7 @@ export const GENERATED_PUZZLES: Puzzle[] = [
   {
     "id": "g016",
     "title": "Attaque du point f7 (mat du berger)",
-    "fen": "r1bkqb1r/ppp1pppp/2n2n2/Q2p4/3P1B2/8/PPP1PPPP/RN1K1BNR w QKqk - 0 1",
+    "fen": "r1bkqb1r/ppp1pppp/2n2n2/Q2p4/3P1B2/8/PPP1PPPP/RN1K1BNR w - - 0 1",
     "turn": "w",
     "solution": [
       "a5c7"
@@ -2218,7 +2218,7 @@ export const GENERATED_PUZZLES: Puzzle[] = [
   {
     "id": "g171",
     "title": "Attaque du point f7 (sans cavalier f6)",
-    "fen": "rnbkqb1r/ppp1pppp/5n2/Q2p4/3P1B2/8/PPP1PPPP/RN1K1BNR w QKqk - 0 1",
+    "fen": "rnbkqb1r/ppp1pppp/5n2/Q2p4/3P1B2/8/PPP1PPPP/RN1K1BNR w - - 0 1",
     "turn": "w",
     "solution": [
       "a5c7"
