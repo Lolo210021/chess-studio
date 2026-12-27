@@ -18,6 +18,7 @@ function I18nRoot({ children }: { children: React.ReactNode }) {
 const HomePage = lazy(() => import('./pages/Home'))
 const PlayPage = lazy(() => import('./pages/Play'))
 const PuzzlesPage = lazy(() => import('./pages/Puzzles'))
+const TrainingPage = lazy(() => import('./pages/Training'))
 const CreatorPage = lazy(() => import('./pages/Creator'))
 const SettingsPage = lazy(() => import('./pages/Settings'))
 const StudioEnginePage = lazy(() => import('./pages/StudioEngine'))
@@ -38,6 +39,7 @@ const router = createHashRouter([
       { index: true, element: <HomePage /> },
       { path: 'jouer', element: <PlayPage /> },
       { path: 'puzzles', element: <PuzzlesPage /> },
+      { path: 'entrainement', element: <TrainingPage /> },
       { path: 'createur', element: <CreatorPage /> },
       { path: 'bibliotheque', element: <LibraryPage /> },
       { path: 'parametres', element: <SettingsPage /> },

@@ -46,6 +46,8 @@ npm run preview    # sert dist/ sur http://localhost:4173
 
 - **Puzzles** : plus de 3 400 problèmes intégrés et générés (mats, fourchettes, promotions — les puzzles générés incluent des variantes miroir et sont mélangés à chaque régénération), progression, filtres, indices, score local, **Puzzle Sprint 3 minutes** avec enchaînement automatique.
 
+- **Entraînement adaptatif** : nouvelle page `/entrainement` qui choisit trois puzzles à partir des erreurs de parties récentes, du taux de réussite et des puzzles déjà résolus. Session jouable avec réponses adverses, indices, score et historique local des 50 dernières sessions.
+
 - **Expérimental** : modèle de synthèse local (résumé de fin de partie, explication du dernier coup), mode focus, puzzle du jour, **télémétrie FULGURANCE** (compteurs anti-latence réels dans la partie), **chronométrage par coup** (temps réel entre deux coups), **openings trainer** (travail des lignes d'ouverture contre le livre local) et **alertes de moments clés en direct** (réglage `keyMomentsAlerts`, 0.9.3B). Tout est désactivé par défaut.
 
 - **Ouvertures** : livre local de 20 lignes, nom d'ouverture, **coups théoriques cliquables** dans la partie, badges de théorie et classification qui exclut le livre de la précision.

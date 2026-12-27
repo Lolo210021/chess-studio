@@ -53,6 +53,7 @@ export default function HomePage() {
     { to: '/enligne', eyebrow: t('home.f3.eyebrow'), title: t('home.f3.title'), desc: t('home.f3.desc'), icon: 'globe' },
     { to: '/compte', eyebrow: t('home.f4.eyebrow'), title: t('home.f4.title'), desc: t('home.f4.desc'), icon: 'user' },
     { to: '/parametres', eyebrow: t('home.f5.eyebrow'), title: t('home.f5.title'), desc: t('home.f5.desc', { count: SKINS.length }), icon: 'palette' },
+    { to: '/entrainement', eyebrow: t('home.f6.eyebrow'), title: t('home.f6.title'), desc: t('home.f6.desc'), icon: 'chart' },
   ]
 
   return (

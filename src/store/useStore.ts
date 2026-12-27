@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { EvalSummary, GameRecord, LocalStats, Puzzle, Settings } from '../types'
+import type { EvalSummary, GameRecord, LocalStats, Puzzle, Settings, TrainingSessionRecord } from '../types'
 
 const DEFAULT_SETTINGS: Settings = {
   language: 'fr',
@@ -57,6 +57,8 @@ interface AppState {
   games: GameRecord[]
   customPuzzles: Puzzle[]
   stats: LocalStats
+  /** Historique local des sessions d’entraînement adaptatif. */
+  trainingSessions: TrainingSessionRecord[]
   /** Dernière partie en cours (sauvegarde automatique) */
   currentGame: GameRecord | null
   externalEngines: ExternalEngineConfig[]
@@ -74,6 +76,7 @@ interface AppState {
   importCustomPuzzles: (ps: Puzzle[]) => void
   /** Compte une tentative de puzzle (à la résolution ou à l’abandon). */
   recordPuzzleAttempt: (solved: boolean, puzzleId: string, difficulty?: string) => void
+  recordTrainingSession: (session: TrainingSessionRecord) => void
   recordGameResult: (result: 'white' | 'black' | 'draw', playerColor: 'white' | 'black', botLevel: number, botElo: number) => void
   resetStats: () => void
   /** Restaure tous les réglages par défaut sans toucher aux parties ni aux puzzles. */
@@ -87,6 +90,7 @@ export const useStore = create<AppState>()(
       games: [],
       customPuzzles: [],
       stats: JSON.parse(JSON.stringify(DEFAULT_STATS)) as LocalStats,
+      trainingSessions: [],
       currentGame: null,
       externalEngines: [],
       account: null,
@@ -122,6 +126,7 @@ export const useStore = create<AppState>()(
           }
           return { stats: st }
         }),
+      recordTrainingSession: (session) => set((s) => ({ trainingSessions: [session, ...s.trainingSessions].slice(0, 50) })),
       recordGameResult: (result, playerColor, botLevel, botElo) =>
         set((s) => {
           const st: LocalStats = JSON.parse(JSON.stringify(s.stats))
@@ -154,7 +159,7 @@ export const useStore = create<AppState>()(
 
 /** Migration pure de l'état persisté : comble les champs manquants (testée unitairement). */
 export function migratePersistedState(persisted: unknown): Partial<AppState> {
-  const p = (persisted ?? {}) as { settings?: Partial<Settings>; stats?: Partial<LocalStats>; games?: GameRecord[] }
+  const p = (persisted ?? {}) as { settings?: Partial<Settings>; stats?: Partial<LocalStats>; games?: GameRecord[]; trainingSessions?: TrainingSessionRecord[] }
   const stats = p.stats ?? {}
   const rawPuzzles = (stats.puzzles ?? {}) as Partial<LocalStats['puzzles']>
   const solvedIds = Array.isArray(rawPuzzles.solvedIds)
@@ -167,6 +172,7 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
     : {}
   return {
     ...(p as object),
+    trainingSessions: Array.isArray(p.trainingSessions) ? p.trainingSessions : [],
     settings: { ...DEFAULT_SETTINGS, ...(p.settings ?? {}) },
     stats: {
       gamesPlayed: 0, wins: 0, losses: 0, draws: 0, strongestBotBeaten: null,

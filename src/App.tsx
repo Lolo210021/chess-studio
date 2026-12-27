@@ -14,6 +14,7 @@ const NAV: { labelKey: string; items: { to: string; labelKey: string; icon: Icon
     items: [
       { to: '/', labelKey: 'app.nav.accueil', icon: 'knight' },
       { to: '/puzzles', labelKey: 'app.nav.puzzles', icon: 'target' },
+      { to: '/entrainement', labelKey: 'app.nav.entrainement', icon: 'chart' },
       { to: '/bibliotheque', labelKey: 'app.nav.bibliotheque', icon: 'book' },
     ],
   },

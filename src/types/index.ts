@@ -102,6 +102,15 @@ export interface GameRecord {
   playerMoves: number
 }
 
+export interface TrainingSessionRecord {
+  id: string
+  startedAt: number
+  finishedAt: number
+  puzzleIds: string[]
+  solved: number
+  total: number
+}
+
 export interface Puzzle {
   id: string
   title: string

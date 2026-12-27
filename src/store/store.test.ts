@@ -172,6 +172,15 @@ describe('migration de la persistance', () => {
     expect(migrated.stats?.ratingHistory).toEqual([800])
   })
 
+  it('enregistre l’historique des sessions d’entraînement et migre les anciens états', () => {
+    useStore.setState({ trainingSessions: [] })
+    const session = { id: 's1', startedAt: 1, finishedAt: 2, puzzleIds: ['p01'], solved: 1, total: 1 }
+    useStore.getState().recordTrainingSession(session)
+    expect(useStore.getState().trainingSessions).toEqual([session])
+    expect(migratePersistedState({ trainingSessions: null }).trainingSessions).toEqual([])
+    useStore.setState({ trainingSessions: [] })
+  })
+
   it('un état vide / null est géré', () => {
     const m = migratePersistedState(null)
     expect(m.stats?.rating).toBe(800)
