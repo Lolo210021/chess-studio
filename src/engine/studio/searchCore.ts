@@ -296,6 +296,10 @@ export function quiesce3(
   ply: number,
 ): number {
   ctx.nodes++
+  // Une capture ou une parade peut terminer la partie dans la quiescence.
+  // Ne jamais évaluer statiquement un pat, une répétition triple ou un
+  // matériel insuffisant : ces positions valent zéro pour les deux camps.
+  if (game.isDraw()) return 0
   const inCheck = game.isCheck()
   const stand = finiteScore(evalForTurn(ctx, game), 0)
 
