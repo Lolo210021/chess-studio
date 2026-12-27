@@ -285,4 +285,34 @@ describe('Play — annulation immédiate du coup', () => {
     await click(host.querySelector('button[role="tab"][aria-selected="false"]'))
     expect(byText('Annuler le coup')).toBeTruthy()
   })
+
+  it('garde les noms et les camps alignés sur l’orientation du plateau', async () => {
+    await openDuoGame()
+    const bars = () => host.querySelectorAll('.player-bar')
+    expect(bars()[0].textContent).toContain('Joueur 2')
+    expect(bars()[0].textContent).toContain('noirs')
+    expect(bars()[1].textContent).toContain('Joueur 1')
+    expect(bars()[1].textContent).toContain('blancs')
+
+    await click(host.querySelector('button[data-tip="Retourner (F)"]'))
+    expect(bars()[0].textContent).toContain('Joueur 1')
+    expect(bars()[0].textContent).toContain('blancs')
+    expect(bars()[1].textContent).toContain('Joueur 2')
+    expect(bars()[1].textContent).toContain('noirs')
+  })
+
+  it('laisse une sortie tactile visible du mode Zen', async () => {
+    await openDuoGame()
+    const zen = host.querySelector('button[aria-label="Mode zen"]') as HTMLButtonElement
+    expect(zen).toBeTruthy()
+    expect(zen.classList.contains('hidden')).toBe(false)
+    await click(zen)
+    expect(document.body.classList.contains('zen-mode')).toBe(true)
+
+    const quit = host.querySelector('button[aria-label="Quitter zen"]') as HTMLButtonElement
+    expect(quit).toBeTruthy()
+    expect(quit.classList.contains('hidden')).toBe(false)
+    await click(quit)
+    expect(document.body.classList.contains('zen-mode')).toBe(false)
+  })
 })

@@ -16,6 +16,7 @@
  */
 import { Chess } from 'chess.js'
 import type { Personality, StudioResult, StudioSearchOptions } from './types'
+import type { Evaluator } from './evaluator'
 import { createContext, evalForTurn, finiteScore, negamax3, orderMoves, MATE_SCORE } from './searchCore'
 import { TranspositionTable, MATE_THRESHOLD } from './transposition'
 import { TimeManager } from './time'
@@ -34,6 +35,12 @@ interface MoveScore {
 export class Searcher {
   private tt = new TranspositionTable()
   private time = new TimeManager()
+
+  /**
+   * Évaluateur injecté (étape 3 de la fusion, docs/engine-fusion.md) ;
+   * absent → évaluateur maison de la personnalité demandée.
+   */
+  constructor(private readonly evaluator?: Evaluator) {}
 
   stop(): void {
     this.time.requestStop()
@@ -73,7 +80,7 @@ export class Searcher {
     this.time.start(options.timeMs)
     this.tt.clear()
     this.lastRootBest = null
-    const ctx = createContext(personality, this.tt, this.time)
+    const ctx = createContext(personality, this.tt, this.time, undefined, this.evaluator)
     const maxDepth = options.depth ?? 3
     const staticRoot = finiteScore(evalForTurn(ctx, game), 0)
 
@@ -108,6 +115,7 @@ export class Searcher {
       if (!this.time.mayStartIteration(lastIterationMs)) break
       yield
       const iterationStart = Date.now()
+      const ttSnapshot = this.tt.snapshot()
       const iteration: MoveScore[] = []
       const aspiration = depth >= 3 ? 50 : Infinity
       const prevBest = bestLine[0]?.score
@@ -136,21 +144,19 @@ export class Searcher {
       }
 
       lastIterationMs = Math.max(1, Date.now() - iterationStart)
-      // Rien de mesuré du tout (abort immédiat) : on garde l'itération précédente.
-      if (iteration.length === 0) break
+      // Une itération incomplète est jetée en entier : ses scores partiels ne
+      // doivent jamais remplacer le dernier instantané complet, ni mélanger
+      // les coups, les PV et les rootMoves de deux profondeurs différentes.
+      if (iteration.length === 0 || !iterationComplete) {
+        this.tt.restore(ttSnapshot)
+        break
+      }
+      this.tt.commit(ttSnapshot)
       // Seuls les coups racine dont le sous-arbre a été entièrement recherché
-      // sont dans `iteration` (le coup interrompu n'est jamais ajouté). Une
-      // itération inachevée peut donc servir de classement provisoire, mais
-      // elle ne prétend jamais être complète et on n'approfondit pas après
-      // elle (sinon un stop externe était ignoré et les scores partiels
-      // écrasaient l'itération complète précédente).
+      // sont dans `iteration` (le coup interrompu n'est jamais ajouté).
       for (const line of iteration) measured.set(line.uci, line)
       bestLine = [...measured.values()].sort((a, b) => b.score - a.score)
       this.lastRootBest = bestLine[0].uci
-      if (!iterationComplete) {
-        reachedDepth = Math.max(reachedDepth, depth - 1)
-        break
-      }
       reachedDepth = depth
       if (Math.abs(bestLine[0].score) > MATE_THRESHOLD) break
     }

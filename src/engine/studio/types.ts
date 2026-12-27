@@ -2,7 +2,9 @@
  * Studio Engine — types partagés de l'architecture modulaire.
  *
  * Modules :
+ *  - types.ts      : types partagés, poids des personnalités, valeurs matérielles
  *  - evaluation.ts : évaluation positionnelle paramétrée par des poids
+ *  - evaluator.ts  : contrat `Evaluator` remplaçable + évaluateur maison
  *  - search.ts     : recherche (négamax alpha-bêta, approfondissement itératif)
  *  - engine.ts     : façade publique (ChessEngine) + benchmark mesuré
  *
@@ -18,6 +20,9 @@
  * backups/chess-studio-vX.Y.Z-studio-engine-N.M.0-*.zip.
  */
 export const STUDIO_ENGINE_VERSION = '5.0.0' // 5.0 : fusion Studio Engine ↔ Stockfish — contrat commun src/engine/unified.ts (score blancs, multi-variantes UCI chez Stockfish, PV SAN+UCI), voir docs/engine-fusion.md
+
+/** Valeurs matérielles (cp) — partagées par l'évaluation et l'ordonnancement. */
+export const PIECE_VALUES: Record<string, number> = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 }
 
 /** Personnalités influençant réellement l'évaluation et la recherche. */
 export type Personality =

@@ -1,6 +1,6 @@
 # Studio Engine — document de conception
 
-Version de ce document : 1.2 (correctifs d'audit sur 4.1.0).
+Version de ce document : 1.3 (évaluateur remplaçable — étape 3 de la fusion Studio Engine ↔ Stockfish).
 Statut : **référence de conception** — toute évolution majeure du moteur doit
 être validée contre les objectifs et critères ci-dessous, et ce document doit
 être mis à jour en même temps que le code.
@@ -23,9 +23,37 @@ Statut : **référence de conception** — toute évolution majeure du moteur do
 |---|---|---|
 | `transposition.ts` | table de transposition | classe dédiée, **capacité plafonnée** avec vieillissement, entrées `depth/flag/score/best`, scores de mat **ajustés par ply** |
 | `search.ts` | racine | approfondissement itératif, limite souple, **PV réelle** (meilleur enfant + prolongement TT, rejouée pour la légalité), rendu du **dernier niveau terminé** uniquement, aucun score fabriqué |
-| `searchCore.ts` | recherche interne | negamax alpha-bêta, **PVS** (fenêtre nulle + re-recherche), null-move avec prise en passant effacée, LMR, **LMP**, futilité à profondeur 1, extension d'échec, quiescence avec **parades d'échec**, delta-pruning, **bornes fail-soft finies** |
+| `searchCore.ts` | recherche interne | negamax alpha-bêta, **PVS** (fenêtre nulle + re-recherche), null-move avec prise en passant effacée, LMR, **LMP**, futilité à profondeur 1, extension d'échec, quiescence avec **parades d'échec**, delta-pruning, **bornes fail-soft finies** ; évaluation statique déléguée à `Evaluator` via `evalForTurn` |
 | `time.ts` | gestion du temps | limite **souple** (estimation ×3 de l'itération précédente) et limite **dure** (abort dans negamax ET quiescence) ; `stop()` vérifié partout |
 | `evaluation.ts` | évaluation | **taperée** (PST milieu/finale interpolées), matériel, mobilité **pseudo-légale** sans génération de coups, pions (doublés/isolés/liés/passés), tours (colonnes, 7e), paire de fous, sécurité du roi, mop-up |
+| `evaluator.ts` | contrat d'évaluation | interface `Evaluator { evaluate(game): number }` (cp, perspective blanches, position jouable) + implémentation maison `StudioEvaluator` (poids de personnalité + bruit rng) ; seule dépendance de la recherche à l'évaluation |
+
+### Évaluateur remplaçable (étape 3 de la fusion)
+
+- **Contrat** : `Evaluator.evaluate(game: Chess): number` rend un score en
+  centipawns du point de vue des **blancs**. La position est supposée
+  **jouable** : la recherche a déjà écarté mat, pat et nulles ; l'évaluateur
+  ne génère pas de coups. Appelé à chaque feuille, il doit rester peu coûteux.
+- **Évaluateur maison** : `StudioEvaluator(weights, rng)` délègue à
+  `evaluate(game, weights, rng, false, { assumePlayable: true })` — exactement
+  ce que faisait `searchCore.ts` avant l'extraction (poids de la personnalité,
+  bruit déterministe `creatif`/`romantique` inclus).
+- **Injection** : `SearchContext.evaluator` est renseigné par
+  `createContext(personality, tt, time, rng, evaluator)` ou
+  `new Searcher(evaluator)` ; sans évaluateur injecté,
+  `studioEvaluatorFor(personality, rng)` est utilisé. La recherche
+  (`searchCore.ts`, `search.ts`) n'importe plus `evaluation.ts`.
+- **Constantes matérielles** : `PIECE_VALUES` vit dans `types.ts` (ré-exporté
+  par `evaluation.ts`), partagé par l'ordonnancement, le delta-pruning et
+  l'évaluation.
+- **Garde-fou** : `evalForTurn` borne les scores non finis
+  (`finiteScore(..., 0)`) avant de changer de signe — un évaluateur externe
+  défaillant ne peut pas injecter `NaN`/`Infinity` dans l'arbre ni dans la TT.
+- **Non-régression mesurée** : empreinte déterministe de 10 cas
+  position × personnalité à profondeur fixe (nœuds, score, coup, PV, variantes
+  racine) identique avant/après ; validé par `evaluator.test.ts` (équivalence
+  `StudioEvaluator` ↔ `evaluate()`, injection d'un évaluateur arbitraire,
+  neutralisation des scores non finis).
 
 ### Évaluation 4.1
 

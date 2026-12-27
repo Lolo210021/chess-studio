@@ -19,7 +19,7 @@ import { evaluate } from '../engine/simpleEngine'
 import { analyzeFast } from '../engine'
 import { playSound } from '../lib/sounds'
 import { EvalBar } from '../components/analysis/EvalBar'
-import { gameStatus, newId, uciToMove, replaySan, materialBalance, materialScore } from '../lib/chessUtils'
+import { gameStatus, newId, tryMove, replaySan, materialBalance, materialScore } from '../lib/chessUtils'
 import { parseSharedFen, shareUrlForFen } from '../lib/sharing'
 import { formatMoveSeconds } from '../lib/moveTiming'
 import { PIECE_VALUES } from '../engine/simpleEngineAnalysis'
@@ -764,9 +764,9 @@ export default function PlayPage() {
       const g = gameRef.current
       fenBeforeRef.current = g.fen()
       const moveStartTs = performance.now()
-      let mv: ReturnType<Chess['move']>
+      let mv: ReturnType<Chess['move']> | null
       try {
-        mv = g.move(uciToMove(uci))
+        mv = tryMove(g, uci)
       } catch {
         playSound('error', settings.sounds, settings.soundTheme)
         notify(translate('play.toast.illegal'), 'error')
@@ -1143,7 +1143,7 @@ export default function PlayPage() {
     if (phase !== 'playing') return
     // Une modale ouverte (confirmation, fin de partie, promotion) capte
     // ses propres touches : les raccourcis de partie restent suspendus.
-    const modalOpen = Boolean(confirmAction || confirmRestore || endInfo || pendingPromotion)
+    const modalOpen = Boolean(confirmAction || confirmRestore || endInfo || pendingPromotion || reviewOpen)
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return
       if (e.target instanceof HTMLElement && e.target.isContentEditable) return
@@ -1176,7 +1176,7 @@ export default function PlayPage() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, viewPly, moves.length, canUndo, confirmAction, confirmRestore, endInfo, pendingPromotion])
+  }, [phase, viewPly, moves.length, canUndo, confirmAction, confirmRestore, endInfo, pendingPromotion, reviewOpen])
 
   const nav = (ply: number) => {
     const clamped = Math.max(0, Math.min(ply, moves.length))
@@ -1520,10 +1520,19 @@ export default function PlayPage() {
   }
 
 
-  const topColor: Color = playerColor === 'white' ? 'black' : 'white'
-  const topLabel = duo ? translate('play.player2') : bot.name
+  // L'orientation définit le camp vu en bas. Les noms, le matériel et les
+  // horloges suivent ce camp, y compris après un retournement manuel ou un
+  // autoFlip en Duo.
+  const bottomColor: Color = orientation
+  const topColor: Color = orientation === 'white' ? 'black' : 'white'
+  const player1Color = playerColor
+  const labelForColor = (color: Color) => {
+    if (duo) return translate(color === player1Color ? 'play.player1' : 'play.player2')
+    return color === playerColor ? translate('play.you') : bot.name
+  }
+  const topLabel = labelForColor(topColor)
   const visibleChat = chat
-  const bottomLabel = duo ? translate('play.player1') : translate('play.you')
+  const bottomLabel = labelForColor(bottomColor)
   const clockActive = (side: 'w' | 'b') => phase === 'playing' && !paused && !endInfo && gameRef.current.turn() === side
   const sideName = (color: Color) => (color === 'white' ? translate('play.blancs') : translate('play.noirs'))
   const capturedFor = (color: Color) => (color === 'white' ? material.byWhite : material.byBlack)
@@ -1553,7 +1562,7 @@ export default function PlayPage() {
               <span className="block truncate text-[12px] font-semibold leading-tight sm:text-[13px]">{topLabel}</span>
               <span className="block text-[10px] text-[var(--text-dim)] sm:text-[10.5px]">{sideName(topColor)}{!duo ? ` · ≈${bot.elo}` : ''}</span>
             </span>
-            {thinking && (
+            {thinking && topColor !== playerColor && (
               <span className="hidden items-center gap-1.5 text-[10.5px] text-[var(--accent)] sm:flex" role="status">
                 <span className="pulse-dot" aria-hidden /> {translate('play.thinking')}
               </span>
@@ -1608,21 +1617,26 @@ export default function PlayPage() {
           </div>
 
           {/* Barre du bas */}
-          <div className={`player-bar ${clockActive(playerColor === 'white' ? 'w' : 'b') ? 'active' : ''}`}>
+          <div className={`player-bar ${clockActive(bottomColor === 'white' ? 'w' : 'b') ? 'active' : ''}`}>
             <span className="avatar" aria-hidden>
               <Icon name="user" size={15} />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[12px] font-semibold leading-tight sm:text-[13px]">{bottomLabel}</span>
-              <span className="block text-[10px] text-[var(--text-dim)] sm:text-[10.5px]">{sideName(playerColor)}</span>
+              <span className="block text-[10px] text-[var(--text-dim)] sm:text-[10.5px]">{sideName(bottomColor)}</span>
             </span>
+            {thinking && bottomColor !== playerColor && (
+              <span className="hidden items-center gap-1.5 text-[10.5px] text-[var(--accent)] sm:flex" role="status">
+                <span className="pulse-dot" aria-hidden /> {translate('play.thinking')}
+              </span>
+            )}
             {playBadges.size > 0 && (
               <span className="hidden items-center gap-1 text-[10.5px] text-[var(--text-dim)] sm:flex">
                 {translate('play.lastMoveBadge')} <MoveBadge classification={Array.from(playBadges.values()).slice(-1)[0]} size="sm" />
               </span>
             )}
-            <MaterialDiff captured={capturedFor(playerColor)} advantage={materialAdvantage(playerColor)} capturedColor={capturedColorFor(playerColor)} compact />
-            <Clock remainingMs={playerColor === 'white' ? clocks.whiteMs : clocks.blackMs} active={clockActive(playerColor === 'white' ? 'w' : 'b')} label="bas" />
+            <MaterialDiff captured={capturedFor(bottomColor)} advantage={materialAdvantage(bottomColor)} capturedColor={capturedColorFor(bottomColor)} compact />
+            <Clock remainingMs={bottomColor === 'white' ? clocks.whiteMs : clocks.blackMs} active={clockActive(bottomColor === 'white' ? 'w' : 'b')} label="bas" />
           </div>
 
           {/* Statut + navigation */}
@@ -1669,7 +1683,7 @@ export default function PlayPage() {
               <span className="mx-1 hidden h-4 w-px bg-[var(--border)] sm:block" aria-hidden />
               <button className="icon-btn hidden sm:inline-flex" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} aria-label={translate('play.flipAria')} data-tip={translate('play.flipTip')}><Icon name="flip" size={15} /></button>
               <button className="icon-btn hidden sm:inline-flex" aria-pressed={blindfold} onClick={() => setBlindfold((b) => !b)} aria-label={translate('play.blindAria')} data-tip={translate('play.blindTip')}><Icon name={blindfold ? 'eyeOff' : 'eye'} size={15} /></button>
-              <button className="icon-btn hidden sm:inline-flex" aria-pressed={zen} onClick={() => setZen((z) => !z)} aria-label={translate('play.zenAria')} data-tip={translate('play.zenTip')}><Icon name="monitor" size={15} /></button>
+              <button className="icon-btn" aria-pressed={zen} onClick={() => setZen((z) => !z)} aria-label={zen ? translate('play.quitZen') : translate('play.zenAria')} data-tip={zen ? translate('play.quitZen') : translate('play.zenTip')}><Icon name="monitor" size={15} /></button>
               <button className="icon-btn" aria-pressed={paused} onClick={() => setPaused((p) => !p)} aria-label={paused ? translate('play.resume') : translate('play.pause')}><Icon name={paused ? 'play' : 'pause'} size={15} /></button>
               <span className="mx-1 h-4 w-px bg-[var(--border)]" aria-hidden />
               <button
@@ -1698,7 +1712,7 @@ export default function PlayPage() {
                     <button
                       key={c}
                       type="button"
-                      className="h-4 w-4 shrink-0 rounded-full"
+                      className="h-6 w-6 shrink-0 rounded-full"
                       style={{ background: c, boxShadow: annotateColor === c ? '0 0 0 2px var(--bg), 0 0 0 4px var(--accent)' : 'none' }}
                       aria-label={translate('play.colorAria', { color: c })}
                       aria-pressed={annotateColor === c}

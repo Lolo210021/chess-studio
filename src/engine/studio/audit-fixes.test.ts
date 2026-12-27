@@ -154,4 +154,30 @@ describe('Itération racine interrompue', () => {
     expect(res.scoreCp).toBe(evaluate(new Chess(KIWI)))
     expect(res.mateIn).toBeNull()
   })
+
+  it('conserve le dernier instantané complet quand la profondeur suivante est interrompue', () => {
+    const rootMoveCount = new Chess(KIWI).moves({ verbose: true }).length
+    const reference = searchBestMove(KIWI, { depth: 1, timeMs: 10_000 })
+    let reads = 0
+    // Deux lectures du signal par coup racine : une avant et une après la
+    // recherche. On laisse donc la profondeur 1 se terminer, puis on arrête
+    // la profondeur 2 après son premier coup racine.
+    const stopAfter = rootMoveCount * 2 + 2
+    const stopSignal = {
+      get stopped() {
+        reads += 1
+        return reads > stopAfter
+      },
+    }
+    const interrupted = searchBestMove(KIWI, { depth: 2, timeMs: 10_000 }, stopSignal)
+
+    expect(reads).toBeGreaterThan(stopAfter)
+    expect(interrupted.depth).toBe(1)
+    expect(interrupted.bestMoveUci).toBe(reference.bestMoveUci)
+    expect(interrupted.scoreCp).toBe(reference.scoreCp)
+    expect(interrupted.mateIn).toBe(reference.mateIn)
+    expect(interrupted.pvUci).toEqual(reference.pvUci)
+    expect(interrupted.pvSan).toEqual(reference.pvSan)
+    expect(interrupted.rootMoves).toEqual(reference.rootMoves)
+  })
 })

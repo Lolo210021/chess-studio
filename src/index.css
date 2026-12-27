@@ -23,7 +23,7 @@
   /* Texte — ivoire */
   --text: #f1eee7;
   --text-soft: #b4afa4;
-  --text-dim: #7c786f;
+  --text-dim: #a39e94;
   /* Accent — laiton patiné */
   --accent: #c9a86a;
   --accent-hover: #dcbd87;
@@ -54,7 +54,7 @@ html:not(.dark) {
   --border-strong: #c5bfb1;
   --text: #1a1917;
   --text-soft: #4e4b45;
-  --text-dim: #85817a;
+  --text-dim: #6f6a62;
   --accent: #8a6528;
   --accent-hover: #6f501d;
   --accent-soft: rgba(138, 101, 40, 0.1);
@@ -594,8 +594,8 @@ html[data-anim='aucune'] .animate-move { animation: none !important; transition:
     padding-top: calc(0.4rem + env(safe-area-inset-top, 0px));
   }
   /* Contrôles tactiles : cibles plus larges pour le pouce. */
-  .icon-btn { height: 2.2rem; width: 2.2rem; }
-  .undo-btn { height: 2.2rem; padding-inline: 0.75rem; }
+  .icon-btn { height: 2.75rem; width: 2.75rem; }
+  .undo-btn { min-height: 2.75rem; padding-inline: 0.75rem; }
   /* Barre de navigation de partie : espacement resserré, wrap propre. */
   .play-layout .flex.flex-wrap.items-center.gap-1[role='navigation'] {
     gap: 0.35rem;

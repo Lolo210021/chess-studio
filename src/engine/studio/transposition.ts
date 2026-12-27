@@ -18,6 +18,12 @@ export interface TTEntry {
   generation: number
 }
 
+/** Journal des seules entrées modifiées pendant une itération. */
+export interface TranspositionSnapshot {
+  changes: Map<string, TTEntry | undefined>
+  generation: number
+}
+
 /** Seuil de mat (doit rester cohérent avec searchCore). */
 export const MATE_SCORE = 100000
 /** Un score de mat est « proche » s'il dépasse ce seuil. */
@@ -44,6 +50,7 @@ export function normalizeMateScore(score: number, ply: number): number {
 export class TranspositionTable {
   private map = new Map<string, TTEntry>()
   private generation = 0
+  private activeSnapshot: TranspositionSnapshot | null = null
   readonly capacity: number
 
   constructor(capacity = 160_000) {
@@ -51,12 +58,44 @@ export class TranspositionTable {
   }
 
   clear(): void {
+    if (this.activeSnapshot) {
+      for (const key of this.map.keys()) this.recordChange(key)
+    }
     this.map.clear()
     this.generation++
   }
 
   get size(): number {
     return this.map.size
+  }
+
+  /** Commence un journal léger avant le début d'une itération. */
+  snapshot(): TranspositionSnapshot {
+    const snapshot: TranspositionSnapshot = { changes: new Map(), generation: this.generation }
+    this.activeSnapshot = snapshot
+    return snapshot
+  }
+
+  /** Valide le journal d'une itération complète sans la restaurer. */
+  commit(snapshot: TranspositionSnapshot): void {
+    if (this.activeSnapshot === snapshot) this.activeSnapshot = null
+  }
+
+  /** Annule uniquement les modifications journalisées de l'itération. */
+  restore(snapshot: TranspositionSnapshot): void {
+    for (const [key, entry] of snapshot.changes) {
+      if (entry) this.map.set(key, entry)
+      else this.map.delete(key)
+    }
+    this.generation = snapshot.generation
+    if (this.activeSnapshot === snapshot) this.activeSnapshot = null
+  }
+
+  /** Mémorise la valeur présente avant la première modification d'une case. */
+  private recordChange(key: string): void {
+    const snapshot = this.activeSnapshot
+    if (!snapshot || snapshot.changes.has(key)) return
+    snapshot.changes.set(key, this.map.get(key))
   }
 
   /** Écriture refusée après abort : la recherche vérifie avant d'appeler. */
@@ -72,6 +111,7 @@ export class TranspositionTable {
       existing.depth <= depth ||
       existing.generation !== this.generation
     ) {
+      this.recordChange(key)
       if (this.map.size >= this.capacity) this.evict()
       this.map.set(key, { depth, score, flag, best, generation: this.generation })
     }
@@ -86,9 +126,17 @@ export class TranspositionTable {
   /** Vieillissement : purge les entrées de la génération précédente. */
   private evict(): void {
     for (const [k, e] of this.map) {
-      if (e.generation !== this.generation) this.map.delete(k)
+      if (e.generation !== this.generation) {
+        this.recordChange(k)
+        this.map.delete(k)
+      }
     }
     // Filet de sécurité : si toujours plein, on vide tout.
-    if (this.map.size >= this.capacity) this.map.clear()
+    if (this.map.size >= this.capacity) {
+      if (this.activeSnapshot) {
+        for (const key of this.map.keys()) this.recordChange(key)
+      }
+      this.map.clear()
+    }
   }
 }

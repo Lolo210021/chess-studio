@@ -6,8 +6,7 @@ Chess Studio est une application 100 % statique : le dossier `dist/` après
 ## 1. Build
 ```bash
 npm ci
-npm run assets:ort   # copie les runtimes ONNX dans public/ort (non versionnés)
-npm run build
+npm run build        # copie les runtimes ONNX puis construit dist/
 ```
 
 ## 2. Hébergement (au choix)
@@ -37,3 +36,11 @@ Le routage utilise `createHashRouter` : aucune réécriture d'URL n'est requise.
 - [ ] Renseigner les coordonnées de contact dans la page Mentions légales (section 8)
 - [ ] Vérifier manifest.webmanifest + icônes (PWA iPhone)
 - [ ] robots.txt présent
+
+## 6. Cibles natives
+
+- **Android** : `npm run android:build` construit le web puis l’APK debug via Capacitor.
+- **iOS** : `npm run ios:sync` synchronise `dist/` dans `ios/App/App/public` ; ouvrir ensuite `ios/App/App.xcodeproj` dans Xcode pour signer et archiver.
+- **Windows, Linux et macOS** : `npm run release:win`, `npm run release:linux` ou `npm run release:mac` construisent d’abord le web, puis l’installateur Electron.
+
+Aucun de ces builds ne publie automatiquement une release ni ne modifie les applications installées.

@@ -12,9 +12,10 @@
  *    parades sont générées, aucune parade = mat.
  */
 import { Chess } from 'chess.js'
-import { evaluate, PIECE_VALUES } from './evaluation'
+import type { Evaluator } from './evaluator'
+import { studioEvaluatorFor } from './evaluator'
 import type { EvalWeights, SearchTuning, Personality } from './types'
-import { PERSONALITY_SEARCH, PERSONALITY_WEIGHTS } from './types'
+import { PERSONALITY_SEARCH, PERSONALITY_WEIGHTS, PIECE_VALUES } from './types'
 import { TranspositionTable, TTFlag, MATE_THRESHOLD, adjustMateScore, normalizeMateScore } from './transposition'
 import { TimeManager } from './time'
 
@@ -42,6 +43,8 @@ export interface SearchContext {
   history: Map<string, number>
   killers: string[][]
   config: CoreConfig
+  /** Évaluation statique de la position (contrat remplaçable, étape 3). */
+  evaluator: Evaluator
   nodes: number
   /** Source de bruit des personnalités (déterministe par recherche). */
   rng: () => number
@@ -64,6 +67,7 @@ export function createContext(
   tt: TranspositionTable,
   time: TimeManager,
   rng: () => number = createRng(),
+  evaluator?: Evaluator,
 ): SearchContext {
   return {
     tt,
@@ -71,6 +75,8 @@ export function createContext(
     history: new Map(),
     killers: [],
     config: { weights: PERSONALITY_WEIGHTS[personality], tuning: PERSONALITY_SEARCH[personality] },
+    // Sans évaluateur injecté : évaluateur maison de la personnalité (poids + bruit).
+    evaluator: evaluator ?? studioEvaluatorFor(personality, rng),
     nodes: 0,
     rng,
   }
@@ -107,14 +113,14 @@ export function orderMoves(
   return scored.map((x) => x.m)
 }
 
-/** Option d'évaluation interne : la position n'est pas terminale. */
-const PLAYABLE_EVAL = { assumePlayable: true } as const
-
-/** Évaluation signée du point de vue du camp au trait. */
+/**
+ * Évaluation signée du point de vue du camp au trait.
+ * Seule porte d'entrée de la recherche vers l'évaluation (`Evaluator`) :
+ * mat/pat sont déjà écartés par l'appelant ; un score non fini rendu par un
+ * évaluateur externe est ramené à 0 avant de franchir la frontière du nœud.
+ */
 export function evalForTurn(ctx: SearchContext, game: Chess): number {
-  // Le bruit des personnalités (creatif/romantique) n'existe que si le rng
-  // du contexte est transmis ; mat/pat sont déjà écartés par l'appelant.
-  const value = evaluate(game, ctx.config.weights, ctx.rng, false, PLAYABLE_EVAL)
+  const value = finiteScore(ctx.evaluator.evaluate(game), 0)
   return game.turn() === 'w' ? value : -value
 }
 

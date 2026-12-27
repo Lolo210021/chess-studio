@@ -3,7 +3,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 const config: CapacitorConfig = {
   appId: 'chess.studio',
   appName: 'Chess Studio',
-  webDir: 'www'
+  webDir: 'dist'
 };
 
 export default config;

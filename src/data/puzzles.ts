@@ -73,7 +73,7 @@ export const BUILTIN_PUZZLES: Puzzle[] = [
   },
   {
     id: 'p18', title: 'Zouzoula de dame', fen: '8/8/8/2k5/8/8/8/K2Q4 w - - 0 1', turn: 'w',
-    solution: ['d1d5+'], theme: 'technique', difficulty: 'moyen',
+    solution: ['d1d5'], theme: 'technique', difficulty: 'moyen',
     description: 'Approchez la dame pour confiner le roi.',
   },
   {

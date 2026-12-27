@@ -15,9 +15,11 @@
  */
 import { Chess } from 'chess.js'
 import type { EvalWeights } from './types'
-import { PERSONALITY_WEIGHTS } from './types'
+import { PERSONALITY_WEIGHTS, PIECE_VALUES } from './types'
 
-export const PIECE_VALUES: Record<string, number> = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 }
+// PIECE_VALUES vit désormais dans types.ts (partagé avec la recherche) ;
+// il reste ré-exporté ici pour les consommateurs historiques de evaluation.ts.
+export { PIECE_VALUES } from './types'
 
 /** Tables du point de vue des blancs, index 0 = a1, index 63 = h8. */
 const PST_PAWN = [

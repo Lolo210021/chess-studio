@@ -11,8 +11,12 @@ const DRAW_REASON_KEYS: Record<string, string> = {
   'règle des 50 coups': 'play.reason.cinquantieme',
 }
 
+/** Format UCI strict : quatre cases/caractères, promotion facultative. */
+const UCI_PATTERN = /^[a-h][1-8][a-h][1-8][qrbn]?$/
+
 /** Convertit un coup UCI (« e2e4 », « e7e8q ») en objet pour chess.js. */
 export function uciToMove(u: string): { from: string; to: string; promotion?: string } {
+  if (!UCI_PATTERN.test(u)) throw new Error(`Coup UCI invalide : ${u}`)
   return {
     from: u.slice(0, 2),
     to: u.slice(2, 4),
@@ -22,7 +26,16 @@ export function uciToMove(u: string): { from: string; to: string; promotion?: st
 
 export function tryMove(game: Chess, uci: string): ReturnType<Chess['move']> | null {
   try {
-    return game.move(uciToMove(uci))
+    const requested = uciToMove(uci)
+    // chess.js ignore parfois une promotion sur un coup qui n'en est pas une.
+    // On vérifie donc le coup complet contre les coups légaux avant d'applier
+    // quoi que ce soit : une entrée malformée ne doit jamais muter la partie.
+    const legal = game.moves({ verbose: true }).some((move) =>
+      move.from === requested.from
+      && move.to === requested.to
+      && (move.promotion ?? undefined) === requested.promotion,
+    )
+    return legal ? game.move(requested) : null
   } catch {
     return null
   }
@@ -176,7 +189,7 @@ export function replaySan(startFen: string | null, sans: string[]): { ok: boolea
 export const CLASSIFICATION_THRESHOLDS = { bon: 50, imprecision: 50, erreur: 100, gaffe: 250 } as const
 
 export function classifyMove(lossCp: number | null): MoveEvaluation['classification'] {
-  if (lossCp == null) return 'inconnu'
+  if (lossCp == null || !Number.isFinite(lossCp)) return 'inconnu'
   if (lossCp >= CLASSIFICATION_THRESHOLDS.gaffe) return 'gaffe'
   if (lossCp >= CLASSIFICATION_THRESHOLDS.erreur) return 'erreur'
   if (lossCp >= CLASSIFICATION_THRESHOLDS.imprecision) return 'imprecision'
@@ -295,12 +308,7 @@ export function forkMotif(fen: string, uci: string): ForkMotif {
   } catch {
     return miss
   }
-  let move: ReturnType<Chess['move']>
-  try {
-    move = game.move(uciToMove(uci))
-  } catch {
-    return miss
-  }
+  const move = tryMove(game, uci)
   if (!move) return miss
   const board = game.board() as unknown as BoardCell[][]
   const enemy = move.color === 'w' ? 'b' : 'w'

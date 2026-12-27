@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
-import { classifyMove, parsePgn, replaySan, uciToMove, validateFen, gameStatus, fenToBoard } from '../chessUtils'
+import { classifyMove, parsePgn, replaySan, tryMove, uciToMove, validateFen, gameStatus, fenToBoard } from '../chessUtils'
 
 describe('pgn/fen', () => {
   it('parse un PGN simple', () => {
@@ -25,6 +25,17 @@ describe('pgn/fen', () => {
     expect(uciToMove('e7e8q')).toEqual({ from: 'e7', to: 'e8', promotion: 'q' })
   })
 
+  it('refuse les suffixes UCI invalides sans modifier la position', () => {
+    const game = new Chess()
+    const before = game.fen()
+    expect(() => uciToMove('e2e4xyz')).toThrow()
+    expect(tryMove(game, 'e2e4xyz')).toBeNull()
+    expect(tryMove(game, 'e2e4+')).toBeNull()
+    expect(tryMove(game, 'e2e4q')).toBeNull()
+    expect(game.fen()).toBe(before)
+    expect(tryMove(game, 'e2e4')?.san).toBe('e4')
+  })
+
   it('rejoue une séquence SAN', () => {
     const { ok, game } = replaySan(null, ['e4', 'e5', 'Nf3'])
     expect(ok).toBe(true)
@@ -44,6 +55,8 @@ describe('classification et état', () => {
     expect(classifyMove(150)).toBe('erreur')
     expect(classifyMove(400)).toBe('gaffe')
     expect(classifyMove(null)).toBe('inconnu')
+    expect(classifyMove(Number.NaN)).toBe('inconnu')
+    expect(classifyMove(Number.POSITIVE_INFINITY)).toBe('inconnu')
   })
 
   it('détecte le mat de la dernière rangée', () => {

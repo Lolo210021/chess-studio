@@ -163,6 +163,15 @@ describe('migration de la persistance', () => {
     expect(migrated.stats?.gamesPlayed).toBe(3)
   })
 
+  it('assainit les champs imbriqués corrompus des anciennes statistiques', () => {
+    const migrated = migratePersistedState({
+      stats: { puzzles: { solvedIds: null, solvedByDifficulty: null }, ratingHistory: null },
+    })
+    expect(migrated.stats?.puzzles?.solvedIds).toEqual([])
+    expect(migrated.stats?.puzzles?.solvedByDifficulty).toEqual({})
+    expect(migrated.stats?.ratingHistory).toEqual([800])
+  })
+
   it('un état vide / null est géré', () => {
     const m = migratePersistedState(null)
     expect(m.stats?.rating).toBe(800)

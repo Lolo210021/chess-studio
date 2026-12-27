@@ -156,6 +156,15 @@ export const useStore = create<AppState>()(
 export function migratePersistedState(persisted: unknown): Partial<AppState> {
   const p = (persisted ?? {}) as { settings?: Partial<Settings>; stats?: Partial<LocalStats>; games?: GameRecord[] }
   const stats = p.stats ?? {}
+  const rawPuzzles = (stats.puzzles ?? {}) as Partial<LocalStats['puzzles']>
+  const solvedIds = Array.isArray(rawPuzzles.solvedIds)
+    ? rawPuzzles.solvedIds.filter((id): id is string => typeof id === 'string')
+    : []
+  const solvedByDifficulty = rawPuzzles.solvedByDifficulty
+    && typeof rawPuzzles.solvedByDifficulty === 'object'
+    && !Array.isArray(rawPuzzles.solvedByDifficulty)
+    ? rawPuzzles.solvedByDifficulty
+    : {}
   return {
     ...(p as object),
     settings: { ...DEFAULT_SETTINGS, ...(p.settings ?? {}) },
@@ -163,11 +172,12 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
       gamesPlayed: 0, wins: 0, losses: 0, draws: 0, strongestBotBeaten: null,
       ...stats,
       rating: stats.rating ?? 800,
-      ratingHistory: stats.ratingHistory ?? [stats.rating ?? 800],
+      ratingHistory: Array.isArray(stats.ratingHistory) ? stats.ratingHistory : [stats.rating ?? 800],
       puzzles: {
-        attempted: 0, solved: 0, currentStreak: 0, bestStreak: 0, solvedIds: [],
-        ...(stats.puzzles ?? {}),
-        solvedByDifficulty: stats.puzzles?.solvedByDifficulty ?? {},
+        attempted: 0, solved: 0, currentStreak: 0, bestStreak: 0,
+        ...rawPuzzles,
+        solvedIds,
+        solvedByDifficulty,
       },
     },
   }

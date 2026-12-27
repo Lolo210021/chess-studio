@@ -28,4 +28,14 @@ describe('version 0.9.3B — alignement des versions', () => {
     expect(gradle).toMatch(/versionCode\s+88\b/)
     expect(gradle).toMatch(new RegExp(`versionName\\s+"${APP_VERSION.replace(/\./g, '\\.')}"`))
   })
+
+  it('Apple : versions natives numériques et numéro de build entier', () => {
+    const pkg = JSON.parse(read('package.json')) as { build: { mac: { bundleShortVersion: string; bundleVersion: string } } }
+    expect(pkg.build.mac.bundleShortVersion).toBe('0.9.3')
+    expect(pkg.build.mac.bundleVersion).toBe('88')
+
+    const project = read('ios/App/App.xcodeproj/project.pbxproj')
+    expect(project).toMatch(/MARKETING_VERSION = 0\.9\.3;/)
+    expect(project).toMatch(/CURRENT_PROJECT_VERSION = 88;/)
+  })
 })

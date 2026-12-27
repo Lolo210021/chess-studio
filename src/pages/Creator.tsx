@@ -4,7 +4,7 @@ import { Board } from '../components/board/Board'
 import { Button } from '../components/ui/Button'
 import { useToast } from '../components/ui/Toast'
 import { useStore } from '../store/useStore'
-import { tryMove, uciToMove, validateFen, newId } from '../lib/chessUtils'
+import { tryMove, validateFen, newId } from '../lib/chessUtils'
 import type { Difficulty, Puzzle } from '../types'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Icon } from '../components/ui/Icon'
@@ -162,7 +162,7 @@ export default function CreatorPage() {
     for (const tok of tokens) {
       let mv = null
       try {
-        mv = tok.match(/^[a-h][1-8][a-h][1-8]/) ? g.move(uciToMove(tok)) : g.move(tok)
+        mv = tok.match(/^[a-h][1-8][a-h][1-8]/) ? tryMove(g, tok) : g.move(tok)
       } catch {
         mv = null
       }
@@ -196,7 +196,7 @@ export default function CreatorPage() {
     const uciSol: string[] = []
     for (const tok of tokens) {
       try {
-        const mv = tok.match(/^[a-h][1-8][a-h][1-8]/) ? g.move(uciToMove(tok)) : g.move(tok)
+        const mv = tok.match(/^[a-h][1-8][a-h][1-8]/) ? tryMove(g, tok) : g.move(tok)
         if (!mv) {
           notify(t('creator.toast.invalidMove', { move: tok }), 'error')
           return
