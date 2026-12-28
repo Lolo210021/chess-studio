@@ -10,6 +10,8 @@
 //   - Android  : android/app/src/main/res/mipmap-*/ic_launcher.png (48 dp),
 //                ic_launcher_round.png, ic_launcher_foreground.png (108 dp,
 //                zone de sécurité adaptative respectée)
+//                android/app/src/main/res/drawable*/splash.png (splash screens
+//                Capacitor : icône centrée sur fond sombre, mdpi → xxxhdpi)
 //   - Electron : build/icons/icon.png (1024, Linux), icon.ico (16→256, Windows),
 //                icon.icns (via sips + iconutil, macOS)
 //
@@ -224,6 +226,38 @@ if (process.platform === 'darwin') {
   }
 } else {
   console.log('info build/icons/icon.icns : ignoré (sips/iconutil disponibles sur macOS uniquement)')
+}
+
+// ---------------------------------------------------------------------------
+// 4. Android (splash screens Capacitor)
+// ---------------------------------------------------------------------------
+// Icône Chess Studio centrée sur fond opaque sombre, aux dimensions attendues
+// par Android pour les splash screens (mdpi → xxxhdpi, portrait & paysage).
+const SPLASH_RES = path.join(ROOT, 'android', 'app', 'src', 'main', 'res')
+const SPLASH_BG = '#0d0e0b' // bas du dégradé de fond de l'icône
+const SPLASH_SIZES = {
+  drawable: [480, 320],
+  'drawable-port-mdpi': [320, 480],
+  'drawable-port-hdpi': [480, 800],
+  'drawable-port-xhdpi': [720, 1280],
+  'drawable-port-xxhdpi': [960, 1600],
+  'drawable-port-xxxhdpi': [1280, 1920],
+  'drawable-land-mdpi': [480, 320],
+  'drawable-land-hdpi': [800, 480],
+  'drawable-land-xhdpi': [1280, 720],
+  'drawable-land-xxhdpi': [1600, 960],
+  'drawable-land-xxxhdpi': [1920, 1280],
+}
+for (const [dir, [width, height]] of Object.entries(SPLASH_SIZES)) {
+  const icon = Math.round(Math.min(width, height) * 0.32)
+  const piece = await render(svgFull, icon).png().toBuffer()
+  await check(
+    `android ${dir}/splash.png (${width}×${height})`,
+    sharp({ create: { width, height, channels: 3, background: SPLASH_BG } })
+      .composite([{ input: piece, gravity: 'center' }])
+      .png()
+      .toFile(path.join(SPLASH_RES, dir, 'splash.png')),
+  )
 }
 
 if (failures > 0) {

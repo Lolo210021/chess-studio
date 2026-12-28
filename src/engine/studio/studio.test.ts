@@ -49,17 +49,19 @@ describe('Studio Engine — tactique', () => {
     const g = new Chess('4k3/8/8/8/8/8/8/Q3K3 w - - 0 1')
     let plies = 0
     while (!g.isGameOver() && plies < 60) {
-      // 300 ms (au lieu de 150) : le test tourne en parallèle des autres suites
-      // et un budget trop court sous charge CPU peut laisser le moteur à une
-      // profondeur insuffisante. La force réelle du mop-up est couverte par
-      // les mesures isolées (13 demi-coups à 150 ms).
-      const res = searchBestMove(g.fen(), { depth: 2, timeMs: 300 })
+      // 500 ms (au lieu de 150) : le test tourne en parallèle d'autres suites
+      // et d'autres agents sur la même machine — un budget mural trop court
+      // sous forte charge CPU laisse le moteur à une profondeur insuffisante,
+      // qui fait tourner la dame et peut aboutir à une nulle par répétition.
+      // La force réelle du mop-up est couverte par les mesures isolées
+      // (conversion en ~13 demi-coups).
+      const res = searchBestMove(g.fen(), { depth: 2, timeMs: 500 })
       if (!res.bestMoveUci) break
       g.move(res.bestMoveUci)
       plies++
     }
     expect(g.isCheckmate(), `K+Q vs K non converti en ${plies} demi-coups`).toBe(true)
-  }, 30_000)
+  }, 60_000)
 
   it('mat en 1 à la dame (h7 appuyé par le roi)', () => {
     const res = searchBestMove('7k/Q7/6K1/8/8/8/8/8 w - - 0 1', { depth: 2, timeMs: 1500 })

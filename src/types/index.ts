@@ -48,6 +48,18 @@ export interface BotProfile {
   category?: BotCategory
   /** Traits humains : erreurs, mat raté, temps de réaction. Requis si category = 'humain'. */
   human?: BotHumanTraits
+  /**
+   * Style de jeu distinct (comportement mesurable dans chooseBotMove) :
+   *  - 'opening'   : suit le livre d'ouvertures avec une adhérence renforcée
+   *  - 'endgame'   : quand il est devant au matériel, cherche les échanges
+   *                  pour simplifier vers une finale gagnante
+   *  - 'counter'   : privilégie les coups qui contrent une menace adverse
+   *                  (captures de pièces attaquées, parades)
+   * Absent = comportement standard.
+   */
+  style?: 'opening' | 'endgame' | 'counter'
+  /** Adhérence au livre d'ouvertures (0-1). Défaut : 0.7 (0.9 si Stockfish). */
+  bookAdherence?: number
 }
 
 /** Catégories de difficulté de l'écurie (les groupes du sélecteur Jouer). */

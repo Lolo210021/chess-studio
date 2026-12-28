@@ -1,6 +1,6 @@
 # Studio Engine — document de conception
 
-Version de ce document : 1.2 (correctifs d'audit sur 4.1.0).
+Version de ce document : 1.4 (correctifs d'audit 5.1.0 — clé TT halfmove et prolongement de PV, évaluateur remplaçable).
 Statut : **référence de conception** — toute évolution majeure du moteur doit
 être validée contre les objectifs et critères ci-dessous, et ce document doit
 être mis à jour en même temps que le code.
@@ -23,9 +23,37 @@ Statut : **référence de conception** — toute évolution majeure du moteur do
 |---|---|---|
 | `transposition.ts` | table de transposition | classe dédiée, **capacité plafonnée** avec vieillissement, entrées `depth/flag/score/best`, scores de mat **ajustés par ply** |
 | `search.ts` | racine | approfondissement itératif, limite souple, **PV réelle** (meilleur enfant + prolongement TT, rejouée pour la légalité), rendu du **dernier niveau terminé** uniquement, aucun score fabriqué |
-| `searchCore.ts` | recherche interne | negamax alpha-bêta, **PVS** (fenêtre nulle + re-recherche), null-move avec prise en passant effacée, LMR, **LMP**, futilité à profondeur 1, extension d'échec, quiescence avec **parades d'échec**, delta-pruning, **bornes fail-soft finies** |
+| `searchCore.ts` | recherche interne | negamax alpha-bêta, **PVS** (fenêtre nulle + re-recherche), null-move avec prise en passant effacée, LMR, **LMP**, futilité à profondeur 1, extension d'échec, quiescence avec **parades d'échec**, delta-pruning, **bornes fail-soft finies** ; évaluation statique déléguée à `Evaluator` via `evalForTurn` |
 | `time.ts` | gestion du temps | limite **souple** (estimation ×3 de l'itération précédente) et limite **dure** (abort dans negamax ET quiescence) ; `stop()` vérifié partout |
 | `evaluation.ts` | évaluation | **taperée** (PST milieu/finale interpolées), matériel, mobilité **pseudo-légale** sans génération de coups, pions (doublés/isolés/liés/passés), tours (colonnes, 7e), paire de fous, sécurité du roi, mop-up |
+| `evaluator.ts` | contrat d'évaluation | interface `Evaluator { evaluate(game): number }` (cp, perspective blanches, position jouable) + implémentation maison `StudioEvaluator` (poids de personnalité + bruit rng) ; seule dépendance de la recherche à l'évaluation |
+
+### Évaluateur remplaçable (étape 3 de la fusion)
+
+- **Contrat** : `Evaluator.evaluate(game: Chess): number` rend un score en
+  centipawns du point de vue des **blancs**. La position est supposée
+  **jouable** : la recherche a déjà écarté mat, pat et nulles ; l'évaluateur
+  ne génère pas de coups. Appelé à chaque feuille, il doit rester peu coûteux.
+- **Évaluateur maison** : `StudioEvaluator(weights, rng)` délègue à
+  `evaluate(game, weights, rng, false, { assumePlayable: true })` — exactement
+  ce que faisait `searchCore.ts` avant l'extraction (poids de la personnalité,
+  bruit déterministe `creatif`/`romantique` inclus).
+- **Injection** : `SearchContext.evaluator` est renseigné par
+  `createContext(personality, tt, time, rng, evaluator)` ou
+  `new Searcher(evaluator)` ; sans évaluateur injecté,
+  `studioEvaluatorFor(personality, rng)` est utilisé. La recherche
+  (`searchCore.ts`, `search.ts`) n'importe plus `evaluation.ts`.
+- **Constantes matérielles** : `PIECE_VALUES` vit dans `types.ts` (ré-exporté
+  par `evaluation.ts`), partagé par l'ordonnancement, le delta-pruning et
+  l'évaluation.
+- **Garde-fou** : `evalForTurn` borne les scores non finis
+  (`finiteScore(..., 0)`) avant de changer de signe — un évaluateur externe
+  défaillant ne peut pas injecter `NaN`/`Infinity` dans l'arbre ni dans la TT.
+- **Non-régression mesurée** : empreinte déterministe de 10 cas
+  position × personnalité à profondeur fixe (nœuds, score, coup, PV, variantes
+  racine) identique avant/après ; validé par `evaluator.test.ts` (équivalence
+  `StudioEvaluator` ↔ `evaluate()`, injection d'un évaluateur arbitraire,
+  neutralisation des scores non finis).
 
 ### Évaluation 4.1
 
@@ -129,6 +157,38 @@ non-régression dans `src/engine` (`studio/limits.test.ts`,
    coups non encore recherchés ne sont plus classés avec un score `0` de façade
    (`Map` de scores mesurés uniquement).
 
+### Correctifs d'audit 5.1.0
+
+Non-régression complète : `src/engine/studio/audit-5.1.test.ts` (21 tests).
+Points structurants :
+
+- **Clé TT avec halfmove clock** (`searchCore.ts`) : la clé de la table de
+  transposition inclut désormais les 5 premiers champs du FEN (position, trait,
+  roque, prise en passant, **halfmove clock**). Deux positions identiques en
+  plateau mais à des compteurs de nulle différents (règle des 50 coups) ne
+  partagent plus la même entrée. **Invariant associé** : tout lecteur de la TT
+  doit utiliser la MÊME clé à 5 champs — le prolongement TT de la PV
+  (`buildPv`, `search.ts`) sondé à 4 champs ne trouvait plus aucune entrée et
+  tronquait la PV au coup racine (mat en 2 publié sans sa PV complète). Corrigé
+  et couvert par `limits.test.ts` (PV de mat rejouée jusqu'au mat).
+- **Itération racine interrompue** : une itération avortée ne publie plus de
+  classement partiel — seul le dernier niveau **terminé** est rendu.
+- **Quiescence** : mat détecté même sans budget d'échecs restant (aucune
+  parade = mat, pas une borne), pat rendu 0 avant évaluation, nulle 0 avant
+  évaluation (l'évaluateur n'est jamais appelé sur une position terminale).
+- **Deadline dure** : `hardExceeded()` interrompt negamax ET quiescence, et
+  **aucune écriture TT après la deadline** ou un abort.
+- **multipv** respecté dans `rootMoves` (défaut 5, plafond 8).
+- **CX (bots humains)** : `isOpening` estimé depuis le champ fullmove du FEN
+  (l'historique est vide après chargement d'un FEN) et la personnalité du bot
+  est transmise au moteur.
+- **Bots** : `chooseBotMove` ne retourne jamais un coup illégal (repli légal
+  après exception moteur) ; styles distincts `opening`/`endgame`/`counter`
+  (libra, finale, contre).
+- **Worker/timers** : recherche asynchrone coopérative dans le worker
+  (stop/dispose effectifs), timers UCI de secours trackés et annulés, benchmarks
+  non bloquants (`searchBestMoveAsync`).
+
 ### Points restants connus
 
 - **Mat en 3 non testé de bout en bout** : sur chess.js, une finale de tours
@@ -150,11 +210,11 @@ non-régression dans `src/engine` (`studio/limits.test.ts`,
 
 ## 4. Politique de versions du moteur
 
-- **Majeure** (1.0 → 2.0 → 3.0 → 4.0) : refonte (architecture/recherche/
+- **Majeure** (1.0 → 2.0 → 3.0 → 4.0 → 5.0) : refonte (architecture/recherche/
   évaluation repensés), exige un benchmark avant/après et la mise à jour de
   ce document.
-- **Mineure** (4.0 → 4.1) : amélioration additive, tests verts, pas de
-  changement d'architecture.
+- **Mineure** (4.0 → 4.1, 5.0 → 5.1…) : amélioration additive, tests verts,
+  pas de changement d'architecture.
 - Chaque livraison moteur = un backup zip du dépôt avant modification.
 
 ## 5. Hors périmètre

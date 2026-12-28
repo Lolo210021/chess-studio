@@ -11,7 +11,7 @@
  *
  * Studio Engine et Maestro suivent leurs propres politiques, indépendantes.
  */
-export const APP_VERSION = '0.9.3B'
+export const APP_VERSION = '0.9.3C'
 export const APP_VERSION_SUFFIX = 'alpha'
 export const APP_CODENAME = 'Salle de Bal'
 export { STUDIO_ENGINE_VERSION } from '../engine/studio/types'
@@ -27,6 +27,17 @@ export interface VersionEntry {
 
 /** Historique complet de l'application, du plus récent au plus ancien. */
 export const CHANGELOG: VersionEntry[] = [
+  {
+    version: '0.9.3C',
+    date: '28 décembre 2026',
+    highlights: [
+      'Studio Engine 5.1.0 : correctifs d’audit de la recherche (PV, mat/pat, deadlines, MultiPV, transposition), repli légal garanti des bots et trois profils aux styles distincts — ouverture, finale et contre-attaque',
+      'Nouvelle icône Chess Studio et assets open source : pièces Livius et Meridian Shaded (CC0), icônes Tabler (MIT) et animations Lucide (ISC), sur macOS, Linux, Android et Windows',
+      '80 puzzles Lichess (CC0) intégrés au catalogue et au puzzle du jour ; sept doublons retirés des puzzles générés — 3 509 puzzles au total, hors puzzles personnels',
+      'Interface corrigée : plateau orienté du camp choisi, contrastes et coordonnées lisibles, mode focus/zen sur mobile, accessibilité clavier et skins livius/meridian',
+      'Releases unifiées : une seule release GitHub par version avec les artefacts macOS, Linux, Android et Windows disponibles',
+    ],
+  },
   {
     version: '0.9.3B',
     date: 'version courante',
@@ -241,8 +252,17 @@ export const CHANGELOG: VersionEntry[] = [
  */
 export const ENGINE_CHANGELOG: VersionEntry[] = [
   {
+    version: '5.1.0',
+    date: '28 décembre 2026',
+    highlights: [
+      'Correctifs d’audit : itération racine interrompue, quiescence mat/pat, deadlines et table de transposition, MultiPV, évaluateur sur positions terminales, concurrence UCI et benchmarks asynchrones',
+      'Clé de transposition alignée avec la reconstruction du PV, y compris halfmove clock ; les bots ne publient plus de coup illégal après une exception moteur',
+      'Nouveaux profils Libra (ouverture), Finale (finale) et Contre (contre-attaque), et personnalité CX transmise au moteur',
+    ],
+  },
+  {
     version: '5.0.0',
-    date: 'moteur actuel',
+    date: 'génération précédente',
     highlights: [
       'Fusion Studio Engine ↔ Stockfish (étape 2 de docs/engine-fusion.md) : contrat commun src/engine/unified.ts — UnifiedEngine.analyze() renvoie une UnifiedAnalysis avec score du point de vue des blancs, PV en SAN + UCI et variantes racine optionnelles (repli mono-PV)',
       'Adaptateurs fins pour les deux moteurs : les conversions de perspective (camp au trait → blancs) et de mat sont faites une seule fois, à la frontière du contrat',

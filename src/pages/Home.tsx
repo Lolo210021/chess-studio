@@ -7,6 +7,7 @@ import { useStore } from '../store/useStore'
 import { APP_VERSION } from '../lib/version'
 import { SKINS } from '../lib/skins'
 import { Icon, type IconName } from '../components/ui/Icon'
+import { LucideAsset, type LucideAssetName } from '../components/ui/LucideAsset'
 import { useI18n } from '../lib/i18n'
 import type { Puzzle } from '../types'
 import type { Chess as ChessType } from 'chess.js'
@@ -21,12 +22,12 @@ const LazyBoard = lazy(() => import('../components/board/Board').then((m) => ({ 
 
 /**
  * Nombre de bots annoncés (vérifié : BOTS.length dans src/engine/index.ts).
- * Importer le barrel moteur depuis l'accueil tirait ses 60 profils, l'adaptateur
+ * Importer le barrel moteur depuis l'accueil tirait ses 63 profils, l'adaptateur
  * Stockfish et le client worker (+22 kB et +15 kB avant le premier écran) pour
  * n'afficher qu'un compteur. Le chiffre est donc tenu ici, à mettre en phase
  * avec BOTS ; la source unique idéale serait un module de données bots partagé.
  */
-const BOT_COUNT = 60
+const BOT_COUNT = 63
 
 interface Feature {
   to: string
@@ -34,6 +35,7 @@ interface Feature {
   title: string
   desc: string
   icon: IconName
+  asset?: LucideAssetName
 }
 
 export default function HomePage() {
@@ -45,12 +47,12 @@ export default function HomePage() {
   const navigate = useNavigate()
 
   const successRate = stats.puzzles.attempted > 0 ? Math.round((stats.puzzles.solved / stats.puzzles.attempted) * 100) : 0
-  const puzzleCount = PUZZLE_COUNTS.builtin + PUZZLE_COUNTS.generated + PUZZLE_COUNTS.extra + custom.length
+  const puzzleCount = PUZZLE_COUNTS.builtin + PUZZLE_COUNTS.lichess + PUZZLE_COUNTS.generated + PUZZLE_COUNTS.extra + custom.length
 
   const features: Feature[] = [
-    { to: '/moteur', eyebrow: t('home.f1.eyebrow'), title: t('home.f1.title'), desc: t('home.f1.desc'), icon: 'bolt' },
-    { to: '/arene', eyebrow: t('home.f2.eyebrow'), title: t('home.f2.title'), desc: t('home.f2.desc', { bots: BOT_COUNT }), icon: 'trophy' },
-    { to: '/enligne', eyebrow: t('home.f3.eyebrow'), title: t('home.f3.title'), desc: t('home.f3.desc'), icon: 'globe' },
+    { to: '/moteur', eyebrow: t('home.f1.eyebrow'), title: t('home.f1.title'), desc: t('home.f1.desc'), icon: 'bolt', asset: 'sparkles' },
+    { to: '/arene', eyebrow: t('home.f2.eyebrow'), title: t('home.f2.title'), desc: t('home.f2.desc', { bots: BOT_COUNT }), icon: 'trophy', asset: 'trophy' },
+    { to: '/enligne', eyebrow: t('home.f3.eyebrow'), title: t('home.f3.title'), desc: t('home.f3.desc'), icon: 'globe', asset: 'swords' },
     { to: '/compte', eyebrow: t('home.f4.eyebrow'), title: t('home.f4.title'), desc: t('home.f4.desc'), icon: 'user' },
     { to: '/parametres', eyebrow: t('home.f5.eyebrow'), title: t('home.f5.title'), desc: t('home.f5.desc', { count: SKINS.length }), icon: 'palette' },
   ]
@@ -136,7 +138,7 @@ export default function HomePage() {
                   style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
                   aria-hidden
                 >
-                  <Icon name={f.icon} size={18} />
+                  {f.asset ? <LucideAsset name={f.asset} className="home-feature-asset" /> : <Icon name={f.icon} size={18} />}
                 </span>
                 <span className="text-[var(--text-dim)] opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden>
                   <Icon name="right" size={16} />
@@ -216,10 +218,10 @@ function DailyPuzzleCard() {
 
   useEffect(() => {
     let cancelled = false
-    void Promise.all([import('../data/puzzles'), import('chess.js')])
-      .then(([data, chess]) => {
+    void Promise.all([import('../data/puzzles'), import('../data/lichessPuzzles'), import('chess.js')])
+      .then(([data, lichess, chess]) => {
         if (cancelled) return
-        const list = data.BUILTIN_PUZZLES
+        const list = [...data.BUILTIN_PUZZLES, ...lichess.LICHESS_PUZZLES]
         if (list.length === 0) {
           setLoading(false)
           return

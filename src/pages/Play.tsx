@@ -591,7 +591,9 @@ export default function PlayPage() {
     premoveRef.current.clear()
     prevEvalRef.current = 0
     setPlayerColor(color)
-    setOrientation(settings.defaultOrientation)
+    // Le plateau suit la couleur choisie dans tous les modes : le camp « vous »
+    // reste en bas, y compris pour les Noirs et après une restauration.
+    setOrientation(color)
     setMoves([])
     setPlayBadges(new Map())
     setArrows([])
@@ -1669,7 +1671,25 @@ export default function PlayPage() {
               <span className="mx-1 hidden h-4 w-px bg-[var(--border)] sm:block" aria-hidden />
               <button className="icon-btn hidden sm:inline-flex" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} aria-label={translate('play.flipAria')} data-tip={translate('play.flipTip')}><Icon name="flip" size={15} /></button>
               <button className="icon-btn hidden sm:inline-flex" aria-pressed={blindfold} onClick={() => setBlindfold((b) => !b)} aria-label={translate('play.blindAria')} data-tip={translate('play.blindTip')}><Icon name={blindfold ? 'eyeOff' : 'eye'} size={15} /></button>
-              <button className="icon-btn hidden sm:inline-flex" aria-pressed={zen} onClick={() => setZen((z) => !z)} aria-label={translate('play.zenAria')} data-tip={translate('play.zenTip')}><Icon name="monitor" size={15} /></button>
+              {/* Zen visible aussi sur mobile : en mode zen la coque (barre
+                  d'onglets, en-tête, panneau latéral) est masquée, ce bouton
+                  de la barre de partie est le seul moyen de sortir. */}
+              <button className="icon-btn" aria-pressed={zen} onClick={() => setZen((z) => !z)} aria-label={translate('play.zenAria')} data-tip={translate('play.zenTip')}><Icon name="monitor" size={15} /></button>
+              {/* Sortie du mode focus : la coque est masquée pendant la partie,
+                  ce contrôle reste visible (aussi sur mobile) pour désactiver
+                  le réglage sans attendre la fin de partie. */}
+              {settings.focusMode && phase === 'playing' && (
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-pressed
+                  onClick={() => setSetting('focusMode', false)}
+                  aria-label={translate('play.quitFocus')}
+                  data-tip={translate('play.quitFocus')}
+                >
+                  <Icon name="compass" size={15} />
+                </button>
+              )}
               <button className="icon-btn" aria-pressed={paused} onClick={() => setPaused((p) => !p)} aria-label={paused ? translate('play.resume') : translate('play.pause')}><Icon name={paused ? 'play' : 'pause'} size={15} /></button>
               <span className="mx-1 h-4 w-px bg-[var(--border)]" aria-hidden />
               <button
@@ -1723,17 +1743,32 @@ export default function PlayPage() {
       </div>
 
       <aside className="play-aside card flex flex-col gap-3 lg:sticky lg:top-6 lg:self-start">
-        <div className="segmented w-full" role="tablist" aria-label={translate('play.panelAria')}>
-          <button className="flex-1" role="tab" aria-selected={panelTab === 'coups'} aria-pressed={panelTab === 'coups'} onClick={() => setPanelTab('coups')}>
+        <div
+          className="segmented w-full"
+          role="tablist"
+          aria-label={translate('play.panelAria')}
+          onKeyDown={(e) => {
+            // Pattern ARIA des onglets : flèches (avec bouclage), Home/End.
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return
+            e.preventDefault()
+            const next: 'coups' | 'options' =
+              e.key === 'Home' ? 'coups'
+              : e.key === 'End' ? 'options'
+              : panelTab === 'coups' ? 'options' : 'coups'
+            setPanelTab(next)
+            document.getElementById(`play-tab-${next}`)?.focus()
+          }}
+        >
+          <button id="play-tab-coups" className="flex-1" role="tab" aria-selected={panelTab === 'coups'} aria-controls="play-panel-coups" tabIndex={panelTab === 'coups' ? 0 : -1} onClick={() => setPanelTab('coups')}>
             <span className="inline-flex items-center gap-1.5"><Icon name="book" size={13} /> {translate('play.moves')}</span>
           </button>
-          <button className="flex-1" role="tab" aria-selected={panelTab === 'options'} aria-pressed={panelTab === 'options'} onClick={() => setPanelTab('options')}>
+          <button id="play-tab-options" className="flex-1" role="tab" aria-selected={panelTab === 'options'} aria-controls="play-panel-options" tabIndex={panelTab === 'options' ? 0 : -1} onClick={() => setPanelTab('options')}>
             <span className="inline-flex items-center gap-1.5"><Icon name="gear" size={13} /> {translate('play.options')}</span>
           </button>
         </div>
 
         {panelTab === 'coups' && (
-          <div className="min-h-0">
+          <div role="tabpanel" id="play-panel-coups" aria-labelledby="play-tab-coups" className="min-h-0">
             <div className="mb-1.5 flex items-center justify-between">
               <p className="label">{translate('play.currentGame')}</p>
               <span className="chip">{tcRef.current.label}</span>
@@ -1767,7 +1802,7 @@ export default function PlayPage() {
         )}
 
         {panelTab === 'options' && (
-          <div className="space-y-3">
+          <div role="tabpanel" id="play-panel-options" aria-labelledby="play-tab-options" className="space-y-3">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <Button onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}><Icon name="flip" size={14} /> {translate('play.flip')}</Button>
               <Button onClick={() => setPaused((p) => !p)}><Icon name={paused ? 'play' : 'pause'} size={14} /> {paused ? translate('play.resume') : translate('play.pause')}</Button>

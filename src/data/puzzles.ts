@@ -32,11 +32,6 @@ export const BUILTIN_PUZZLES: Puzzle[] = [
     description: 'La dame noire est en prise : capturez-la.',
   },
   {
-    id: 'p06', title: 'Sacrifice à la dernière rangée', fen: '5rk1/5ppp/8/8/8/8/5PPP/3RR1K1 w - - 0 1', turn: 'w',
-    solution: ['d1d8', 'f8d8', 'e1e8'], theme: 'mat en 2', difficulty: 'difficile',
-    description: 'Sacrifiez la tour pour dévier le défenseur, puis matez avec la seconde tour.',
-  },
-  {
     id: 'p07', title: 'Mat du berger accéléré', fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 1', turn: 'w',
     solution: ['h5f7'], theme: 'attaque du roi', difficulty: 'moyen',
     description: 'Le point faible f7 n\'est défendu que par le roi.',
@@ -54,7 +49,7 @@ export const BUILTIN_PUZZLES: Puzzle[] = [
   {
     id: 'p10', title: 'Mat en diagonale', fen: '6k1/8/6K1/8/8/8/8/1Q6 w - - 0 1', turn: 'w',
     solution: ['b1b8'], theme: 'mat en 1', difficulty: 'moyen',
-    description: 'La reine file en g7 : le roi est coincé par son propre... recherchez le coup qui mate.',
+    description: 'La dame file en b8 : le roi noir est coincé au coin et ne peut pas fuir.',
   },
   {
     id: 'p13', title: 'Deux tours : l\'échelle', fen: '7k/8/8/8/8/8/R7/1R5K w - - 0 1', turn: 'w',
@@ -73,7 +68,7 @@ export const BUILTIN_PUZZLES: Puzzle[] = [
   },
   {
     id: 'p18', title: 'Zouzoula de dame', fen: '8/8/8/2k5/8/8/8/K2Q4 w - - 0 1', turn: 'w',
-    solution: ['d1d5+'], theme: 'technique', difficulty: 'moyen',
+    solution: ['d1d5'], theme: 'technique', difficulty: 'moyen',
     description: 'Approchez la dame pour confiner le roi.',
   },
   {
@@ -84,7 +79,7 @@ export const BUILTIN_PUZZLES: Puzzle[] = [
   {
     id: 'p20', title: 'La dame a la derniere rangee', fen: '6k1/5ppp/8/8/8/8/8/QR5K w - - 0 1', turn: 'w',
     solution: ['a1a8'], theme: 'mat en 1', difficulty: 'facile',
-    description: 'La dame file en b8 : le roi est bloque par ses pions.',
+    description: 'La dame file en a8 : le roi est bloqué par ses propres pions.',
   },
   {
     id: 'p21', title: 'Promotion avec capture', fen: '3r3k/4P1pp/8/8/8/8/8/K7 w - - 0 1', turn: 'w',

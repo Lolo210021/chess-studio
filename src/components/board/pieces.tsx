@@ -10,12 +10,14 @@ import type { PieceSet } from '../../lib/skins'
  *  - `outline`   : dessin au trait, lisible sur cases claires (Minimal, Givre) ;
  *  - `neo`       : trait fin et angles adoucis (Luxe) ;
  *  - `bold`      : plein, contour très épais, contraste maximal (Midnight) ;
- *  - `geometric` : formes géométriques contemporaines (Modern, Aurora).
+ *  - `geometric` : formes géométriques contemporaines (Modern, Aurora) ;
+ *  - `livius` / `meridian` : jeux de pièces SVG externes (public/pieces/,
+ *    CC0 — kmar/chess_svg_piece_sets), rendus par `<img>` dans PieceGlyph.
  * Toutes restent reconnaissables à 24 px comme à 200 px.
  *
  * Les skins qui partagent une famille de formes se distinguent par leurs
  * couleurs, leur accent et leurs ornements (specialMark) ; chaque skin a son
- * propre jeu de pièces (11 pieceSet uniques pour 11 skins).
+ * propre jeu de pièces (13 pieceSet uniques pour 13 skins).
  */
 
 export interface PieceColors {
@@ -186,7 +188,9 @@ interface SetStyle {
   shadow: (accent: string) => string
 }
 
-const SET_STYLES: Record<PieceSet, SetStyle> = {
+/** Styles des jeux de pièces dessinés en SVG inline. Les sets externes
+ *  (`livius`, `meridian`) sont rendus par `<img>` et n'ont pas de SetStyle. */
+const SET_STYLES: Record<Exclude<PieceSet, 'livius' | 'meridian'>, SetStyle> = {
   staunton: { family: 'classic', strokeWidth: STROKE_W, gradient: 'none', shadow: () => 'drop-shadow(0 1px 1px rgba(0,0,0,0.22))' },
   carved: { family: 'classic', strokeWidth: 4.8, gradient: 'none', shadow: () => 'drop-shadow(0 2px 1px rgba(0,0,0,0.38))' },
   outline: { family: 'classic', strokeWidth: 2.4, gradient: 'none', shadow: () => 'none' },
@@ -345,6 +349,24 @@ export function PieceGlyph({ piece, className, colors, pieceSet = 'staunton', ac
   const isWhite = piece[0] === 'w'
   const c = colors ?? (isWhite ? DEFAULT_WHITE : DEFAULT_BLACK)
   const gradientId = `pg-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
+
+  // Jeux de pièces SVG externes (livius, meridian — CC0, public/pieces/) :
+  // rendu par <img> avec une URL relative (`./pieces/…`), compatible avec le
+  // base './' de Vite et l'Electron. Les couleurs du skin ne teintent pas ces
+  // SVG (couleurs baked dans les fichiers) ; `colors`/`accent` sont ignorés.
+  // Le useId ci-dessus reste appelé inconditionnellement (règles des hooks).
+  if (pieceSet === 'livius' || pieceSet === 'meridian') {
+    return (
+      <img
+        src={`./pieces/${pieceSet}/${piece.toLowerCase()}.svg`}
+        alt=""
+        aria-hidden
+        draggable={false}
+        className={`h-full w-full select-none ${className ?? ''}`}
+      />
+    )
+  }
+
   const style = SET_STYLES[pieceSet] ?? SET_STYLES.staunton
   const accentColor = accent ?? '#d4af37'
 
@@ -394,8 +416,4 @@ export function PieceGlyph({ piece, className, colors, pieceSet = 'staunton', ac
       {specialMark(type, { ...c, fill }, accentColor, pieceSet)}
     </svg>
   )
-}
-
-export function pieceNode(piece: string): ReactNode {
-  return <PieceGlyph piece={piece} />
 }

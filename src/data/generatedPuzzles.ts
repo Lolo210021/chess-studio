@@ -1,8 +1,12 @@
 import type { Puzzle } from '../types'
 
 /**
- * 206 problèmes générés et validés par chess.js
+ * 199 problèmes générés et validés par chess.js
  * (scripts/generate-puzzles.mjs). Ne pas éditer à la main.
+ * Les 7 positions déjà présentes dans BUILTIN_PUZZLES (p01, p02, p05, p07,
+ * p19, p30, p32) ont été retirées : g006, g024, g027, g085, g090, g093, g127.
+ * À répercuter dans scripts/generate-puzzles.mjs pour éviter leur retour
+ * à la régénération.
  */
 export const GENERATED_PUZZLES: Puzzle[] = [
   {
@@ -68,19 +72,6 @@ export const GENERATED_PUZZLES: Puzzle[] = [
     "theme": "mat en 1",
     "difficulty": "facile",
     "description": "La dame file sur la dernière rangée : mat du couloir.",
-    "source": "builtin"
-  },
-  {
-    "id": "g006",
-    "title": "Mat du couloir (tour a1)",
-    "fen": "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1",
-    "turn": "w",
-    "solution": [
-      "a1a8"
-    ],
-    "theme": "mat en 1",
-    "difficulty": "facile",
-    "description": "Le roi noir est bloqué par ses propres pions : la tour file et mate.",
     "source": "builtin"
   },
   {
@@ -305,19 +296,6 @@ export const GENERATED_PUZZLES: Puzzle[] = [
     "source": "builtin"
   },
   {
-    "id": "g024",
-    "title": "Pièce en prise (fou sur la grande diagonale)",
-    "fen": "k7/8/8/8/3q4/8/1B6/6K1 w - - 0 1",
-    "turn": "w",
-    "solution": [
-      "b2d4"
-    ],
-    "theme": "gain de matériel",
-    "difficulty": "facile",
-    "description": "Une pièce adverse est insuffisamment défendue : prenez-la.",
-    "source": "builtin"
-  },
-  {
     "id": "g025",
     "title": "Fou prend la dame (d5)",
     "fen": "k7/8/8/4q3/8/6B1/8/K7 w - - 0 1",
@@ -341,19 +319,6 @@ export const GENERATED_PUZZLES: Puzzle[] = [
     "theme": "mat en 1",
     "difficulty": "moyen",
     "description": "La tour rejoint h7, protégée par le cavalier f6 : mat du bord.",
-    "source": "builtin"
-  },
-  {
-    "id": "g027",
-    "title": "Mat au bord (dame f7)",
-    "fen": "7k/5Q2/6K1/8/8/8/8/8 w - - 0 1",
-    "turn": "w",
-    "solution": [
-      "f7h7"
-    ],
-    "theme": "mat en 1",
-    "difficulty": "moyen",
-    "description": "Le roi blanc protège la case h7 : la dame s’y installe et mate.",
     "source": "builtin"
   },
   {
@@ -1098,19 +1063,6 @@ export const GENERATED_PUZZLES: Puzzle[] = [
     "source": "builtin"
   },
   {
-    "id": "g085",
-    "title": "Fourchette de cavalier 3",
-    "fen": "4k3/7q/8/8/6N1/8/8/K7 w - - 0 1",
-    "turn": "w",
-    "solution": [
-      "g4f6"
-    ],
-    "theme": "fourchette",
-    "difficulty": "moyen",
-    "description": "Le cavalier donne échec au roi et attaque la dame en h7.",
-    "source": "builtin"
-  },
-  {
     "id": "g086",
     "title": "Mat du couloir (dame e1)",
     "fen": "1k6/ppp5/8/8/8/8/8/1K1Q4 w - - 0 1",
@@ -1163,19 +1115,6 @@ export const GENERATED_PUZZLES: Puzzle[] = [
     "source": "builtin"
   },
   {
-    "id": "g090",
-    "title": "Fourchette de cavalier 4",
-    "fen": "2r1k3/8/8/1N6/8/8/8/4K3 w - - 0 1",
-    "turn": "w",
-    "solution": [
-      "b5d6"
-    ],
-    "theme": "fourchette",
-    "difficulty": "moyen",
-    "description": "Échec + attaque de la tour en c8.",
-    "source": "builtin"
-  },
-  {
     "id": "g091",
     "title": "Mat du couloir (tour e1)",
     "fen": "1k6/ppp5/8/8/8/8/8/1K1R4 w - - 0 1",
@@ -1195,19 +1134,6 @@ export const GENERATED_PUZZLES: Puzzle[] = [
     "turn": "w",
     "solution": [
       "h1h5"
-    ],
-    "theme": "gain de matériel",
-    "difficulty": "facile",
-    "description": "Une pièce adverse est insuffisamment défendue : prenez-la.",
-    "source": "builtin"
-  },
-  {
-    "id": "g093",
-    "title": "Pièce en prise (tour contre dame isolée)",
-    "fen": "5k2/8/8/5q2/8/8/8/5R1K w - - 0 1",
-    "turn": "w",
-    "solution": [
-      "f1f5"
     ],
     "theme": "gain de matériel",
     "difficulty": "facile",
@@ -1641,19 +1567,6 @@ export const GENERATED_PUZZLES: Puzzle[] = [
     "theme": "gain de matériel",
     "difficulty": "facile",
     "description": "La dame noire n’est pas défendue : prenez-la.",
-    "source": "builtin"
-  },
-  {
-    "id": "g127",
-    "title": "Attaque du point f7 (mat du berger)",
-    "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 1",
-    "turn": "w",
-    "solution": [
-      "h5f7"
-    ],
-    "theme": "attaque du roi",
-    "difficulty": "moyen",
-    "description": "f7 n’est défendu que par le roi, et le fou de c4 protège la dame.",
     "source": "builtin"
   },
   {

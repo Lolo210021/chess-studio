@@ -97,3 +97,27 @@ describe('Board — annotations (flèches et cercles)', () => {
     expect(onAnnotateArrow).not.toHaveBeenCalled()
   })
 })
+
+describe('Board — indicateurs de coups légaux (showLegalMoves)', () => {
+  // Les points de coups légaux et les anneaux de capture sont des div
+  // `.rounded-full` dans les cases ; la surbrillance de sélection, elle, est
+  // un simple overlay `absolute inset-0` sans arrondi.
+  const legalIndicators = () => host.querySelectorAll('[role="gridcell"] .rounded-full')
+
+  it('affiche les points de coups légaux par défaut après sélection', async () => {
+    await renderBoard()
+    await clickSquare('e2')
+    // Pion e2 : e3 et e4 sont des coups non capturants → deux points.
+    expect(legalIndicators()).toHaveLength(2)
+  })
+
+  it('masque les points et anneaux quand showLegalMoves est false (en ligne)', async () => {
+    const onMove = vi.fn()
+    await renderBoard({ showLegalMoves: false, onMove })
+    await clickSquare('e2')
+    expect(legalIndicators()).toHaveLength(0)
+    // Le coup reste jouable : la prop ne bloque que l’affichage.
+    await clickSquare('e4')
+    expect(onMove).toHaveBeenCalledWith('e2e4')
+  })
+})

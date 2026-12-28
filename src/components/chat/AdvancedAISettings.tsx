@@ -396,7 +396,7 @@ export function AdvancedAISettings() {
             rows={2}
             onChange={(e) => setSetting('advancedAICustomInstructions', e.target.value)}
             placeholder="Ex. : tutoie-moi, réponds en deux phrases maximum, encourage-moi après une erreur."
-            className="mt-2 w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-2.5 py-2 text-[12px] leading-relaxed text-[var(--text)] outline-none focus:border-[var(--accent)]"
+            className="mt-2 w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-2 text-[12px] leading-relaxed text-[var(--text)] outline-none focus:border-[var(--accent)]"
             aria-describedby="ai-custom-instructions-help"
           />
           <p id="ai-custom-instructions-help" className="mt-1 text-right font-mono text-[10px] text-[var(--text-dim)]">

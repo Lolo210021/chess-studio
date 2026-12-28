@@ -5,6 +5,7 @@ import { Button } from '../components/ui/Button'
 import { useToast } from '../components/ui/Toast'
 import { useStore } from '../store/useStore'
 import { BUILTIN_PUZZLES } from '../data/puzzles'
+import { LICHESS_PUZZLES } from '../data/lichessPuzzles'
 import { GENERATED_PUZZLES } from '../data/generatedPuzzles'
 import { EXTRA_PUZZLES } from '../data/puzzleBank'
 import { puzzleThemes, tryMove, uciToMove } from '../lib/chessUtils'
@@ -31,7 +32,7 @@ export default function PuzzlesPage() {
   const recordAttempt = useStore((s) => s.recordPuzzleAttempt)
   const { notify } = useToast()
 
-  const all = useMemo(() => [...BUILTIN_PUZZLES, ...GENERATED_PUZZLES, ...EXTRA_PUZZLES, ...custom], [custom])
+  const all = useMemo(() => [...BUILTIN_PUZZLES, ...LICHESS_PUZZLES, ...GENERATED_PUZZLES, ...EXTRA_PUZZLES, ...custom], [custom])
   const [diffFilter, setDiffFilter] = useState<Difficulty | 'tous'>('tous')
   const [themeFilter, setThemeFilter] = useState('tous')
 

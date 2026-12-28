@@ -5,14 +5,20 @@ import { Suspense, useEffect, useState } from 'react'
 import type { ThemeMode } from './types'
 import { APP_VERSION, APP_CODENAME } from './lib/version'
 import { Icon, type IconName } from './components/ui/Icon'
+import { MaskAsset } from './components/ui/LucideAsset'
+import { useDialogFocus } from './components/ui/useDialogFocus'
 import { applyAccent } from './lib/accents'
 import { useI18n } from './lib/i18n'
 
-const NAV: { labelKey: string; items: { to: string; labelKey: string; icon: IconName }[] }[] = [
+/** Icône Tabler (MIT) du cavalier, partagée par la marque et la navigation :
+ *  le Cavalier Tabler sert aussi de base à l'icône applicative (chess-studio.svg). */
+const TABLER_KNIGHT = './icons/tabler/chess-knight.svg'
+
+const NAV: { labelKey: string; items: { to: string; labelKey: string; icon: IconName; asset?: string }[] }[] = [
   {
     labelKey: 'app.nav.pratiquer',
     items: [
-      { to: '/', labelKey: 'app.nav.accueil', icon: 'knight' },
+      { to: '/', labelKey: 'app.nav.accueil', icon: 'knight', asset: TABLER_KNIGHT },
       { to: '/puzzles', labelKey: 'app.nav.puzzles', icon: 'target' },
       { to: '/bibliotheque', labelKey: 'app.nav.bibliotheque', icon: 'book' },
     ],
@@ -35,8 +41,8 @@ const NAV: { labelKey: string; items: { to: string; labelKey: string; icon: Icon
 ]
 
 /** Onglets essentiels de la barre mobile (le « Plus » ouvre la feuille de menu). */
-const MOBILE_TABS: { to: string; labelKey: string; icon: IconName }[] = [
-  { to: '/', labelKey: 'app.nav.accueil', icon: 'knight' },
+const MOBILE_TABS: { to: string; labelKey: string; icon: IconName; asset?: string }[] = [
+  { to: '/', labelKey: 'app.nav.accueil', icon: 'knight', asset: TABLER_KNIGHT },
   { to: '/jouer', labelKey: 'app.nav.jouer', icon: 'swords' },
   { to: '/puzzles', labelKey: 'app.nav.puzzles', icon: 'target' },
   { to: '/bibliotheque', labelKey: 'app.nav.bibliotheque', icon: 'book' },
@@ -83,6 +89,9 @@ export default function App() {
   const location = useLocation()
   /** Le menu mobile se ferme au clic, même quand le chemin ne change pas. */
   const closeMenu = () => setMenuOpen(false)
+  // Feuille de menu mobile : sémantique de dialogue (focus piégé, Échap,
+  // restitution du focus à l'onglet « Plus » à la fermeture).
+  const sheetRef = useDialogFocus(menuOpen, closeMenu)
 
   useEffect(() => {
     document.documentElement.dataset.anim = settings.animationSpeed
@@ -105,7 +114,7 @@ export default function App() {
   const Brand = ({ compact = false }: { compact?: boolean }) => (
     <div className="flex items-center gap-2.5">
       <span
-        className="brand-mark grid h-9 w-9 place-items-center overflow-hidden rounded-[11px]"
+        className="brand-mark grid h-10 w-10 place-items-center overflow-hidden rounded-[12px]"
         style={{ background: 'var(--accent-soft)', color: 'var(--accent)', boxShadow: 'inset 0 0 0 1px var(--accent-line)' }}
         aria-hidden
       >
@@ -126,7 +135,7 @@ export default function App() {
     <ToastProvider>
       <div className="flex min-h-screen">
         <aside
-          className="sticky top-0 hidden h-screen w-[260px] shrink-0 flex-col border-r border-[var(--border)] bg-[var(--bg-deep)] px-3.5 py-4 md:flex"
+          className="app-sidebar sticky top-0 hidden h-screen w-[260px] shrink-0 flex-col border-r border-[var(--border)] bg-[var(--bg-deep)] px-3.5 py-4 md:flex"
           aria-label={t('app.aria.nav')}
         >
           <div className="flex items-center justify-between px-1.5">
@@ -162,7 +171,9 @@ export default function App() {
                 </p>
                 {group.items.map((n) => (
                   <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-                    <span className="w-4 text-center" aria-hidden><Icon name={n.icon} size={16} /></span>
+                    <span className="w-4 text-center" aria-hidden>
+                      {n.asset ? <MaskAsset src={n.asset} size={16} /> : <Icon name={n.icon} size={16} />}
+                    </span>
                     {t(n.labelKey)}
                   </NavLink>
                 ))}
@@ -202,13 +213,27 @@ export default function App() {
             <span className="chip mono text-[var(--accent)]">{rating}</span>
           </header>
 
-          {/* Feuille de menu mobile : ouverte depuis l'onglet « Plus » de la barre. */}
+          {/* Feuille de menu mobile : dialogue modal (focus piégé, Échap pour
+              fermer), ouverte depuis l'onglet « Plus » de la barre. */}
           {menuOpen && (
             <div className="fixed inset-0 z-30 bg-black/45 backdrop-blur-[2px] md:hidden" onClick={closeMenu} aria-hidden />
           )}
           {menuOpen && (
-            <nav id="mobile-nav" className="mobile-sheet fixed inset-x-0 z-40 max-h-[68vh] overflow-y-auto rounded-t-2xl border-t border-[var(--border)] bg-[var(--bg-deep)] px-4 pb-5 pt-3 shadow-2xl md:hidden" aria-label={t('app.aria.menu')}>
-              <div className="mx-auto mb-2 h-1 w-10 rounded-full" style={{ background: 'var(--border)' }} aria-hidden />
+            <div
+              id="mobile-nav"
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('app.aria.menu')}
+              ref={sheetRef}
+              className="mobile-sheet fixed inset-x-0 z-40 max-h-[68vh] overflow-y-auto rounded-t-2xl border-t border-[var(--border)] bg-[var(--bg-deep)] px-4 pb-5 pt-3 shadow-2xl md:hidden"
+            >
+              <div className="relative mx-auto mb-2 flex w-full items-center justify-center">
+                <span className="h-1 w-10 rounded-full" style={{ background: 'var(--border)' }} aria-hidden />
+                <button type="button" className="icon-btn absolute right-0 -top-1.5" onClick={closeMenu} aria-label={t('end.close')}>
+                  <Icon name="x" size={16} />
+                </button>
+              </div>
+              <nav aria-label={t('app.aria.menu')}>
               <NavLink to="/jouer" className="side-cta mt-1" onClick={closeMenu}>
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px]" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }} aria-hidden>
                   <Icon name="swords" size={16} />
@@ -224,7 +249,9 @@ export default function App() {
                   <p className="mb-1 px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-dim)]">{t(group.labelKey)}</p>
                   {group.items.map((n) => (
                     <NavLink key={n.to} to={n.to} end={n.to === '/'} onClick={closeMenu} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-                      <span className="w-4 text-center" aria-hidden><Icon name={n.icon} size={16} /></span>
+                      <span className="w-4 text-center" aria-hidden>
+                        {n.asset ? <MaskAsset src={n.asset} size={16} /> : <Icon name={n.icon} size={16} />}
+                      </span>
                       {t(n.labelKey)}
                     </NavLink>
                   ))}
@@ -248,14 +275,15 @@ export default function App() {
                 <NavLink to="/changelog" onClick={closeMenu} className="hover:text-[var(--text-soft)]">{t('app.changelog')}</NavLink>
                 <span className="mono">v{APP_VERSION}</span>
               </div>
-            </nav>
+              </nav>
+            </div>
           )}
 
           {/* Barre d'onglets mobile : les destinations essentielles, toujours à portée de pouce. */}
           <nav className="mobile-tabbar fixed inset-x-0 bottom-0 z-40 flex border-t border-[var(--border)] bg-[var(--bg)]/95 backdrop-blur md:hidden" aria-label={t('app.aria.tabbar')}>
             {MOBILE_TABS.map((item) => (
               <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `tabbar-item ${isActive ? 'active' : ''}`}>
-                <Icon name={item.icon} size={19} />
+                {item.asset ? <MaskAsset src={item.asset} size={19} /> : <Icon name={item.icon} size={19} />}
                 <span className="tabbar-label">{t(item.labelKey)}</span>
               </NavLink>
             ))}

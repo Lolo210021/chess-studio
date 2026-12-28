@@ -72,8 +72,15 @@ describe('Maestro — signe des évaluations (perspective blanche constante)', (
 
   it('mat en 2 : la distance au mat est conservée', async () => {
     const engine = new StudioEngine()
-    const [line] = await engine.analyzePosition('7k/8/8/8/8/8/R7/1R5K w - - 0 1', { depth: 4, timeMs: 3000 })
+    // Budget large (4 s) : le mat en 2 n'est détecté qu'à la profondeur 3 de
+    // la racine (coup + réplique + mat). Sous charge CPU (suites de tests en
+    // parallèle), 3000 ms de temps mural ne garantissent pas l'aboutissement
+    // de cette itération — le moteur publie alors par design le dernier
+    // niveau TERMINÉ, sans mat. Le sujet de ce test est la conversion du
+    // signe/de la distance, pas la vitesse de recherche (couverte par
+    // limits.test.ts, même position, budget 4 s).
+    const [line] = await engine.analyzePosition('7k/8/8/8/8/8/R7/1R5K w - - 0 1', { depth: 4, timeMs: 4000 })
     expect(line.mateIn).toBe(2)
     expect(line.bestMoveUci).toBe('a2a7')
-  })
+  }, 15000)
 })

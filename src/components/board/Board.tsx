@@ -5,6 +5,7 @@ import { fenToBoard } from '../../lib/chessUtils'
 import { getSkin, skinFromBoardStyle, type BoardSkin } from '../../lib/skins'
 import { useStore } from '../../store/useStore'
 import { useDialogFocus } from '../ui/useDialogFocus'
+import { useI18n } from '../../lib/i18n'
 import type { BoardStyle, Color } from '../../types'
 
 export interface BoardArrow {
@@ -56,15 +57,10 @@ export interface BoardProps {
   onAnnotateMark?: (square: string) => void
 }
 
-const STYLE_PRESETS: Record<string, BoardStyle> = {
-  classique: { light: '#eadfc8', dark: '#7a5230' },
-  forêt: { light: '#e2e0c8', dark: '#5d7b52' },
-  ardoise: { light: '#c8d2dc', dark: '#4a5a6a' },
-}
-
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
 
 export function Board(props: BoardProps) {
+  const { t } = useI18n()
   const {
     fen, orientation, boardStyle, skin: skinProp, showCoordinates = true, showLegalMoves = true,
     interactiveSides, onMove, highlightMove, lastMove,
@@ -117,14 +113,17 @@ export function Board(props: BoardProps) {
     return null
   }, [board, game, turn])
 
+  // Coups légaux de la case sélectionnée. Calculés (et affichés) seulement
+  // quand showLegalMoves est actif : en partie en ligne, la prop est false et
+  // aucun point/anneau ne doit fuiter l'adversaire ou ralentir le rendu.
   const legalTargets = useMemo(() => {
-    if (!selected || !game) return new Map<string, boolean>()
+    if (!selected || !game || !showLegalMoves) return new Map<string, boolean>()
     const map = new Map<string, boolean>()
     for (const m of game.moves({ square: selected as never, verbose: true })) {
       map.set(m.to, Boolean(m.captured))
     }
     return map
-  }, [selected, game])
+  }, [selected, game, showLegalMoves])
 
   const canInteract = (sq: string): boolean => {
     if (editable) return true
@@ -212,8 +211,8 @@ export function Board(props: BoardProps) {
     else if (e.key === 'ArrowDown') nextRank -= rankStep
     else if (e.key === 'ArrowLeft') nextFile -= fileStep
     else if (e.key === 'ArrowRight') nextFile += fileStep
-    else if (e.key === 'Home') nextFile = 0
-    else if (e.key === 'End') nextFile = 7
+    else if (e.key === 'Home') nextFile = orientation === 'white' ? 0 : 7
+    else if (e.key === 'End') nextFile = orientation === 'white' ? 7 : 0
     else return
     e.preventDefault()
     e.stopPropagation()
@@ -279,7 +278,7 @@ export function Board(props: BoardProps) {
       {/* Conteneur relative : la grille et le SVG d'annotations partagent la même boîte,
           sans le padding du board-frame. Le viewBox 8×8 est ainsi aligné sur les cases. */}
       <div className="relative">
-        <div className="grid grid-cols-8 overflow-hidden rounded-[10px]" role="grid" aria-label="Échiquier">
+        <div className="grid grid-cols-8 overflow-hidden rounded-[10px]" role="grid" aria-label={t('board.ariaLabel')}>
         {ranks.map((r) => (
           <div key={`row-${r}`} role="row" style={{ display: 'contents' }}>
             {filesOrder.map((f) => {
@@ -306,7 +305,7 @@ export function Board(props: BoardProps) {
               inner.push(
                 <span
                   key="r"
-                  className="pointer-events-none absolute left-[3px] top-[2px] font-mono text-[9px] font-semibold leading-none opacity-60"
+                  className="pointer-events-none absolute left-[3px] top-[2px] font-mono text-[10px] font-semibold leading-none opacity-80"
                   style={{ color: coordColor }}
                 >
                   {8 - r}
@@ -317,7 +316,7 @@ export function Board(props: BoardProps) {
               inner.push(
                 <span
                   key="f"
-                  className="pointer-events-none absolute bottom-[2px] right-[3px] font-mono text-[9px] font-semibold leading-none opacity-60"
+                  className="pointer-events-none absolute bottom-[2px] right-[3px] font-mono text-[10px] font-semibold leading-none opacity-80"
                   style={{ color: coordColor }}
                 >
                   {FILES[f]}
@@ -335,7 +334,13 @@ export function Board(props: BoardProps) {
                 role="gridcell"
                 tabIndex={square === focusSquare ? 0 : -1}
                 aria-selected={isSel}
-                aria-label={square + (!blindfold && piece ? ` ${piece.color === 'w' ? 'blanc' : 'noir'} ${piece.type}` : '')}
+                aria-label={!blindfold && piece
+                  ? t('board.squareAria', {
+                      square,
+                      color: t(piece.color === 'w' ? 'board.colorWhite' : 'board.colorBlack'),
+                      piece: t(`board.piece.${piece.type}`),
+                    })
+                  : square}
                 onFocus={() => setFocusSquare(square)}
                 onKeyDown={(e) => handleSquareKeyDown(e, square)}
                 style={{
@@ -468,21 +473,22 @@ export function Board(props: BoardProps) {
       )}
 
       {game && showLegalMoves && selected && legalTargets.size === 0 && (
-        <p className="mt-1.5 text-[11px] text-[var(--text-dim)]">Aucun coup légal depuis cette case.</p>
+        <p className="mt-1.5 text-[11px] text-[var(--text-dim)]">{t('board.noLegalMove')}</p>
       )}
     </div>
   )
 }
 
 function PromotionDialog({ color, skin, onChoose, onCancel }: { color: Color; skin: BoardSkin; onChoose: (p: 'q' | 'r' | 'b' | 'n') => void; onCancel: () => void }) {
+  const { t } = useI18n()
   const titleId = useId()
   // Toujours monté quand on arrive ici : le piège de focus et Échap sont actifs.
   const dialogRef = useDialogFocus(true, onCancel)
   const pieces: { key: 'q' | 'r' | 'b' | 'n'; label: string }[] = [
-    { key: 'q', label: 'Dame' },
-    { key: 'r', label: 'Tour' },
-    { key: 'b', label: 'Fou' },
-    { key: 'n', label: 'Cavalier' },
+    { key: 'q', label: t('board.piece.q') },
+    { key: 'r', label: t('board.piece.r') },
+    { key: 'b', label: t('board.piece.b') },
+    { key: 'n', label: t('board.piece.n') },
   ]
   return (
     <div
@@ -498,14 +504,14 @@ function PromotionDialog({ color, skin, onChoose, onCancel }: { color: Color; sk
         className="slide-in max-w-full rounded-2xl p-3 outline-none"
         style={{ background: 'var(--surface)', boxShadow: '0 30px 70px -20px rgba(0,0,0,.8), 0 0 0 1px var(--border)' }}
       >
-        <p id={titleId} className="mb-2 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-dim)]">Promouvoir en</p>
+        <p id={titleId} className="mb-2 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-dim)]">{t('board.promoteTo')}</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {pieces.map((p) => (
             <button
               key={p.key}
               className="group flex flex-col items-center gap-1 rounded-xl px-2 py-2 transition-colors hover:bg-[var(--surface-2)]"
               onClick={() => onChoose(p.key)}
-              aria-label={`Promouvoir en ${p.label}`}
+              aria-label={t('board.promoteAria', { piece: p.label })}
             >
               <span className="block h-11 w-11">
                 <PieceGlyph piece={(color === 'white' ? 'w' : 'b') + p.key} colors={color === 'white' ? skin.whitePiece : skin.blackPiece} pieceSet={skin.pieceSet} accent={skin.pieceAccent} />
@@ -515,7 +521,7 @@ function PromotionDialog({ color, skin, onChoose, onCancel }: { color: Color; sk
           ))}
         </div>
         <button className="mt-1 w-full pt-1 text-center text-[11px] text-[var(--text-dim)] underline-offset-2 hover:text-[var(--text-soft)] hover:underline" onClick={onCancel}>
-          Annuler
+          {t('board.cancel')}
         </button>
       </div>
     </div>

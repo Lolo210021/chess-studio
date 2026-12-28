@@ -1,15 +1,15 @@
 # Chess Studio
 
-> **Work in progress.** Chess Studio évolue en continu (version alpha **0.9.3B**) : rien n'est figé, les
+> **Work in progress.** Chess Studio évolue en continu (version alpha **0.9.3C**) : rien n'est figé, les
 > fonctionnalités peuvent changer d'une version à l'autre. Le chantier en cours est la **fusion Studio Engine
-> ↔ Stockfish** (Studio Engine 5) — le contrat commun est posé, la greffe progressive se fait mesure après
-> mesure ; voir [`docs/engine-fusion.md`](docs/engine-fusion.md).
+> ↔ Stockfish** (Studio Engine 5.1) — le contrat commun est posé, les correctifs d'audit et la greffe progressive
+> se font mesure après mesure ; voir [`docs/engine-fusion.md`](docs/engine-fusion.md).
 
 Application d'échecs **100 % locale** : parties contre des bots, puzzles, création de problèmes. Aucun réseau requis après installation (le jeu en ligne est pair-à-pair chiffré).
 
 ## Installation et lancement
 
-**Applications installables (recommandé)** : utilisez les releases de votre plateforme — voir la section [Releases](#releases-une-par-plateforme-construites-localement) : APK Android, installeur/portable Windows (.exe), AppImage/tar.gz Linux, dmg macOS. Aucun Node.js requis.
+**Applications installables (recommandé)** : utilisez les releases de votre plateforme — voir la section [Releases](#releases-une-release-unifiée-par-version) : APK Android, installeur/portable Windows (.exe), AppImage/tar.gz Linux, dmg macOS. Aucun Node.js requis.
 
 **Développement (sources)** :
 
@@ -26,7 +26,7 @@ npm run preview    # sert dist/ sur http://localhost:4173
 
 ## Fonctionnalités
 
-- **Jouer** : 60 bots — dont la catégorie « Humain » avec la famille **CX 1.1** (jeu non parfait : temps de réaction, erreurs plausibles, mats ratés, variété d'ouverture et conscience de finale) et ses tempéraments — **CX Sacrifice** (gambits), **CX Rempart** (défensif, ne laisse rien en prise), **CX Flamme** (attaquant, échecs et pression sur le roi) — et 10 personnalités de moteur, 2 modes (vs bot, deux joueurs), 12 accents, départs alternatifs, horloges, annulation, indice, copie FEN/PGN, partage de position par lien, sauvegarde automatique.
+- **Jouer** : 63 bots — dont Libra, Finale et Contre aux styles distincts, et la catégorie « Humain » avec la famille **CX 1.1** (jeu non parfait : temps de réaction, erreurs plausibles, mats ratés, variété d'ouverture et conscience de finale) et ses tempéraments — **CX Sacrifice** (gambits), **CX Rempart** (défensif, ne laisse rien en prise), **CX Flamme** (attaquant, échecs et pression sur le roi) — et 10 personnalités de moteur, 2 modes (vs bot, deux joueurs), 12 accents, départs alternatifs, horloges, annulation, indice, copie FEN/PGN, partage de position par lien, sauvegarde automatique.
 
 - **Revue et analyse** : revue de partie post-partie avec précision par camp et moments clés cliquables, flèches/cercles sur le plateau, import PGN multi-parties et salon `/analyse` pour explorer une position FEN ou une partie avec évaluation moteur en direct — bouton **« Revue de partie » directement dans l'analyseur** et **export PGN annoté** de la partie explorée (0.9.3B).
 
@@ -42,9 +42,9 @@ npm run preview    # sert dist/ sur http://localhost:4173
 
 - **FULGURANCE (moteur anti-latence)** : couche anti-latence du jeu — coups légaux pré-calculés pour la position courante et chaque position fille (le clic ne déclenche jamais de calcul), application optimiste du coup avant envoi, file d'envoi asynchrone qui ne bloque jamais le fil principal et réception idempotente. Intégré au jeu local et au jeu en ligne.
 
-- **Onze skins de plateau** avec un jeu de pièces dédié et une **pièce signature** (joyau, nœud de bois, anneau, perle, œil de lune, facettes, encre, cristal, émeraude, palissandre, givre). Jeu de pièces redessiné en 0.9.2 (socles harmonisés) et **cavalier refait en 0.9.3B**. Détails : [`docs/SKINS.md`](docs/SKINS.md).
+- **Treize skins de plateau** avec un jeu de pièces dédié et une **pièce signature**. Les collections open source **Livius** et **Meridian Shaded** (CC0) rejoignent les jeux originaux ; icône Chess Studio et pictogrammes Tabler/Lucide ont leurs licences documentées dans [`docs/ASSETS.md`](docs/ASSETS.md). Détails : [`docs/SKINS.md`](docs/SKINS.md).
 
-- **Puzzles** : plus de 3 400 problèmes intégrés et générés (mats, fourchettes, promotions — les puzzles générés incluent des variantes miroir et sont mélangés à chaque régénération), progression, filtres, indices, score local, **Puzzle Sprint 3 minutes** avec enchaînement automatique.
+- **Puzzles** : **3 509 problèmes** intégrés et générés, dont **80 puzzles Lichess CC0** disponibles dans le catalogue et le puzzle du jour (mats, fourchettes, promotions), progression, filtres, indices, score local, **Puzzle Sprint 3 minutes** avec enchaînement automatique.
 
 - **Expérimental** : modèle de synthèse local (résumé de fin de partie, explication du dernier coup), mode focus, puzzle du jour, **télémétrie FULGURANCE** (compteurs anti-latence réels dans la partie), **chronométrage par coup** (temps réel entre deux coups), **openings trainer** (travail des lignes d'ouverture contre le livre local) et **alertes de moments clés en direct** (réglage `keyMomentsAlerts`, 0.9.3B). Tout est désactivé par défaut.
 
@@ -54,7 +54,7 @@ npm run preview    # sert dist/ sur http://localhost:4173
 
 ## Moteurs
 
-- **Studio Engine 5** (Web Worker) : fusion en cours avec Stockfish — contrat commun d'analyse (`src/engine/unified.ts`, score blancs, multi-variantes, PV SAN + UCI) ; sous le capot, la recherche maison (alpha-bêta, PVS, table de transposition, quiescence, évaluation taperée, mop-up de finale, 10 personnalités).
+- **Studio Engine 5.1** (Web Worker) : fusion en cours avec Stockfish — contrat commun d'analyse (`src/engine/unified.ts`, score blancs, multi-variantes, PV SAN + UCI) ; sous le capot, la recherche maison corrigée par audit (alpha-bêta, PVS, table de transposition, quiescence, évaluation taperée, mop-up de finale, 10 personnalités).
 
 - **Stockfish rapide** : build WASM de 360 Ko dans `public/stockfish-fast/`, détecté automatiquement. Il alimente les évaluations en direct dans la partie. En son absence, repli sur Studio Engine.
 
@@ -79,25 +79,28 @@ Coque, découpage par route et service du build : [`docs/ARCHITECTURE.md`](docs/
 
 Aucune clé API n'est durecodée dans le code. Le projet n'utilise pas de variables d'environnement côté client — tout le traitement IA s'effectue localement dans le navigateur. Voir `.env.example` et `.gitignore` à la racine du projet pour la configuration sûre des dépendances.
 
-## Releases (une par plateforme, construites localement)
+## Releases (une release unifiée par version)
 
-Chaque plateforme a **sa propre release** GitHub contenant uniquement les fichiers de sa plateforme. Les releases sont construites **localement** (pas de CI) avec les scripts suivants, puis publiées avec `gh release create` :
+À partir de **0.9.3C**, chaque version utilise **un seul tag GitHub `v<version>`** et **une seule release** contenant toutes les plateformes disponibles : macOS, Linux, Android et, lorsque le build local aboutit, Windows. Les anciennes releases par plateforme restent inchangées.
 
-| Plateforme | Commande locale | Fichiers produits | Tag de release |
-|---|---|---|---|
-| Android | `./scripts/android-build.sh` | APK (~19 Mo) | `android-v<version>` |
-| Linux (x64) | `npm run release:linux` (+ `.deb` via electron-builder) | `.AppImage` + archive `.tar.gz` + `.deb` | `linux-v<version>` |
-| macOS (arm64 + Intel) | `npm run release:mac` | deux `.dmg` (Apple Silicon, Intel) | `macos-v<version>` |
+Les artefacts sont construits localement, sans CI :
 
-> Pas de release Windows : les builds Windows locaux existent (`npm run release:win`) mais ne sont pas publiés.
+| Plateforme | Commande locale | Fichiers visés |
+|---|---|---|
+| Android | `./scripts/android-build.sh` | APK Capacitor |
+| Linux (x64) | `npm run release:linux` + build DEB | AppImage, archive `.tar.gz`, paquet `.deb` |
+| macOS (arm64) | `npm run release:mac` | DMG Apple Silicon, signature ad-hoc |
+| Windows (x64) | `npm run release:win` | installateur NSIS et version portable |
 
-**Ce que fait chaque fichier (vérifié, pas supposé)** :
+**Ce que fait chaque fichier** :
 - **APK Android** : application installable sur Android (Capacitor). Debug, non signé — autoriser les sources inconnues.
-- **`.AppImage` (Linux)** : exécutable ELF x86-64 autonome — `chmod +x` puis double-clic, fonctionne sur toutes les distributions récentes.
-- **`.tar.gz` (Linux)** : archive à extraire ; alternative à l'AppImage. Le paquet **`.deb` (amd64)** est également publié dans la release Linux.
-- **`.dmg` (macOS)** : image disque — l'ouvrir et glisser Chess Studio dans Applications. Signé **ad-hoc** (non notarisé) : clic droit → Ouvrir au premier lancement.
+- **`.AppImage` (Linux)** : exécutable ELF x86-64 autonome.
+- **`.tar.gz` (Linux)** : archive à extraire ; alternative à l'AppImage.
+- **`.deb` (Linux)** : paquet Debian amd64.
+- **`.dmg` (macOS)** : image disque signée ad-hoc (non notarisée) ; clic droit → Ouvrir au premier lancement si nécessaire.
+- **`.exe` (Windows)** : installateur NSIS ou application portable, selon le build local.
 
-Tous les desktops chargent la même app web `dist/` via Electron (`desktop/main.cjs`, hash router → aucun serveur, aucune donnée envoyée). Version **0.9.3** publiée : [`android-v0.9.3`](https://github.com/Lolo210021/chess-studio/releases/tag/android-v0.9.3), [`linux-v0.9.3`](https://github.com/Lolo210021/chess-studio/releases/tag/linux-v0.9.3), [`macos-v0.9.3`](https://github.com/Lolo210021/chess-studio/releases/tag/macos-v0.9.3) — construites localement. La version **0.9.3B** est en cours de développement : aucune release publiée pour l'instant.
+Tous les desktops chargent la même app web `dist/` via Electron (`desktop/main.cjs`, hash router → aucun serveur, aucune donnée envoyée). Seuls les artefacts dont le build et la vérification ont réellement abouti sont joints à la release ; un échec de build Windows ne bloque pas les autres plateformes et est signalé dans la release.
 
 > Le site de présentation (dossier `website/`) vit désormais **hors du dépôt**, dans `~/Chess Studio Extras/website` — Chess Studio ne versionne que l'application.
 
@@ -108,7 +111,7 @@ Une version Android de Chess Studio est disponible sous forme d'APK généré vi
 - **Fichier** : `android/app/build/outputs/apk/debug/app-debug.apk` (~19 Mo)
 - **Construction automatisée** : `./scripts/android-build.sh` (build web → `www/` → `npx cap sync` → correctif Java 17 → `assembleDebug`)
 - **Prérequis** : JDK 17 (`brew install openjdk@17`), Android SDK (`~/Library/Android/sdk`), et `android/local.properties` pointant vers lui
-- **Version** : `versionName` suit la version de l'app (`0.9.3B`, `versionCode 88`) — voir `android/app/build.gradle`
+- **Version** : `versionName` suit la version de l'app (`0.9.3C`, `versionCode 89`) — voir `android/app/build.gradle`
 - **Installation** : `adb install android/app/build/outputs/apk/debug/app-debug.apk`
 
 > Note : Ce build est debug. Pour un release APK, une configuration de signature (keystore) est nécessaire.

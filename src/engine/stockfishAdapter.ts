@@ -116,7 +116,14 @@ export class StockfishEngine implements ChessEngine {
   private worker: Worker | null = null
   private tried = false
   private available = false
-  private pending: { resolve: (r: EngineResult) => void; timer: ReturnType<typeof setTimeout>; fen: string } | null = null
+  private pending: {
+    resolve: (r: EngineResult) => void
+    timer: ReturnType<typeof setTimeout>
+    /** Timer interne de secours (non tracké avant ce correctif) : doit être
+     *  annulé quand le bestmove arrive pour éviter une double résolution. */
+    fallbackTimer: ReturnType<typeof setTimeout> | null
+    fen: string
+  } | null = null
   private chain: Promise<unknown> = Promise.resolve()
   private collector = new UciInfoCollector()
   private bestMove: string | null = null
@@ -177,9 +184,13 @@ export class StockfishEngine implements ChessEngine {
 
   private resolvePending(): void {
     const p = this.pending
-    this.pending = null
     if (!p) return
+    // Annuler les DEUX timers avant de résoudre : le timer principal ET le
+    // timer de secours interne. Sans cela, le secours peut résoudre une
+    // seconde fois (ou résoudre une requête déjà terminée par bestmove).
+    this.pending = null
     clearTimeout(p.timer)
+    if (p.fallbackTimer) clearTimeout(p.fallbackTimer)
     const main = this.collector.main()
     const fen = p.fen
     const rootMoves = this.collector.rootLines(fen)
@@ -213,11 +224,14 @@ export class StockfishEngine implements ChessEngine {
       const budget = (options.timeMs ?? 3000) + 6000
       const timer = setTimeout(() => {
         this.worker?.postMessage('stop')
-        setTimeout(() => {
+        // Timer de secours TRACKÉ : stocké dans this.pending pour être
+        // annulé si un bestmove arrive entre-temps.
+        const fallbackTimer = setTimeout(() => {
           if (this.pending) this.resolvePending()
         }, 1500)
+        if (this.pending) this.pending.fallbackTimer = fallbackTimer
       }, budget)
-      this.pending = { resolve, timer, fen }
+      this.pending = { resolve, timer, fallbackTimer: null, fen }
       this.worker!.postMessage(`position fen ${fen}`)
       // Multi-variantes UCI : l'option est posée avant chaque recherche, les
       // workers UCI conservent les options entre deux `go`.
@@ -275,9 +289,30 @@ export class StockfishEngine implements ChessEngine {
 
   stop(): void {
     this.worker?.postMessage('stop')
+    // Résoudre la requête en attente immédiatement : sans cela, la promesse
+    // reste pendante jusqu'au timer de secours (plusieurs secondes de latence
+    // pour l'appelant qui a demandé l'annulation).
+    if (this.pending) {
+      const p = this.pending
+      this.pending = null
+      clearTimeout(p.timer)
+      if (p.fallbackTimer) clearTimeout(p.fallbackTimer)
+      p.resolve({
+        bestMoveUci: this.bestMove,
+        scoreCp: null,
+        mateIn: null,
+        depth: 0,
+        pvUci: [],
+        pvSan: [],
+        nodes: 0,
+      })
+      this.collector = new UciInfoCollector()
+      this.bestMove = null
+    }
   }
 
   dispose(): void {
+    this.stop()
     this.worker?.terminate()
     this.worker = null
     this.available = false

@@ -181,6 +181,23 @@ describe('Board — plateau gelé', () => {
     await click(host.querySelector('[aria-label^="e4"]'))
     expect(onMove).toHaveBeenCalledWith('e2e4')
   })
+
+  it('fait suivre Home et End à l’orientation visuelle en mode Noir', async () => {
+    await render(createElement(Board, { fen: START, orientation: 'black' }))
+    const cell = host.querySelector('[aria-label^="e4"]') as HTMLElement
+    expect(cell).toBeTruthy()
+
+    await act(async () => {
+      cell.focus()
+      cell.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }))
+    })
+    expect(document.activeElement?.getAttribute('aria-label')?.startsWith('h4')).toBe(true)
+
+    await act(async () => {
+      cell.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+    })
+    expect(document.activeElement?.getAttribute('aria-label')?.startsWith('a4')).toBe(true)
+  })
 })
 
 describe('EvalBar — libellé hors de la jointure', () => {

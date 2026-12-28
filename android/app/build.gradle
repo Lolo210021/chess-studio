@@ -20,8 +20,8 @@ android {
     defaultConfig {
         applicationId "chess.studio"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 88
-        versionName "0.9.3B"
+        versionCode 89
+        versionName "0.9.3C"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

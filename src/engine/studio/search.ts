@@ -16,6 +16,7 @@
  */
 import { Chess } from 'chess.js'
 import type { Personality, StudioResult, StudioSearchOptions } from './types'
+import type { Evaluator } from './evaluator'
 import { createContext, evalForTurn, finiteScore, negamax3, orderMoves, MATE_SCORE } from './searchCore'
 import { TranspositionTable, MATE_THRESHOLD } from './transposition'
 import { TimeManager } from './time'
@@ -34,6 +35,12 @@ interface MoveScore {
 export class Searcher {
   private tt = new TranspositionTable()
   private time = new TimeManager()
+
+  /**
+   * Évaluateur injecté (étape 3 de la fusion, docs/engine-fusion.md) ;
+   * absent → évaluateur maison de la personnalité demandée.
+   */
+  constructor(private readonly evaluator?: Evaluator) {}
 
   stop(): void {
     this.time.requestStop()
@@ -73,7 +80,7 @@ export class Searcher {
     this.time.start(options.timeMs)
     this.tt.clear()
     this.lastRootBest = null
-    const ctx = createContext(personality, this.tt, this.time)
+    const ctx = createContext(personality, this.tt, this.time, undefined, this.evaluator)
     const maxDepth = options.depth ?? 3
     const staticRoot = finiteScore(evalForTurn(ctx, game), 0)
 
@@ -139,20 +146,22 @@ export class Searcher {
       // Rien de mesuré du tout (abort immédiat) : on garde l'itération précédente.
       if (iteration.length === 0) break
       // Seuls les coups racine dont le sous-arbre a été entièrement recherché
-      // sont dans `iteration` (le coup interrompu n'est jamais ajouté). Une
-      // itération inachevée peut donc servir de classement provisoire, mais
-      // elle ne prétend jamais être complète et on n'approfondit pas après
-      // elle (sinon un stop externe était ignoré et les scores partiels
-      // écrasaient l'itération complète précédente).
-      for (const line of iteration) measured.set(line.uci, line)
-      bestLine = [...measured.values()].sort((a, b) => b.score - a.score)
-      this.lastRootBest = bestLine[0].uci
-      if (!iterationComplete) {
+      // sont dans `iteration` (le coup interrompu n'est jamais ajouté).
+      // Une itération INACHEVÉE ne doit jamais écraser le dernier niveau
+      // COMPLET : on ne met à jour `measured`/`bestLine` que si l'itération
+      // est terminée. Sinon on conserve le classement de l'itération
+      // précédente, dont tous les scores sont complets.
+      if (iterationComplete) {
+        for (const line of iteration) measured.set(line.uci, line)
+        bestLine = [...measured.values()].sort((a, b) => b.score - a.score)
+        this.lastRootBest = bestLine[0].uci
+        reachedDepth = depth
+        if (Math.abs(bestLine[0].score) > MATE_THRESHOLD) break
+      } else {
+        // Itération interrompue : on publie le dernier niveau complet.
         reachedDepth = Math.max(reachedDepth, depth - 1)
         break
       }
-      reachedDepth = depth
-      if (Math.abs(bestLine[0].score) > MATE_THRESHOLD) break
     }
 
     // Aucune itération n'a abouti. Une itération de profondeur 1 interrompue
@@ -174,6 +183,9 @@ export class Searcher {
     const bestScore = finiteScore(best.score, staticRoot)
     const mateIn = mateInFromScore(bestScore)
     const { pvUci, pvSan } = this.buildPv(fen, best)
+    // Multi-variantes : le nombre de lignes racine publiées respecte
+    // `options.multipv` (défaut 5, plafond raisonnable pour l'UI).
+    const multipv = Math.max(1, Math.min(8, options.multipv ?? 5))
 
     return {
       bestMoveUci: best.uci,
@@ -183,7 +195,7 @@ export class Searcher {
       pvUci,
       pvSan,
       nodes: ctx.nodes,
-      rootMoves: bestLine.slice(0, 5).map((l) => ({ uci: l.uci, san: l.san, score: l.score })),
+      rootMoves: bestLine.slice(0, multipv).map((l) => ({ uci: l.uci, san: l.san, score: l.score })),
       personality,
     }
   }
@@ -239,7 +251,10 @@ export class Searcher {
       return { pvUci, pvSan }
     }
     while (pvUci.length < MAX_PV_PLIES && !g.isGameOver()) {
-      const next = this.tt.probe(g.fen().split(' ').slice(0, 4).join(' '))?.best
+      // Clé TT IDENTIQUE à celle de negamax3 (5 champs FEN, halfmove clock
+      // inclus depuis le correctif « clé TT halfmove ») : une sonde à 4 champs
+      // ne trouve jamais l'entrée et tronque la PV au seul coup racine.
+      const next = this.tt.probe(g.fen().split(' ').slice(0, 5).join(' '))?.best
       if (!next || !play(next)) break
     }
     return { pvUci, pvSan }

@@ -15,9 +15,11 @@
  */
 import { Chess } from 'chess.js'
 import type { EvalWeights } from './types'
-import { PERSONALITY_WEIGHTS } from './types'
+import { PERSONALITY_WEIGHTS, PIECE_VALUES } from './types'
 
-export const PIECE_VALUES: Record<string, number> = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 }
+// PIECE_VALUES vit désormais dans types.ts (partagé avec la recherche) ;
+// il reste ré-exporté ici pour les consommateurs historiques de evaluation.ts.
+export { PIECE_VALUES } from './types'
 
 /** Tables du point de vue des blancs, index 0 = a1, index 63 = h8. */
 const PST_PAWN = [
@@ -220,11 +222,10 @@ export function evaluate(
   game: Chess,
   weights?: EvalWeights,
   rng?: () => number,
-  withMobility = false,
+  withMobility = true,
   options: { assumePlayable?: boolean } = {},
 ): number {
   const w = weights ?? PERSONALITY_WEIGHTS.equilibre
-  void withMobility
   if (!options.assumePlayable) {
     const moves = game.moves()
     if (moves.length === 0) return game.isCheck() ? (game.turn() === 'w' ? -100000 : 100000) : 0
@@ -234,9 +235,10 @@ export function evaluate(
   const board = game.board() as unknown as BoardCell[][]
   const pawns = pawnInfo(board)
   const phase = phaseOf(board)
-  // Mobilité pseudo-légale des deux camps : bien moins coûteuse que la
-  // génération de tous les coups légaux, et disponible dans chaque feuille.
-  const mobility = pseudoMobility(board, 'w') - pseudoMobility(board, 'b')
+  // Mobilité pseudo-légale des deux camps : calculée sur le plateau (pas de
+  // game.moves()), assez peu coûteuse pour chaque feuille. `withMobility`
+  // permet de l'exclure explicitement (défaut : true, comportement historique).
+  const mobility = withMobility ? pseudoMobility(board, 'w') - pseudoMobility(board, 'b') : 0
   let score = 0
   let whiteMaterial = 0, blackMaterial = 0
   let whiteKing: { r: number; f: number } | null = null

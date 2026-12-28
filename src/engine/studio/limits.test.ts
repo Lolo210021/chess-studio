@@ -169,6 +169,20 @@ describe('Studio Engine — PV réelle et légale', () => {
     expect(end!.isCheckmate()).toBe(true)
     expect(res.pvSan[res.pvSan.length - 1]).toContain('#')
   })
+
+  it('la prolongation TT de la PV utilise la clé à 5 champs (halfmove inclus)', () => {
+    // même mat en 2, mais halfmove clock NON nul dans le FEN racine :
+    // la clé TT stockée par negamax3 inclut le halfmove (champ 5), la PV doit
+    // donc être prolongée avec la MÊME clé — une sonde à 4 champs ne trouve
+    // aucune entrée et tronque la PV au coup racine.
+    const fen = '7k/8/8/8/8/8/R7/1R5K w - - 37 20'
+    const res = searchBestMove(fen, { depth: 4, timeMs: 4000 })
+    expect(res.mateIn).toBe(2)
+    expect(res.pvSan).toHaveLength(3)
+    const end = replay(fen, res.pvSan)
+    expect(end).not.toBeNull()
+    expect(end!.isCheckmate()).toBe(true)
+  })
 })
 
 describe('Studio Engine — quiescence en échec', () => {

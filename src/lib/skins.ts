@@ -21,6 +21,10 @@ export type PieceSet =
   | 'rosewood'
   | 'emeraude'
   | 'givre'
+  /** Jeux de pièces SVG externes (public/pieces/, CC0 — voir NOTICE.md) :
+   *  rendus par PieceGlyph via <img>, sans teinte appliquée. */
+  | 'livius'
+  | 'meridian'
 
 export interface BoardSkin {
   id: string
@@ -205,19 +209,48 @@ export const SKINS: BoardSkin[] = [
     whitePiece: { fill: '#ffffff', stroke: '#1e3a4f' },
     blackPiece: { fill: '#172b3a', stroke: '#cfe8f7' },
   },
+  {
+    // Skin « Livius » : pièces SVG externes `public/pieces/livius/` — set
+    // « livius » de kmar/chess_svg_piece_sets (Martin Sedlák, CC0/domaine
+    // public, voir public/pieces/NOTICE.md). Les SVG ont leurs couleurs
+    // baked : whitePiece/blackPiece ne teintent pas les pièces mais servent
+    // aux coordonnées sur cases sombres.
+    id: 'livius',
+    name: 'Livius',
+    description: 'Brun classique : cases chai et noyer, pièces SVG livius.',
+    light: '#f0d9b5', dark: '#96603a', coord: '#5c3a21', border: '#8a5a33',
+    selection: 'rgba(252, 211, 77, 0.45)', lastMove: 'rgba(245, 158, 11, 0.5)',
+    highlight: '#7c3aed', check: 'rgba(239, 68, 68, 0.55)',
+    legalDot: 'rgba(60, 35, 12, 0.3)', captureRing: 'rgba(185, 28, 28, 0.55)',
+    pieceSet: 'livius',
+    signature: 'Cavalier livius',
+    pieceAccent: '#d9a45b',
+    whitePiece: { fill: '#f8f2e4', stroke: '#3a2d1c' },
+    blackPiece: { fill: '#26211b', stroke: '#0d0b08' },
+  },
+  {
+    // Skin « Meridian » : pièces SVG externes `public/pieces/meridian/` — set
+    // « meridian_shaded » de kmar/chess_svg_piece_sets (Martin Sedlák, CC0,
+    // voir public/pieces/NOTICE.md), designs ombrés d’un journal de 1952.
+    id: 'meridian',
+    name: 'Meridian',
+    description: 'Archive de 1952 : cases ivoire et vert patiné, pièces ombrées meridian.',
+    light: '#e9e4d6', dark: '#5f6b57', coord: '#3d463a', border: '#4a5442',
+    selection: 'rgba(201, 168, 106, 0.4)', lastMove: 'rgba(217, 164, 65, 0.5)',
+    highlight: '#b45309', check: 'rgba(220, 38, 38, 0.55)',
+    legalDot: 'rgba(30, 36, 28, 0.32)', captureRing: 'rgba(176, 58, 46, 0.55)',
+    pieceSet: 'meridian',
+    signature: 'Ombre meridian',
+    pieceAccent: '#a06a12',
+    whitePiece: { fill: '#f2eee2', stroke: '#2b2f26' },
+    blackPiece: { fill: '#23271f', stroke: '#e9e4d6' },
+  },
 ]
 
 export function getSkin(id: string | undefined): BoardSkin {
   // 'apple' est l'ancien nom du skin 'luxe'
   const resolved = id === 'apple' ? 'luxe' : id
   return SKINS.find((s) => s.id === resolved) ?? SKINS[0]
-}
-
-/** Compatibilité avec l'ancien sélecteur de style de plateau. */
-export const LEGACY_BOARD_STYLES: Record<string, string> = {
-  classique: 'classic',
-  forêt: 'wood',
-  ardoise: 'modern',
 }
 
 export function skinFromBoardStyle(style?: BoardStyle): BoardSkin {

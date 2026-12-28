@@ -3,6 +3,7 @@ import { Chess } from 'chess.js'
 import { BUILTIN_PUZZLES } from './puzzles'
 import { GENERATED_PUZZLES } from './generatedPuzzles'
 import { EXTRA_PUZZLES } from './puzzleBank'
+import { LICHESS_PUZZLES } from './lichessPuzzles'
 import { forkMotif, uciToMove, validatePosition } from '../lib/chessUtils'
 
 const validate = (p: { fen: string; turn: string; solution: string[]; id: string }) => {
@@ -15,9 +16,22 @@ const validate = (p: { fen: string; turn: string; solution: string[]; id: string
   }
 }
 
+/** Clé FEN pour détection de doublons (4 premiers champs) */
+const fenKey = (fen: string) => fen.split(' ').slice(0, 4).join(' ')
+
 describe('puzzles intégrés', () => {
   it('contiennent au moins 15 puzzles', () => {
     expect(BUILTIN_PUZZLES.length).toBeGreaterThanOrEqual(15)
+  })
+
+  it('identifiants uniques', () => {
+    const ids = BUILTIN_PUZZLES.map((p) => p.id)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('positions uniques (pas de doublons FEN)', () => {
+    const keys = BUILTIN_PUZZLES.map((p) => fenKey(p.fen))
+    expect(new Set(keys).size).toBe(keys.length)
   })
 
   it.each(BUILTIN_PUZZLES)('$id : FEN légal et solution jouable', (p) => {
@@ -29,6 +43,14 @@ describe('puzzles intégrés', () => {
       const g = new Chess(p.fen)
       for (const uci of p.solution) g.move(uciToMove(uci))
       expect(g.isCheckmate(), `${p.id} n'est pas un mat en 1`).toBe(true)
+    }
+  })
+
+  it('tous les coups UCI sont au format standard (pas de + ou #)', () => {
+    for (const p of BUILTIN_PUZZLES) {
+      for (const uci of p.solution) {
+        expect(uci, `${p.id} : coup ${uci} contient un caractère non-UCI`).toMatch(/^[a-h][1-8][a-h][1-8][qrbn]?$/)
+      }
     }
   })
 })
@@ -71,7 +93,112 @@ describe('grande banque (génération v2)', () => {
   })
 })
 
+describe('puzzles Lichess (CC0)', () => {
+  it('contiennent au moins 60 puzzles', () => {
+    expect(LICHESS_PUZZLES.length).toBeGreaterThanOrEqual(60)
+  })
+
+  it('identifiants uniques', () => {
+    const ids = LICHESS_PUZZLES.map((p) => p.id)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('positions uniques (pas de doublons FEN)', () => {
+    const keys = LICHESS_PUZZLES.map((p) => fenKey(p.fen))
+    expect(new Set(keys).size).toBe(keys.length)
+  })
+
+  it('couvre plusieurs difficultés', () => {
+    const difficulties = new Set(LICHESS_PUZZLES.map((p) => p.difficulty))
+    expect(difficulties.size).toBeGreaterThanOrEqual(3)
+  })
+
+  it('couvre les deux traits (blancs et noirs)', () => {
+    const turns = new Set(LICHESS_PUZZLES.map((p) => p.turn))
+    expect(turns.has('w')).toBe(true)
+    expect(turns.has('b')).toBe(true)
+  })
+
+  it('chaque puzzle porte sa provenance Lichess typée', () => {
+    for (const p of LICHESS_PUZZLES) {
+      expect(p.lichessId, `${p.id} : lichessId manquant`).toMatch(/^[0-9a-z]+$/i)
+      expect(p.lichessRating, `${p.id} : lichessRating invalide`).toBeGreaterThan(0)
+      expect(p.lichessThemes.length, `${p.id} : lichessThemes vide`).toBeGreaterThan(0)
+      for (const t of p.lichessThemes) expect(t, `${p.id} : thème non textuel`).toBeTypeOf('string')
+      expect(p.lichessGameId, `${p.id} : lichessGameId invalide`).toMatch(/^game\/.+#\d+$/)
+      expect(p.lichessUrl, `${p.id} : lichessUrl invalide`).toMatch(/^https:\/\/lichess\.org\//)
+      expect(p.lichessUrl.includes(p.lichessGameId.replace(/^game\//, '')), `${p.id} : lichessUrl ne correspond pas à lichessGameId`).toBe(true)
+    }
+  })
+
+  it('les lichessId sont uniques', () => {
+    const ids = LICHESS_PUZZLES.map((p) => p.lichessId)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it.each(LICHESS_PUZZLES)('$id : FEN légal et solution jouable', (p) => {
+    validate(p)
+  })
+
+  it('tous les coups UCI sont au format standard', () => {
+    for (const p of LICHESS_PUZZLES) {
+      for (const uci of p.solution) {
+        expect(uci, `${p.id} : coup ${uci} non-UCI`).toMatch(/^[a-h][1-8][a-h][1-8][qrbn]?$/)
+      }
+    }
+  })
+})
+
+describe('unicité globale (toutes banques confondues)', () => {
+  // Les doublons builtin ↔ generated ont été retirés de generatedPuzzles.ts
+  // (g006, g024, g027, g085, g090, g093, g127) ; les tests ci-dessous
+  // garantissent qu'ils n'y reviennent pas. Les puzzles Lichess ne doivent
+  // ajouter aucun doublon non plus.
+  const NON_LICHESS = [...BUILTIN_PUZZLES, ...GENERATED_PUZZLES]
+  const NON_LICHESS_FENS = new Set(NON_LICHESS.map((p) => fenKey(p.fen)))
+  const NON_LICHESS_IDS = new Set(NON_LICHESS.map((p) => p.id))
+
+  it('builtin et generated ne partagent aucune position', () => {
+    const generatedFens = new Set(GENERATED_PUZZLES.map((p) => fenKey(p.fen)))
+    for (const p of BUILTIN_PUZZLES) {
+      expect(generatedFens.has(fenKey(p.fen)), `${p.id} : position déjà présente dans generated`).toBe(false)
+    }
+  })
+
+  it('builtin et generated ne partagent aucun identifiant', () => {
+    const generatedIds = new Set(GENERATED_PUZZLES.map((p) => p.id))
+    for (const p of BUILTIN_PUZZLES) {
+      expect(generatedIds.has(p.id), `${p.id} : identifiant déjà présent dans generated`).toBe(false)
+    }
+  })
+
+  it('les puzzles Lichess ne dupliquent pas les positions existantes', () => {
+    for (const p of LICHESS_PUZZLES) {
+      expect(NON_LICHESS_FENS.has(fenKey(p.fen)), `${p.id} : position déjà existante`).toBe(false)
+    }
+  })
+
+  it('les puzzles Lichess ne dupliquent pas les identifiants existants', () => {
+    for (const p of LICHESS_PUZZLES) {
+      expect(NON_LICHESS_IDS.has(p.id), `${p.id} : identifiant déjà existant`).toBe(false)
+    }
+  })
+
+  it('identifiants Lichess uniques entre eux', () => {
+    const ids = LICHESS_PUZZLES.map((p) => p.id)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('positions Lichess uniques entre elles', () => {
+    const keys = LICHESS_PUZZLES.map((p) => fenKey(p.fen))
+    expect(new Set(keys).size).toBe(keys.length)
+  })
+})
+
 describe('motifs annoncés par les puzzles', () => {
+  // Note : les puzzles Lichess ne sont pas inclus dans les tests de motifs
+  // car leurs thèmes Lichess ne correspondent pas exactement aux motifs
+  // attendus par forkMotif et les tests de capture.
   const ALL_PUZZLES = [...BUILTIN_PUZZLES, ...GENERATED_PUZZLES, ...EXTRA_PUZZLES]
 
   it.each(ALL_PUZZLES.filter((p) => p.theme === 'fourchette'))(

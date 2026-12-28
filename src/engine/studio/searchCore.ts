@@ -12,9 +12,10 @@
  *    parades sont générées, aucune parade = mat.
  */
 import { Chess } from 'chess.js'
-import { evaluate, PIECE_VALUES } from './evaluation'
+import type { Evaluator } from './evaluator'
+import { studioEvaluatorFor } from './evaluator'
 import type { EvalWeights, SearchTuning, Personality } from './types'
-import { PERSONALITY_SEARCH, PERSONALITY_WEIGHTS } from './types'
+import { PERSONALITY_SEARCH, PERSONALITY_WEIGHTS, PIECE_VALUES } from './types'
 import { TranspositionTable, TTFlag, MATE_THRESHOLD, adjustMateScore, normalizeMateScore } from './transposition'
 import { TimeManager } from './time'
 
@@ -42,6 +43,8 @@ export interface SearchContext {
   history: Map<string, number>
   killers: string[][]
   config: CoreConfig
+  /** Évaluation statique de la position (contrat remplaçable, étape 3). */
+  evaluator: Evaluator
   nodes: number
   /** Source de bruit des personnalités (déterministe par recherche). */
   rng: () => number
@@ -64,6 +67,7 @@ export function createContext(
   tt: TranspositionTable,
   time: TimeManager,
   rng: () => number = createRng(),
+  evaluator?: Evaluator,
 ): SearchContext {
   return {
     tt,
@@ -71,6 +75,8 @@ export function createContext(
     history: new Map(),
     killers: [],
     config: { weights: PERSONALITY_WEIGHTS[personality], tuning: PERSONALITY_SEARCH[personality] },
+    // Sans évaluateur injecté : évaluateur maison de la personnalité (poids + bruit).
+    evaluator: evaluator ?? studioEvaluatorFor(personality, rng),
     nodes: 0,
     rng,
   }
@@ -107,14 +113,14 @@ export function orderMoves(
   return scored.map((x) => x.m)
 }
 
-/** Option d'évaluation interne : la position n'est pas terminale. */
-const PLAYABLE_EVAL = { assumePlayable: true } as const
-
-/** Évaluation signée du point de vue du camp au trait. */
+/**
+ * Évaluation signée du point de vue du camp au trait.
+ * Seule porte d'entrée de la recherche vers l'évaluation (`Evaluator`) :
+ * mat/pat sont déjà écartés par l'appelant ; un score non fini rendu par un
+ * évaluateur externe est ramené à 0 avant de franchir la frontière du nœud.
+ */
 export function evalForTurn(ctx: SearchContext, game: Chess): number {
-  // Le bruit des personnalités (creatif/romantique) n'existe que si le rng
-  // du contexte est transmis ; mat/pat sont déjà écartés par l'appelant.
-  const value = evaluate(game, ctx.config.weights, ctx.rng, false, PLAYABLE_EVAL)
+  const value = finiteScore(ctx.evaluator.evaluate(game), 0)
   return game.turn() === 'w' ? value : -value
 }
 
@@ -157,17 +163,21 @@ export function negamax3(
   pvLine: string[],
 ): number {
   ctx.nodes++
+  // Nulle AVANT toute évaluation : l'évaluateur ne doit jamais être appelé
+  // sur une position terminale (contrat `Evaluator`).
+  if (game.isDraw()) return 0
   if (ctx.time.isAborted || ctx.time.hardExceeded()) {
     ctx.time.markAborted()
     return finiteScore(evalForTurn(ctx, game), 0)
   }
-  if (game.isDraw()) return 0
 
   if (depth <= 0) return quiesce3(ctx, game, alpha, beta, ctx.config.tuning.quiescenceDepth, 4, ply)
 
-  // Clé sans les compteurs de coups : deux positions identiques atteintes par
-  // des ordres de coups différents doivent partager la même entrée.
-  const key = game.fen().split(' ').slice(0, 4).join(' ')
+  // Clé TT : position + trait + roque + prise en passant + HALFMOVE CLOCK.
+  // Le halfmove clock (champ 5 du FEN) doit figurer dans la clé : deux
+  // positions identiques en plateau mais à des compteurs de nulle différents
+  // (règle des 50 coups) ne doivent pas partager la même entrée TT.
+  const key = game.fen().split(' ').slice(0, 5).join(' ')
   const ttEntry = ctx.tt.probe(key)
   if (ttEntry && ttEntry.depth >= depth) {
     const score = adjustMateScore(ttEntry.score, ply)
@@ -207,7 +217,7 @@ export function negamax3(
 
   for (let i = 0; i < moves.length; i++) {
     const m = moves[i]
-    if (ctx.time.isAborted) break
+    if (ctx.time.isAborted || ctx.time.hardExceeded()) { ctx.time.markAborted(); break }
     const quiet = !m.captured && !m.promotion && !m.san.includes('+')
     // Late Move Pruning : les coups calmes très tardifs à faible profondeur
     // ne sont pas assez prometteurs pour payer une recherche complète.
@@ -263,7 +273,9 @@ export function negamax3(
   // l'évaluation statique) — jamais un infini, jamais un mat inventé.
   if (!Number.isFinite(best)) best = failLowBound(ctx, game, alpha)
 
-  if (!ctx.time.isAborted) {
+  // Ne JAMAIS écrire dans la TT après la deadline dure ou un abort : une
+  // entrée issue d'une recherche incomplète contamine toute la suite.
+  if (!ctx.time.isAborted && !ctx.time.hardExceeded()) {
     // Refus d'écrire un score non fini : une borne infinie relue dans la TT
     // est traitée comme un score exact et contamine la recherche entière.
     const stored = normalizeMateScore(best, ply)
@@ -290,17 +302,23 @@ export function quiesce3(
   ply: number,
 ): number {
   ctx.nodes++
+  // Nulle (répétition, 50 coups, matériel insuffisant) : 0, AVANT toute
+  // évaluation — l'évaluateur ne doit jamais être appelé sur une position
+  // terminale (contrat `Evaluator`).
+  if (game.isDraw()) return 0
   const inCheck = game.isCheck()
-  const stand = finiteScore(evalForTurn(ctx, game), 0)
 
   if (inCheck) {
-    // En échec, le stand-pat est interdit : on n'a pas le droit de « passer »
-    // sa parade. Budget épuisé / abort : borne fail-soft finie, pas l'éval.
-    if (checkBudget <= 0 || ctx.time.isAborted || ctx.time.hardExceeded()) {
-      return failLowBound(ctx, game, alpha, stand)
-    }
+    // Générer les parades AVANT de tester le budget : une position matée
+    // sans budget d'échecs restant doit quand même rendre le score de mat,
+    // pas une borne fail-soft fabriquée.
     const all = game.moves({ verbose: true })
     if (all.length === 0) return -MATE_SCORE + ply // mat : aucune parade
+    // Budget épuisé / abort / limite dure : borne fail-soft finie, pas l'éval.
+    if (checkBudget <= 0 || ctx.time.isAborted || ctx.time.hardExceeded()) {
+      return failLowBound(ctx, game, alpha)
+    }
+    const stand = finiteScore(evalForTurn(ctx, game), 0)
     // Borne d'explosion : les parades complètes (blocages calmes inclus) ne
     // sont générées qu'aux premiers échecs rencontrés dans la quiescence
     // (budget 3+) ; ensuite, ou sous l'horizon, roi + captures seulement —
@@ -318,7 +336,7 @@ export function quiesce3(
     const childBudget = restricted ? Math.min(checkBudget - 1, 1) : checkBudget - 1
     let best = -Infinity
     for (const m of moves) {
-      if (ctx.time.isAborted) break
+      if (ctx.time.isAborted || ctx.time.hardExceeded()) break
       game.move(m)
       const score = -quiesce3(ctx, game, -beta, -alpha, depth - 1, childBudget, ply + 1)
       game.undo()
@@ -330,7 +348,13 @@ export function quiesce3(
     return Number.isFinite(best) ? best : failLowBound(ctx, game, alpha, stand)
   }
 
-  if (depth <= 0 || ctx.time.isAborted || ctx.time.hardExceeded()) return stand
+  // Hors échec : pat détecté avant l'évaluation (position terminale).
+  const allMoves = game.moves({ verbose: true })
+  if (allMoves.length === 0) return 0 // pat
+  if (depth <= 0 || ctx.time.isAborted || ctx.time.hardExceeded()) {
+    return finiteScore(evalForTurn(ctx, game), 0)
+  }
+  const stand = finiteScore(evalForTurn(ctx, game), 0)
   if (stand >= beta) return stand // fail-soft
   if (futilityPrunable(ctx, depth, alpha, stand)) return stand
   if (stand > alpha) alpha = stand
@@ -340,7 +364,7 @@ export function quiesce3(
   const caps = orderMoves(
     ctx,
     game,
-    game.moves({ verbose: true }).filter((m) => {
+    allMoves.filter((m) => {
       if (!(m.captured || m.promotion)) return false
       // Une capture qui donne échec ou mat force une réponse : sa valeur
       // réelle peut dépasser de loin le gain matériel — jamais delta-prunée.
@@ -351,7 +375,7 @@ export function quiesce3(
     }),
   )
   for (const m of caps) {
-    if (ctx.time.isAborted) break
+    if (ctx.time.isAborted || ctx.time.hardExceeded()) break
     game.move(m)
     const score = -quiesce3(ctx, game, -beta, -alpha, depth - 1, checkBudget, ply + 1)
     game.undo()

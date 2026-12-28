@@ -261,7 +261,13 @@ export async function pickHumanMove(fen: string, bot: BotProfile, options?: { sk
 
   // CX 1.1 — phase de jeu : ouverture (variété de théorie) et finale
   // (plateau simplifié, plus facile à calculer pour un humain).
-  const playedPlies = game.history().length
+  // Le nombre de demi-coups NE VIENT PAS de game.history() : une position
+  // chargée depuis un FEN a un historique vide, ce qui faisait penser que
+  // TOUTE position FEN était « en ouverture ». On estime le ply depuis le
+  // champ fullmove du FEN.
+  const fenFields = fen.split(' ')
+  const fullmove = Number.parseInt(fenFields[5] ?? '1', 10) || 1
+  const playedPlies = (fullmove - 1) * 2 + (fenFields[1] === 'b' ? 1 : 0)
   const nonKingPieces = game.board().flat().filter((p) => p && p.type !== 'k').length
   const isEndgame = nonKingPieces <= 10
   const isOpening = playedPlies < 8
@@ -311,7 +317,27 @@ export async function pickHumanMove(fen: string, bot: BotProfile, options?: { sk
     return finish(mate.lan, mate.san, { mateIn: 1, depth: 1 })
   }
 
-  const res = await engine.getBestMove(fen, { depth: bot.depth, timeMs: bot.thinkTimeMs, multipv: 3 })
+  let res: EngineResult
+  try {
+    res = await engine.getBestMove(fen, {
+      depth: bot.depth,
+      timeMs: bot.thinkTimeMs,
+      multipv: 3,
+      // La personnalité du bot DOIT être transmise au moteur : sans elle, le
+      // moteur utilise 'equilibre' par défaut et tous les bots CX jouent de
+      // la même façon, quelle que soit leur personnalité configurée.
+      personality: bot.personality,
+    })
+  } catch {
+    // Moteur en panne : le tempérament CX reste actif, puis repli sur un coup
+    // « plausible » LEGAL. Sans ce style avant le repli, une exception moteur
+    // désactivait les sacrifices/attaques et rendait les bots indistincts.
+    const styleFallback = applyStyle(game, traits.style ?? 'equilibre')
+    if (styleFallback) return finish(styleFallback.lan, styleFallback.san)
+    const fallback = plausibleMove(game)
+    if (!fallback) throw new Error('Aucun coup légal')
+    return finish(fallback.lan, fallback.san)
+  }
   const root = (res.rootMoves ?? []).filter((line) => !mate || line.uci !== mate.lan || spotted).slice(0, 3)
   const roll = Math.random()
 

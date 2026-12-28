@@ -7,7 +7,7 @@ import { Chess } from 'chess.js'
 import type { EngineAnalysis } from '../../types'
 import type { ChessEngine, EngineName, EngineResult, SearchOptions } from '../types'
 import { evaluate } from './evaluation'
-import { mateInFromScore, searchBestMove, searchBestMoveAsync } from './search'
+import { mateInFromScore, searchBestMoveAsync } from './search'
 import { perspectiveToWhite, mateInToWhite } from '../workerClient'
 import { STUDIO_ENGINE_VERSION } from './types'
 import type { StudioBenchmark, StudioSearchOptions } from './types'
@@ -131,7 +131,9 @@ export async function runBenchmark(engine: StudioEngine, personality?: StudioSea
   return out
 }
 
-/** Comparaison mesurée des personnalités sur une même position. */
+/** Comparaison mesurée des personnalités sur une même position.
+ *  Utilise searchBestMoveAsync (coopératif) : ne bloque jamais le fil
+ *  principal, même pendant la mesure. */
 export async function runPersonalityComparison(fen: string, depth: number): Promise<
   { personality: string; nodes: number; timeMs: number; nodesPerSec: number; bestMoveUci: string; scoreCp: number }[]
 > {
@@ -139,7 +141,7 @@ export async function runPersonalityComparison(fen: string, depth: number): Prom
   const out = []
   for (const p of Object.keys(PERSONALITY_LABELS)) {
     const t0 = performance.now()
-    const res = searchBestMove(fen, { depth, timeMs: 2000, personality: p as StudioSearchOptions['personality'] })
+    const res = await searchBestMoveAsync(fen, { depth, timeMs: 2000, personality: p as StudioSearchOptions['personality'] })
     const timeMs = Math.max(1, Math.round(performance.now() - t0))
     out.push({
       personality: PERSONALITY_LABELS[p as keyof typeof PERSONALITY_LABELS],
@@ -153,14 +155,16 @@ export async function runPersonalityComparison(fen: string, depth: number): Prom
   return out
 }
 
-/** Montée en profondeur : mesure nodes/s pour chaque profondeur 1..max. */
+/** Montée en profondeur : mesure nodes/s pour chaque profondeur 1..max.
+ *  Utilise searchBestMoveAsync (coopératif) : ne bloque jamais le fil
+ *  principal, même pendant la mesure. */
 export async function runDepthScaling(fen: string, maxDepth: number): Promise<
   { depth: number; nodes: number; timeMs: number; nodesPerSec: number; bestMoveUci: string }[]
 > {
   const out = []
   for (let d = 1; d <= maxDepth; d++) {
     const t0 = performance.now()
-    const res = searchBestMove(fen, { depth: d, timeMs: 4000 })
+    const res = await searchBestMoveAsync(fen, { depth: d, timeMs: 4000 })
     const timeMs = Math.max(1, Math.round(performance.now() - t0))
     out.push({
       depth: d,

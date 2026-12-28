@@ -17,8 +17,10 @@ les données d’une partie.
 | **Émeraude** | Sculpté, vert profond | Éclat d’émeraude | éclat vert, cases de velours |
 | **Palissandre** | Staunton classique, filet rosé | Filet de palissandre | filet rosé, dame nacrée |
 | **Givre** | Trait fin, bleu pâle | Flocon de givre | flocon signature, cases glacées |
+| **Livius** | Livius SVG open source (CC0) | Cavalier Livius | silhouette du set upstream |
+| **Meridian** | Meridian Shaded SVG open source (CC0) | Ombre Meridian | rendu ombré du set upstream |
 
-Onze collections au total (0.8.1 : ajout d’Émeraude, Palissandre et Givre).
+Treize collections au total (0.8.1 : Émeraude, Palissandre, Givre ; 0.9.3C : Livius et Meridian).
 
 ## Ce qui rend une pièce « spéciale »
 
@@ -32,9 +34,11 @@ Chaque skin possède :
 4. une **marque de fabrique au pied** de chaque pièce (losange, anneau, nœud,
    étoile, tache).
 
-Ces ornements sont vectoriels, sans image externe, et restent lisibles à
-petite taille. La silhouette générale reste celle d’un jeu d’échecs : on
-identifie toujours un roi, une dame, une tour, un fou, un cavalier et un pion.
+Pour les jeux originaux, ces ornements sont vectoriels et restent lisibles à
+petite taille. Les skins **Livius** et **Meridian** utilisent les SVG CC0 du
+projet `kmar/chess_svg_piece_sets`, avec leurs propres silhouettes et notices
+de licence. Dans tous les cas, on identifie toujours un roi, une dame, une
+tour, un fou, un cavalier et un pion.
 
 ## Voir les pièces
 
@@ -50,5 +54,7 @@ identifie toujours un roi, une dame, une tour, un fou, un cavalier et un pion.
   couleur `pieceAccent`.
 - `src/components/board/pieces.tsx` choisit la famille de silhouettes
   (`SHAPES` classique ou `GEOMETRIC`), le dégradé (`neo`, `aurora`), l’ombre et
-  les ornements.
-- Aucun asset binaire : tout est SVG, donc net à toutes les tailles.
+  les ornements ; pour `livius` et `meridian`, il charge les SVG de
+  `public/pieces/`.
+- Tout est SVG, donc net à toutes les tailles ; les licences sont dans
+  [`ASSETS.md`](ASSETS.md) et dans `public/pieces/`.

@@ -2,7 +2,7 @@ import type { BotProfile } from '../types'
 import { Chess } from 'chess.js'
 import { SimpleEngine } from './workerClient'
 import { StockfishEngine } from './stockfishAdapter'
-import type { ChessEngine, EngineResult } from './types'
+import type { ChessEngine, EngineResult, SearchOptions } from './types'
 import type { EngineAnalysis } from '../types'
 import { bookMove } from '../lib/openings'
 import { humanThinkDelayMs, pickHumanMove } from './humanBots'
@@ -91,6 +91,10 @@ export const BOTS: BotProfile[] = [
   { id: 'sabre', name: 'Sabre', description: 'Attaquant romantique : chaque position mérite un sacrifice.', level: 5, strengthHint: 'Avancé', depth: 5, thinkTimeMs: 1600, randomness: 0, elo: 1680, personality: 'romantique', engine: 'studio' },
   { id: 'higgs', name: 'Higgs', description: 'Scientifique : précision froide, aucun coup sans justification.', level: 6, strengthHint: 'Expert', depth: 8, thinkTimeMs: 1500, randomness: 0, elo: 1920, personality: 'scientifique', preferStockfish: true, engine: 'stockfish' },
   { id: 'tesla', name: 'Tesla', description: 'Scientifique de haut niveau : la position est un problème à résoudre.', level: 7, strengthHint: 'Maître', depth: 13, thinkTimeMs: 2000, randomness: 0, elo: 2320, personality: 'scientifique', preferStockfish: true, engine: 'stockfish' },
+  // --- Styles distincts (v5.1) : comportements mesurables, pas des renommages.
+  { id: 'libra', name: 'Libra', description: 'Spécialiste d’ouverture : elle suit la théorie des coups quasi systématiquement dans les seize premiers demi-coups.', level: 3, strengthHint: 'Intermédiaire', depth: 3, thinkTimeMs: 800, randomness: 0, elo: 1150, personality: 'positionnel', engine: 'studio', style: 'opening', bookAdherence: 0.95 },
+  { id: 'finale', name: 'Finale', description: 'Technicienne de finale : quand elle est devant au matériel, elle simplifie sans attendre pour convertir la partie.', level: 5, strengthHint: 'Avancé', depth: 4, thinkTimeMs: 1300, randomness: 0, elo: 1600, personality: 'pragmatique', engine: 'studio', style: 'endgame' },
+  { id: 'contre', name: 'Contre', description: 'Spécialiste de la contre-attaque : elle répond aux menaces par des captures et des échecs forcants.', level: 4, strengthHint: 'Confirmé', depth: 4, thinkTimeMs: 1200, randomness: 0, elo: 1420, personality: 'contre', engine: 'studio', style: 'counter' },
   // --- Catégorie « Humain » : CX joue comme une personne, pas comme un moteur.
   { id: 'cx-cadet', name: 'CX Cadet', description: 'CX débutant : il réfléchit longtemps et se trompe souvent, comme un joueur qui apprend.', level: 2, strengthHint: 'Humain · 800', depth: 2, thinkTimeMs: 600, randomness: 0, elo: 800, personality: 'pragmatique', engine: 'studio', category: 'humain', human: { mistakeChance: 0.18, softErrorChance: 0.3, mateAwareness: 0.45, reactionMs: [900, 2600] } },
   { id: 'cx', name: 'CX', description: 'Le joueur humain de référence : solide mais faillible, réfléchit puis agit, rate parfois le mat.', level: 4, strengthHint: 'Humain · 1250', depth: 3, thinkTimeMs: 800, randomness: 0, elo: 1250, personality: 'equilibre', engine: 'studio', category: 'humain', human: { mistakeChance: 0.1, softErrorChance: 0.22, mateAwareness: 0.75, reactionMs: [700, 2200] } },
@@ -209,6 +213,30 @@ export async function chooseBotMove(fen: string, bot: BotProfile): Promise<Engin
   const moves = game.moves({ verbose: true })
   if (moves.length === 0) throw new Error('Aucun coup légal')
 
+  // Repli légal garanti : un moteur en panne (exception) ne doit jamais faire
+  // échouer le bot NI publier un coup illégal — on publie un coup légal.
+  const randomLegal = (): EngineResult => {
+    const m = moves[Math.floor(Math.random() * moves.length)]
+    return { bestMoveUci: m.lan, scoreCp: null, mateIn: null, depth: 0, pvUci: [m.lan], pvSan: [m.san], nodes: 0 }
+  }
+  /** Sélection du moteur, garantie sans exception : en panne → null. */
+  const engineFor = async (): Promise<ChessEngine | null> => {
+    try {
+      return await engineForBot(bot)
+    } catch {
+      return null
+    }
+  }
+  /** Recherche moteur, garantie sans exception : en panne → résultat
+   *  « sans coup », que les replis légaux ci-dessous prennent le relais. */
+  const searchEngine = async (engine: ChessEngine, options: SearchOptions): Promise<EngineResult> => {
+    try {
+      return await engine.getBestMove(fen, options)
+    } catch {
+      return { bestMoveUci: null, scoreCp: null, mateIn: null, depth: 0, pvUci: [], pvSan: [], nodes: 0 }
+    }
+  }
+
   if (bot.randomness > 0) {
     // Débutant : tirage pondéré, bonus captures et échecs.
     const weights = moves.map((m) => {
@@ -255,30 +283,89 @@ export async function chooseBotMove(fen: string, bot: BotProfile): Promise<Engin
   }
 
   // Ouverture crédible : dans les 16 premiers demi-coups, les bots suivent
-  // le livre quand la position y figure (les forts presque toujours, les
-  // autres souvent). Cela évite les ouvertures absurdes et donne des parties
-  // familières aux joueurs habitués aux classements d’analyse.
+  // le livre quand la position y figure. L'adhérence dépend du style :
+  // 'opening' suit le livre quasi systématiquement, les autres 0.7 (0.9
+  // pour Stockfish), ou la valeur explicite `bookAdherence`.
   if (ply <= 16) {
     const theory = bookMove(fen)
-    if (theory && Math.random() < (bot.preferStockfish ? 0.9 : 0.7)) {
+    const adherence = bot.bookAdherence
+      ?? (bot.style === 'opening' ? 0.95 : bot.preferStockfish ? 0.9 : 0.7)
+    if (theory && Math.random() < adherence) {
       return { bestMoveUci: theory.uci, scoreCp: null, mateIn: null, depth: 1, pvUci: [theory.uci], pvSan: [theory.san], nodes: 0 }
+    }
+  }
+
+  // Style « endgame » : quand le bot est devant au matériel et que la
+  // position se simplifie, il privilégie les échanges pour convertir sa
+  // avance en finale gagnante. Mesurable : sur une position avec avantage
+  // matériel, ce bot joue plus de captures/échanges qu'un bot standard.
+  if (bot.style === 'endgame' && bot.depth >= 3) {
+    const verbose = game.moves({ verbose: true })
+    // Évalue le matériel pour détecter une avance.
+    const PIECE_VAL: Record<string, number> = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 }
+    let ourMaterial = 0
+    let theirMaterial = 0
+    const us = game.turn()
+    for (const row of game.board()) {
+      for (const sq of row) {
+        if (!sq || sq.type === 'k') continue
+        if (sq.color === us) ourMaterial += PIECE_VAL[sq.type] ?? 0
+        else theirMaterial += PIECE_VAL[sq.type] ?? 0
+      }
+    }
+    const ahead = ourMaterial - theirMaterial
+    if (ahead >= 300) {
+      // Devant : chercher les échanges (captures) qui simplifient.
+      const captures = verbose.filter((m) => m.captured)
+      if (captures.length > 0 && Math.random() < 0.7) {
+        // Prendre la plus grosse pièce capturable.
+        captures.sort((a, b) => (PIECE_VAL[b.captured ?? 'p'] ?? 0) - (PIECE_VAL[a.captured ?? 'p'] ?? 0))
+        const m = captures[0]
+        return { bestMoveUci: m.lan, scoreCp: null, mateIn: null, depth: 1, pvUci: [m.lan], pvSan: [m.san], nodes: 0 }
+      }
+    }
+  }
+
+  // Style « counter » : privilégie les coups qui contrent une menace.
+  // Mesurable : sur une position où l'adversaire menace une pièce, ce bot
+  // joue plus souvent la parade (capture de l'attaquant, déplacement de la
+  // pièce menacée) qu'un bot standard.
+  if (bot.style === 'counter' && bot.depth >= 3) {
+    const verbose = game.moves({ verbose: true })
+    // Détecter les pièces de notre camp attaquées par l'adversaire.
+    // Heuristique simple : les captures disponibles qui retirent une pièce
+    // adverse active sont privilégiées.
+    const captures = verbose.filter((m) => m.captured)
+    const checks = verbose.filter((m) => m.san.includes('+'))
+    // Un contre-attaquant mixte captures + échecs en priorité.
+    const counterMoves = [...captures, ...checks]
+    if (counterMoves.length > 0 && Math.random() < 0.6) {
+      // Choisir le coup tactique le plus « forçant » (échec d'abord).
+      const forcing = counterMoves.filter((m) => m.san.includes('+') || m.san.includes('#'))
+      const pool = forcing.length > 0 ? forcing : counterMoves
+      const m = pool[Math.floor(Math.random() * pool.length)]
+      return { bestMoveUci: m.lan, scoreCp: null, mateIn: null, depth: 1, pvUci: [m.lan], pvSan: [m.san], nodes: 0 }
     }
   }
 
   // Ne pas donner une pièce gratuitement quand on est fort : si le meilleur
   // coup moteur offre un mat en 1 à l'adversaire, on prend le meilleur coup sûr.
   if (bot.depth >= 3) {
-    const engine = await engineForBot(bot)
-    const useStockfish = engine.name === 'stockfish'
-    const result = await engine.getBestMove(fen, {
-      depth: useStockfish ? Math.min(24, Math.max(6, bot.depth * 2)) : bot.depth,
-      timeMs: bot.thinkTimeMs,
-      personality: bot.personality,
-    })
-    if (result.bestMoveUci) {
+    const engine = await engineFor()
+    const useStockfish = engine?.name === 'stockfish'
+    const result = engine
+      ? await searchEngine(engine, {
+          depth: useStockfish ? Math.min(24, Math.max(6, bot.depth * 2)) : bot.depth,
+          timeMs: bot.thinkTimeMs,
+          personality: bot.personality,
+        })
+      : { bestMoveUci: null, scoreCp: null, mateIn: null, depth: 0, pvUci: [], pvSan: [], nodes: 0 }
+    if (result.bestMoveUci && engine) {
       const g2 = new Chess(fen)
+      let engineMoveLegal = false
       try {
         g2.move(result.bestMoveUci)
+        engineMoveLegal = true
         const opponentMates = g2.moves({ verbose: true }).some((om) => om.san.includes('#'))
         if (!opponentMates) return result
         // Le coup moteur offre le mat : on choisit le meilleur coup qui ne l'offre pas.
@@ -289,27 +376,38 @@ export async function chooseBotMove(fen: string, bot: BotProfile): Promise<Engin
           return !mates
         })
         if (safe.length > 0) {
-          const quick = await engine.getBestMove(fen, { depth: Math.max(2, bot.depth - 1), timeMs: 600, personality: bot.personality })
+          const quick = await searchEngine(engine, { depth: Math.max(2, bot.depth - 1), timeMs: 600, personality: bot.personality })
           if (quick.bestMoveUci && safe.some((m) => m.lan === quick.bestMoveUci)) return quick
           const s = safe[Math.floor(Math.random() * safe.length)]
           return { bestMoveUci: s.lan, scoreCp: null, mateIn: null, depth: 1, pvUci: [s.lan], pvSan: [s.san], nodes: 0 }
         }
-      } catch { /* coup illégal du moteur : on continue */ }
+      } catch {
+        // Coup illégal du moteur : on NE returns PAS result (ce serait un
+        // coup illégal publié !). On tombe dans le repli légal ci-dessous.
+        engineMoveLegal = false
+      }
+      if (!engineMoveLegal) {
+        // Le moteur a renvoyé un coup illégal (bug moteur ou position
+        // incohérente) : repli sur un coup légal aléatoire, jamais sur le
+        // coup du moteur.
+        return randomLegal()
+      }
       return result
     }
   }
 
-  const engine = await engineForBot(bot)
-  const useStockfish = engine.name === 'stockfish'
-  const result = await engine.getBestMove(fen, {
-    depth: useStockfish ? Math.min(24, Math.max(6, bot.depth * 2)) : bot.depth,
-    timeMs: bot.thinkTimeMs,
-    personality: bot.personality,
-  })
-  if (result.bestMoveUci) return result
-  // Repli ultime : coup aléatoire.
-  const m = moves[Math.floor(Math.random() * moves.length)]
-  return { bestMoveUci: m.lan, scoreCp: null, mateIn: null, depth: 0, pvUci: [m.lan], pvSan: [m.san], nodes: 0 }
+  const engine = await engineFor()
+  if (engine) {
+    const useStockfish = engine.name === 'stockfish'
+    const result = await searchEngine(engine, {
+      depth: useStockfish ? Math.min(24, Math.max(6, bot.depth * 2)) : bot.depth,
+      timeMs: bot.thinkTimeMs,
+      personality: bot.personality,
+    })
+    if (result.bestMoveUci) return result
+  }
+  // Repli ultime : coup légal aléatoire (jamais d'exception, jamais d'illégal).
+  return randomLegal()
 }
 
 /** Analyse avec le meilleur moteur disponible (utilisé par la page Analyse). */

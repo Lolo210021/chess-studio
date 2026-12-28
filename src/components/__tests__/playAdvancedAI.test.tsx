@@ -218,6 +218,26 @@ async function playMove(from: string, to: string) {
 }
 
 describe('Play — chat 100 % mini-IA locale (0 appel LLM)', () => {
+  it('oriente le plateau du point de vue des noirs au démarrage', async () => {
+    await renderPlay()
+    await click(byText('Noirs') ?? null)
+    await click(byText('Commencer la partie') ?? null)
+
+    const cells = host.querySelectorAll('[role="gridcell"]')
+    expect(cells[0]?.getAttribute('aria-label')?.startsWith('h1')).toBe(true)
+    expect(cells[cells.length - 1]?.getAttribute('aria-label')?.startsWith('a8')).toBe(true)
+  })
+
+  it('respecte aussi les Blancs lorsque l’orientation par défaut est noire', async () => {
+    setSettings({ defaultOrientation: 'black' })
+    await renderPlay()
+    await click(byText('Commencer la partie') ?? null)
+
+    const cells = host.querySelectorAll('[role="gridcell"]')
+    expect(cells[0]?.getAttribute('aria-label')?.startsWith('a8')).toBe(true)
+    expect(cells[cells.length - 1]?.getAttribute('aria-label')?.startsWith('h1')).toBe(true)
+  })
+
   it('sans activation : aucun chargement, aucun appel LLM, la mini-IA répond', async () => {
     // Même avec un modèle prêt en mémoire, le réglage désactivé fait foi.
     readyModel()
@@ -582,7 +602,7 @@ describe('Play — modèle de synthèse réservé au résumé et à l’explicat
     await startGame()
     await sleep(30)
 
-    await playMove('e2 blanc p', 'e4')
+    await playMove('e2 blanc pion', 'e4')
     await openOptions()
     const button = byText('Expliquer le dernier coup')
     expect(button).toBeTruthy()
@@ -627,7 +647,7 @@ describe('Play — modèle de synthèse réservé au résumé et à l’explicat
     })
     await startGame()
     await sleep(30)
-    await playMove('e2 blanc p', 'e4')
+    await playMove('e2 blanc pion', 'e4')
     await openOptions()
     await click(byText('Expliquer le dernier coup') ?? null)
     await act(async () => { await sleep(50) })
@@ -650,7 +670,7 @@ describe('Play — modèle de synthèse réservé au résumé et à l’explicat
     mockLLM.generate.mockResolvedValue('   ')
     await startGame()
     await sleep(30)
-    await playMove('e2 blanc p', 'e4')
+    await playMove('e2 blanc pion', 'e4')
     await openOptions()
     await click(byText('Expliquer le dernier coup') ?? null)
     await act(async () => { await sleep(50) })
@@ -670,7 +690,7 @@ describe('Play — modèle de synthèse réservé au résumé et à l’explicat
     readyModel()
     await startGame()
     await sleep(30)
-    await playMove('e2 blanc p', 'e4')
+    await playMove('e2 blanc pion', 'e4')
     await openOptions()
     expect(byText('Expliquer le dernier coup')).toBeUndefined()
     expect(region('Explication du dernier coup')).toBeNull()
