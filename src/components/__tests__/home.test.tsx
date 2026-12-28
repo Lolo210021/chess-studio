@@ -48,7 +48,7 @@ describe('Home — bannière de sortie retirée', () => {
     expect(text).not.toMatch(/Expliquer le dernier coup/i)
 
     // L'accueil produit reste intact.
-    expect(text).toContain('L’atelier d’échecs')
+    expect(text).toContain('Le lab d’échecs')
     expect(text).toContain('Jouer une partie')
     expect(text).toContain('Nouveautés')
     // La carte du coach puis la carte CX ont été retirées de l'accueil.

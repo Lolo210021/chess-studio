@@ -10,10 +10,13 @@
  * augmente à chaque build natif, indépendamment du numéro SemVer affiché.
  * Studio Engine et Maestro suivent leurs propres politiques, indépendantes.
  */
-export const APP_VERSION = '0.11.0'
-export const APP_BUILD_NUMBER = 96
+export const APP_VERSION = '0.12.0'
+export const APP_BUILD_NUMBER = 97
 export const APP_VERSION_SUFFIX = 'alpha'
-export const APP_CODENAME = 'Salle de Bal'
+export const APP_NAME = 'Autonomy Chess'
+export const APP_SHORT_NAME = 'AUTONOMY'
+export const APP_AUTHOR = 'Mistral Vibe'
+export const APP_CODENAME = 'Neon Protocol'
 export { STUDIO_ENGINE_VERSION } from '../engine/studio/types'
 export const MAESTRO_VERSION = '1.1.0'
 
@@ -27,6 +30,15 @@ export interface VersionEntry {
 
 /** Historique complet de l'application, du plus récent au plus ancien. */
 export const CHANGELOG: VersionEntry[] = [
+  {
+    version: '0.12.0',
+    date: 'édition expérimentale autonome',
+    highlights: [
+      'Refonte AUTONOMY CHESS : identité néon, navigation réinventée et badge EXPÉRIMENTAL visible dans toute l’application',
+      'Édition créée en autonomie par Mistral Vibe, avec une direction artistique distincte du Chess Studio classique',
+      'Version expérimentale 0.12.0 et build natif 97',
+    ],
+  },
   {
     version: '0.11.0',
     date: 'version courante',

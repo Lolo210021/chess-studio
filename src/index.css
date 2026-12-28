@@ -685,3 +685,158 @@ body.zen-mode .play-layout > div:first-child {
   width: 100%;
 }
 
+/* ============================================================
+   AUTONOMY CHESS — Neon Protocol
+   Une identité expérimentale distincte : nuit technique, grille,
+   turquoise électrique et violet autonome.
+   ============================================================ */
+
+:root,
+.dark {
+  --bg: #060a12;
+  --bg-deep: #04070d;
+  --surface: #0d1624;
+  --surface-2: #122137;
+  --surface-3: #192c45;
+  --border: #22364e;
+  --border-strong: #35526f;
+  --text: #e9f5ff;
+  --text-soft: #a2b8cc;
+  --text-dim: #71899f;
+  --accent-2: #a78bfa;
+  --neon: #55e6c1;
+  --shadow: rgba(0, 0, 0, 0.55);
+  --ring: rgba(85, 230, 193, 0.42);
+  --font-display: 'SFMono-Regular', 'Cascadia Code', 'Roboto Mono', ui-monospace, monospace;
+  --radius: 10px;
+}
+
+html:not(.dark) {
+  --bg: #edf3f8;
+  --bg-deep: #e4edf5;
+  --surface: #f8fbff;
+  --surface-2: #e7f0f7;
+  --surface-3: #d8e6f0;
+  --border: #c4d5e2;
+  --border-strong: #9eb8ca;
+  --text: #102337;
+  --text-soft: #365069;
+  --text-dim: #627b90;
+  --accent-2: #6d28d9;
+  --neon: #087f6a;
+  --shadow: rgba(16, 35, 55, 0.12);
+  --ring: rgba(8, 127, 106, 0.35);
+}
+
+body {
+  background-image:
+    radial-gradient(circle at 10% -10%, rgba(85, 230, 193, 0.13), transparent 38%),
+    radial-gradient(circle at 92% 0%, rgba(167, 139, 250, 0.13), transparent 42%),
+    linear-gradient(rgba(85, 230, 193, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(85, 230, 193, 0.025) 1px, transparent 1px);
+  background-size: auto, auto, 32px 32px, 32px 32px;
+  background-attachment: fixed;
+}
+
+.brand-mark {
+  border-radius: 8px !important;
+  background: linear-gradient(135deg, var(--accent-soft), rgba(167, 139, 250, 0.2)) !important;
+  color: var(--neon) !important;
+  box-shadow: inset 0 0 0 1px var(--accent-line), 0 0 24px rgba(85, 230, 193, 0.12) !important;
+}
+
+.autonomy-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  padding: 0.2rem 0.5rem;
+  background: var(--accent-soft);
+  color: var(--neon);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.autonomy-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--accent-line);
+  border-radius: 10px;
+  padding: 0.65rem 0.8rem;
+  background: linear-gradient(90deg, var(--accent-soft), rgba(167, 139, 250, 0.08));
+  color: var(--text-soft);
+  font-size: 11px;
+}
+
+.autonomy-footer { color: var(--neon); }
+
+.autonomy-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  border: 1px solid var(--accent-line);
+  background: linear-gradient(120deg, var(--surface), rgba(167, 139, 250, 0.09));
+  box-shadow: 0 0 36px -24px var(--neon);
+}
+
+.autonomy-signature {
+  flex-shrink: 0;
+  max-width: 230px;
+  color: var(--accent-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: right;
+}
+
+.home-hero-copy .hero-title {
+  background: linear-gradient(100deg, var(--text) 15%, var(--neon) 58%, var(--accent-2) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-family: var(--font-ui);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+}
+
+.card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--surface), var(--bg-deep));
+  box-shadow: 0 12px 34px -28px var(--shadow);
+}
+.card-hover:hover {
+  border-color: var(--accent-line);
+  transform: translateY(-2px);
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--neon));
+  box-shadow: 0 0 22px -10px var(--neon);
+}
+.nav-link.active {
+  background: linear-gradient(90deg, var(--accent-soft), transparent);
+  color: var(--neon);
+}
+.nav-link.active::before { background: var(--neon); box-shadow: 0 0 10px var(--neon); }
+.board-frame {
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 0 0 1px rgba(85, 230, 193, 0.08), 0 0 42px -24px var(--neon);
+}
+.input,
+.segmented { border: 1px solid var(--border); }
+.chip-accent { color: var(--neon); }
+
+@media (max-width: 640px) {
+  .autonomy-banner { align-items: flex-start; flex-direction: column; gap: 0.35rem; }
+  .autonomy-panel { align-items: flex-start; flex-direction: column; gap: 0.75rem; }
+  .autonomy-signature { max-width: none; text-align: left; }
+}
+

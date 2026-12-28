@@ -13,7 +13,7 @@ const DEFAULT_SETTINGS: Settings = {
   showEvalBar: true,
   confirmResign: true,
   boardSkin: 'classic',
-  accentColor: 'laiton',
+  accentColor: 'turquoise',
   animationSpeed: 'normale',
   autoFlip: false,
   boardStyle: 'classique',

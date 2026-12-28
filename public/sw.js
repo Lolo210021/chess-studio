@@ -1,4 +1,4 @@
-// Chess Studio — service worker minimal (coque hors ligne).
+// Autonomy Chess — service worker expérimental (coque hors ligne).
 //
 // Objectif : rendre l'application installable et utilisable hors ligne après
 // une première visite. Aucun poids de modèle (WebLLM, Transformers.js) ni
@@ -11,15 +11,15 @@
 //    puis réseau et mise en cache (les chunks Vite sont hachés, donc immuables) ;
 //  - au build, ROUTE_ASSETS contient les pages lazy et leurs imports statiques ;
 //    les imports dynamiques des gros moteurs ne sont jamais precachés.
-const CACHE_NAME = 'chess-studio-shell-0.11.0'
+const CACHE_NAME = 'autonomy-chess-shell-0.12.0'
 const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './chess-studio.svg',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/apple-touch-icon.png',
+  './icons/autonomy-192.png',
+  './icons/autonomy-512.png',
+  './icons/autonomy-touch.png',
 ]
 
 // Remplacé au build par scripts/inject-pwa-manifest.mjs. En développement,

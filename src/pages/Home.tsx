@@ -4,7 +4,7 @@ import { PUZZLE_COUNTS } from '../data/puzzleCounts'
 import { AnimatedHero } from '../components/home/AnimatedHero'
 import { TiltHero } from '../components/home/TiltHero'
 import { useStore } from '../store/useStore'
-import { APP_VERSION } from '../lib/version'
+import { APP_VERSION, APP_SHORT_NAME, APP_AUTHOR } from '../lib/version'
 import { SKINS } from '../lib/skins'
 import { Icon, type IconName } from '../components/ui/Icon'
 import { useI18n } from '../lib/i18n'
@@ -61,7 +61,7 @@ export default function HomePage() {
       {/* Hero produit */}
       <section className="home-hero grid items-center gap-10 pt-2 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14 lg:pt-6">
         <div className="home-hero-copy min-w-0">
-          <p className="eyebrow">Chess Studio · v{APP_VERSION}</p>
+          <p className="eyebrow">{APP_SHORT_NAME} CHESS · v{APP_VERSION} · {t('app.experimental')}</p>
           <h1 className="hero-title mt-2.5">
             {t('home.hero.title1')}<br />{t('home.hero.title2')}
           </h1>
@@ -112,6 +112,15 @@ export default function HomePage() {
             <AnimatedHero />
           </TiltHero>
         </div>
+      </section>
+
+      <section className="autonomy-panel card" aria-label={t('app.experimental')}>
+        <div>
+          <p className="eyebrow">{t('app.experimental')}</p>
+          <h2 className="section-title mt-1">{t('home.autonomy.title')}</h2>
+          <p className="mt-2 max-w-3xl text-[13px] leading-relaxed text-[var(--text-soft)]">{t('home.autonomy.desc')}</p>
+        </div>
+        <span className="autonomy-signature">{t('app.autonomy')} {APP_AUTHOR}</span>
       </section>
 
       {/* Puzzle du jour (fonction expérimentale, activée dans Paramètres). */}

@@ -1,9 +1,7 @@
-# Chess Studio
+# Autonomy Chess
 
-> **Work in progress.** Chess Studio évolue en continu (version alpha **0.11.0**) : rien n'est figé, les
-> fonctionnalités peuvent changer d'une version à l'autre. Le chantier en cours est la **fusion Studio Engine
-> ↔ Stockfish** (Studio Engine 5) — le contrat commun est posé, la greffe progressive se fait mesure après
-> mesure ; voir [`docs/engine-fusion.md`](docs/engine-fusion.md).
+> **Édition expérimentale créée en autonomie par Mistral Vibe.** Cette refonte **AUTONOMY CHESS** est distincte du Chess Studio classique : interface néon, navigation réinventée et badge **EXPERIMENTAL**.
+> Version alpha **0.12.0**, build natif **97**. Le chantier moteur reste la **fusion Studio Engine ↔ Stockfish** (Studio Engine 5) ; voir [`docs/engine-fusion.md`](docs/engine-fusion.md).
 
 Application d'échecs **100 % locale** : parties contre des bots, puzzles, création de problèmes. Aucun réseau requis après installation (le jeu en ligne est pair-à-pair chiffré).
 
@@ -87,9 +85,9 @@ Aucune clé API n'est durecodée dans le code. Le projet n'utilise pas de variab
 
 ## Versions et releases
 
-La version courante de cette branche est **0.11.0 alpha**, avec le build natif commun **96**. Chess Studio utilise SemVer (`MAJOR.MINOR.PATCH`) : une fonctionnalité incrémente le mineur, une correction le patch, et le majeur reste à `0` tant que l’application n’est pas déclarée stable. Les builds Android et Apple partagent le même compteur entier.
+La version courante de cette branche est **0.12.0 alpha**, avec le build natif commun **97**. Chess Studio utilise SemVer (`MAJOR.MINOR.PATCH`) : une fonctionnalité incrémente le mineur, une correction le patch, et le majeur reste à `0` tant que l’application n’est pas déclarée stable. Les builds Android et Apple partagent le même compteur entier.
 
-Pour une future release, le tag unique est **`v<version>`** (par exemple `v0.11.0`), avec les artefacts de toutes les plateformes dans la même release GitHub. Les anciens tags par plateforme (`android-v…`, `linux-v…`, etc.) restent des tags historiques.
+Pour une future release, le tag unique est **`v<version>`** (par exemple `v0.12.0`), avec les artefacts de toutes les plateformes dans la même release GitHub. Les anciens tags par plateforme (`android-v…`, `linux-v…`, etc.) restent des tags historiques.
 
 > **Les releases GitHub sont au niveau du dépôt, pas d’une branche.** Elles ne peuvent donc pas être supprimées « dans `vibe/autonomie-chess-studio` ». Les releases `0.9.x` existantes sont conservées ; cette branche ne supprime aucune release et ne publie rien automatiquement.
 
@@ -114,7 +112,7 @@ Une version Android de Chess Studio est disponible sous forme d'APK généré vi
 - **Fichier** : `android/app/build/outputs/apk/debug/app-debug.apk` (~19 Mo)
 - **Construction automatisée** : `./scripts/android-build.sh` (assets ONNX + build web `dist/` → `npx cap sync android` → correctif Java 17 → `assembleDebug`)
 - **Prérequis** : JDK 17 (`brew install openjdk@17`), Android SDK (`~/Library/Android/sdk`), et `android/local.properties` pointant vers lui
-- **Version** : `versionName` suit la version de l'app (`0.11.0`, `versionCode 96`) — voir `android/app/build.gradle`
+- **Version** : `versionName` suit la version de l'app (`0.12.0`, `versionCode 97`) — voir `android/app/build.gradle`
 - **Installation** : `adb install android/app/build/outputs/apk/debug/app-debug.apk`
 
 > Note : Ce build est debug. Pour un release APK, une configuration de signature (keystore) est nécessaire.

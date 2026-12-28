@@ -159,7 +159,7 @@ describe('migration de la persistance', () => {
     expect(Array.isArray(migrated.stats?.ratingHistory)).toBe(true)
     expect(migrated.stats?.puzzles?.solvedByDifficulty).toEqual({})
     expect(migrated.settings?.theme).toBe('sombre')
-    expect(migrated.settings?.accentColor).toBe('laiton')
+    expect(migrated.settings?.accentColor).toBe(DEFAULT_SETTINGS.accentColor)
     expect(migrated.stats?.gamesPlayed).toBe(3)
   })
 

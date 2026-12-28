@@ -1,7 +1,8 @@
 {
   "name": "chess-studio",
   "private": true,
-  "version": "0.11.0",
+  "version": "0.12.0",
+  "description": "Autonomy Chess — laboratoire d’échecs expérimental créé en autonomie par Mistral Vibe.",
   "author": "Lolo210021 <332605967+Lolo210021@users.noreply.github.com>",
   "type": "module",
   "main": "desktop/main.cjs",
@@ -48,7 +49,7 @@
   },
   "build": {
     "appId": "chess.studio",
-    "productName": "Chess Studio",
+    "productName": "Autonomy Chess",
     "directories": {
       "output": "release"
     },
@@ -73,8 +74,8 @@
       "target": [
         "dmg"
       ],
-      "bundleShortVersion": "0.11.0",
-      "bundleVersion": "96"
+      "bundleShortVersion": "0.12.0",
+      "bundleVersion": "97"
     }
   }
 }

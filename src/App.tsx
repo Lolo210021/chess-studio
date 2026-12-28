@@ -3,7 +3,7 @@ import { ToastProvider } from './components/ui/Toast'
 import { useStore } from './store/useStore'
 import { Suspense, useEffect, useState } from 'react'
 import type { ThemeMode } from './types'
-import { APP_VERSION, APP_CODENAME } from './lib/version'
+import { APP_VERSION, APP_CODENAME, APP_SHORT_NAME, APP_AUTHOR } from './lib/version'
 import { Icon, type IconName } from './components/ui/Icon'
 import { applyAccent } from './lib/accents'
 import { useI18n } from './lib/i18n'
@@ -107,14 +107,13 @@ export default function App() {
     <div className="flex items-center gap-2.5">
       <span
         className="brand-mark grid h-9 w-9 place-items-center rounded-[11px]"
-        style={{ background: 'var(--accent-soft)', color: 'var(--accent)', boxShadow: 'inset 0 0 0 1px var(--accent-line)' }}
         aria-hidden
       >
-        <Icon name="knight" size={19} />
+        <Icon name="bolt" size={19} />
       </span>
       <span className="min-w-0">
         <span className="block font-display text-[15px] font-semibold leading-tight tracking-tight text-[var(--text)]">
-          Chess Studio
+          {APP_SHORT_NAME}
         </span>
         {!compact && (
           <span className="block text-[10.5px] leading-tight text-[var(--text-dim)]">{t('app.tagline')}</span>
@@ -134,8 +133,8 @@ export default function App() {
             <NavLink to="/" aria-label={t('app.aria.accueil')}>
               <Brand />
             </NavLink>
-            <span className="rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-[var(--text-dim)]" style={{ boxShadow: 'inset 0 0 0 1px var(--border)' }}>
-              α
+            <span className="autonomy-badge rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.1em]">
+              EXP
             </span>
           </div>
 
@@ -273,6 +272,10 @@ export default function App() {
           </nav>
 
           <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-4 pb-28 pt-4 md:px-8 md:pb-16 md:pt-8">
+            <div className="autonomy-banner" role="status">
+              <span className="autonomy-badge">{t('app.experimental')}</span>
+              <span>{t('app.autonomy')} {APP_AUTHOR}</span>
+            </div>
             <Suspense fallback={<PageFallback />}>
               <div key={location.pathname} className="fade-up">
                 <Outlet />
@@ -280,6 +283,7 @@ export default function App() {
             </Suspense>
             <footer className="mt-auto flex flex-wrap items-center pt-10 gap-x-3 gap-y-1 border-t border-[var(--border)] pt-4 text-[11px] text-[var(--text-dim)]">
               <span>{t('app.footer', { version: APP_VERSION })}</span>
+              <span className="autonomy-footer">· {t('app.experimental')} · {APP_AUTHOR}</span>
               <span aria-hidden>·</span>
               <NavLink to="/legal" className="hover:text-[var(--text-soft)]">{t('app.legal')}</NavLink>
               <NavLink to="/changelog" className="hover:text-[var(--text-soft)]">{t('app.changelog')}</NavLink>

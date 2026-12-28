@@ -111,7 +111,7 @@ export const ACCENTS: AccentPreset[] = [
   },
 ]
 
-export const DEFAULT_ACCENT = 'laiton'
+export const DEFAULT_ACCENT = 'turquoise'
 
 export function getAccent(id: string | undefined): AccentPreset {
   return ACCENTS.find((a) => a.id === id) ?? ACCENTS[0]
