@@ -8,7 +8,7 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "chess.studio"
+    namespace = "chess.autonomy"
     compileSdk = rootProject.ext.compileSdkVersion
     // Java 17 : le JDK disponible localement (openjdk@17). Capacitor 9 cible
     // Java 21 par défaut ; sans ce bloc, la compilation échoue
@@ -18,10 +18,10 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     defaultConfig {
-        applicationId "chess.studio"
+        applicationId "chess.autonomy"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 97
-        versionName "0.12.0"
+        versionCode 98
+        versionName "0.13.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

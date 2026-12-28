@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Autonomy Chess</string>
-    <string name="title_activity_main">Autonomy Chess</string>
-    <string name="package_name">chess.studio</string>
-    <string name="custom_url_scheme">chess.studio</string>
+    <string name="app_name">AUTONOMY//OS</string>
+    <string name="title_activity_main">AUTONOMY//OS</string>
+    <string name="package_name">chess.autonomy</string>
+    <string name="custom_url_scheme">autonomyos</string>
 </resources>

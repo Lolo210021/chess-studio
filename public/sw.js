@@ -1,4 +1,4 @@
-// Autonomy Chess — service worker expérimental (coque hors ligne).
+// AUTONOMY//OS — service worker expérimental (coque hors ligne).
 //
 // Objectif : rendre l'application installable et utilisable hors ligne après
 // une première visite. Aucun poids de modèle (WebLLM, Transformers.js) ni
@@ -11,7 +11,7 @@
 //    puis réseau et mise en cache (les chunks Vite sont hachés, donc immuables) ;
 //  - au build, ROUTE_ASSETS contient les pages lazy et leurs imports statiques ;
 //    les imports dynamiques des gros moteurs ne sont jamais precachés.
-const CACHE_NAME = 'autonomy-chess-shell-0.12.0'
+const CACHE_NAME = 'autonomy-os-shell-0.13.0'
 const SHELL = [
   './',
   './index.html',

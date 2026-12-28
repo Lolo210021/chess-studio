@@ -1,5 +1,5 @@
 /**
- * Point d'entrée Electron d'Autonomy Chess (desktop Windows / Linux / macOS).
+ * Point d'entrée Electron d'AUTONOMY//OS (desktop Windows / Linux / macOS).
  * Application web locale expérimentale, sans réseau ni télémétrie.
  */
 const { app, BrowserWindow } = require('electron')
@@ -13,7 +13,7 @@ function createWindow() {
     minHeight: 600,
     autoHideMenuBar: true,
     backgroundColor: '#060a12',
-    title: 'Autonomy Chess — Experimental',
+    title: 'AUTONOMY//OS — Experimental',
   })
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
 }

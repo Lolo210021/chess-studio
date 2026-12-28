@@ -5,7 +5,10 @@ import App from './App'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
 import { I18nProvider } from './lib/i18n'
 import { useStore } from './store/useStore'
+import '@fontsource-variable/space-grotesk'
+import '@fontsource-variable/jetbrains-mono'
 import './index.css'
+import './autonomy.css'
 
 /** Fournit la langue courante à toute l'app ; repli français sans provider. */
 function I18nRoot({ children }: { children: React.ReactNode }) {

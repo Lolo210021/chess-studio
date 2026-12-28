@@ -3,45 +3,34 @@ import { ToastProvider } from './components/ui/Toast'
 import { useStore } from './store/useStore'
 import { Suspense, useEffect, useState } from 'react'
 import type { ThemeMode } from './types'
-import { APP_VERSION, APP_CODENAME, APP_SHORT_NAME, APP_AUTHOR } from './lib/version'
-import { Icon, type IconName } from './components/ui/Icon'
+import { APP_VERSION, APP_CODENAME, APP_AUTHOR } from './lib/version'
 import { applyAccent } from './lib/accents'
 import { useI18n } from './lib/i18n'
+import { CommandPalette } from './components/autonomy/CommandPalette'
+import {
+  BookOpen, BrainCircuit, ChartNoAxesColumnIncreasing, Command, Globe, House,
+  Menu, Search, Settings, Sparkles, Swords, Target, Trophy, User, X,
+  type LucideIcon,
+} from 'lucide-react'
 
-const NAV: { labelKey: string; items: { to: string; labelKey: string; icon: IconName }[] }[] = [
-  {
-    labelKey: 'app.nav.pratiquer',
-    items: [
-      { to: '/', labelKey: 'app.nav.accueil', icon: 'knight' },
-      { to: '/puzzles', labelKey: 'app.nav.puzzles', icon: 'target' },
-      { to: '/entrainement', labelKey: 'app.nav.entrainement', icon: 'chart' },
-      { to: '/bibliotheque', labelKey: 'app.nav.bibliotheque', icon: 'book' },
-    ],
-  },
-  {
-    labelKey: 'app.nav.progresser',
-    items: [
-      { to: '/createur', labelKey: 'app.nav.createur', icon: 'palette' },
-    ],
-  },
-  {
-    labelKey: 'app.nav.explorer',
-    items: [
-      { to: '/analyse', labelKey: 'app.nav.analyse', icon: 'search' },
-      { to: '/moteur', labelKey: 'app.nav.moteur', icon: 'bolt' },
-      { to: '/arene', labelKey: 'app.nav.arene', icon: 'trophy' },
-      { to: '/enligne', labelKey: 'app.nav.enligne', icon: 'globe' },
-    ],
-  },
+interface RailItem {
+  to: string
+  labelKey: string
+  icon: LucideIcon
+}
+
+const RAIL_ITEMS: RailItem[] = [
+  { to: '/', labelKey: 'app.nav.accueil', icon: House },
+  { to: '/jouer', labelKey: 'app.nav.jouer', icon: Swords },
+  { to: '/puzzles', labelKey: 'app.nav.puzzles', icon: Target },
+  { to: '/entrainement', labelKey: 'app.nav.entrainement', icon: ChartNoAxesColumnIncreasing },
+  { to: '/analyse', labelKey: 'app.nav.analyse', icon: BrainCircuit },
+  { to: '/arene', labelKey: 'app.nav.arene', icon: Trophy },
+  { to: '/bibliotheque', labelKey: 'app.nav.bibliotheque', icon: BookOpen },
+  { to: '/enligne', labelKey: 'app.nav.enligne', icon: Globe },
 ]
 
-/** Onglets essentiels de la barre mobile (le « Plus » ouvre la feuille de menu). */
-const MOBILE_TABS: { to: string; labelKey: string; icon: IconName }[] = [
-  { to: '/', labelKey: 'app.nav.accueil', icon: 'knight' },
-  { to: '/jouer', labelKey: 'app.nav.jouer', icon: 'swords' },
-  { to: '/puzzles', labelKey: 'app.nav.puzzles', icon: 'target' },
-  { to: '/bibliotheque', labelKey: 'app.nav.bibliotheque', icon: 'book' },
-]
+const MOBILE_ITEMS = RAIL_ITEMS.slice(0, 4)
 
 /** Résout le mode 'auto' selon la préférence système. */
 export function resolveTheme(mode: ThemeMode): 'sombre' | 'clair' {
@@ -49,20 +38,6 @@ export function resolveTheme(mode: ThemeMode): 'sombre' | 'clair' {
     return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: light)').matches ? 'clair' : 'sombre'
   }
   return mode
-}
-
-/**
- * Attente d'une route paresseuse. La frontière vit ici, autour de <Outlet />,
- * et non au-dessus de <RouterProvider> : la coque (barre latérale, en-tête,
- * pied de page) ne se démonte plus à la première visite d'une page.
- */
-const PageFallback = () => {
-  const { t } = useI18n()
-  return (
-    <div className="flex min-h-[50vh] items-center justify-center text-[13px] text-[var(--text-dim)]" role="status">
-      {t('app.chargement')}
-    </div>
-  )
 }
 
 function applyAppearance(theme: ThemeMode, accentColor: string) {
@@ -74,6 +49,11 @@ function applyAppearance(theme: ThemeMode, accentColor: string) {
   window.setTimeout(() => root.classList.remove('theme-switching'), 320)
 }
 
+const PageFallback = () => {
+  const { t } = useI18n()
+  return <div className="autonomy-page-fallback" role="status"><span className="autonomy-status-dot" />{t('app.chargement')}</div>
+}
+
 export default function App() {
   const { t } = useI18n()
   const settings = useStore((s) => s.settings)
@@ -81,9 +61,8 @@ export default function App() {
   const account = useStore((s) => s.account)
   const setSetting = useStore((s) => s.setSetting)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [commandOpen, setCommandOpen] = useState(false)
   const location = useLocation()
-  /** Le menu mobile se ferme au clic, même quand le chemin ne change pas. */
-  const closeMenu = () => setMenuOpen(false)
 
   useEffect(() => {
     document.documentElement.dataset.anim = settings.animationSpeed
@@ -92,204 +71,114 @@ export default function App() {
   useEffect(() => {
     applyAppearance(settings.theme, settings.accentColor)
     if (settings.theme !== 'auto') return
-    // Suivi des changements de préférence système en mode auto
     const mq = window.matchMedia('(prefers-color-scheme: light)')
     const onChange = () => applyAppearance('auto', settings.accentColor)
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
   }, [settings.theme, settings.accentColor])
+
   useEffect(() => {
     setMenuOpen(false)
     window.scrollTo({ top: 0 })
   }, [location.pathname])
 
-  const Brand = ({ compact = false }: { compact?: boolean }) => (
-    <div className="flex items-center gap-2.5">
-      <span
-        className="brand-mark grid h-9 w-9 place-items-center rounded-[11px]"
-        aria-hidden
-      >
-        <Icon name="bolt" size={19} />
-      </span>
-      <span className="min-w-0">
-        <span className="block font-display text-[15px] font-semibold leading-tight tracking-tight text-[var(--text)]">
-          {APP_SHORT_NAME}
-        </span>
-        {!compact && (
-          <span className="block text-[10.5px] leading-tight text-[var(--text-dim)]">{t('app.tagline')}</span>
-        )}
-      </span>
-    </div>
-  )
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setCommandOpen((open) => !open)
+      }
+      if (event.key === 'Escape') {
+        setCommandOpen(false)
+        setMenuOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  const currentItem = RAIL_ITEMS.find((item) => item.to === location.pathname)
 
   return (
     <ToastProvider>
-      <div className="flex min-h-screen">
-        <aside
-          className="sticky top-0 hidden h-screen w-[260px] shrink-0 flex-col border-r border-[var(--border)] bg-[var(--bg-deep)] px-3.5 py-4 md:flex"
-          aria-label={t('app.aria.nav')}
-        >
-          <div className="flex items-center justify-between px-1.5">
-            <NavLink to="/" aria-label={t('app.aria.accueil')}>
-              <Brand />
-            </NavLink>
-            <span className="autonomy-badge rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.1em]">
-              EXP
-            </span>
-          </div>
-
-          <NavLink to="/jouer" className="side-cta mt-5">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px]" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }} aria-hidden>
-              <Icon name="swords" size={16} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[13px] font-semibold leading-tight">{t('app.cta.titre')}</span>
-              <span className="block text-[10.5px] leading-tight text-[var(--text-dim)]">{t('app.cta.sous')}</span>
-            </span>
-            <Icon name="right" size={14} />
+      <div className="autonomy-app">
+        <aside className="autonomy-rail" aria-label={t('app.aria.nav')}>
+          <NavLink to="/" className="autonomy-brand" aria-label={t('app.aria.accueil')}>
+            <span className="autonomy-logo"><BrainCircuit size={22} /></span>
+            <span className="autonomy-brand-copy"><strong>AUTONOMY<span>//OS</span></strong><small>CHESS LAB</small></span>
           </NavLink>
-
-          <div className="mt-3 flex items-center justify-between px-2.5 py-2">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)]">{t('app.elo')}</span>
-            <span className="mono text-[16px] font-semibold text-[var(--accent)]">{rating}</span>
-          </div>
-
-          <nav className="mt-2 flex-1 space-y-4 overflow-y-auto pb-2">
-            {NAV.map((group) => (
-              <div key={group.labelKey}>
-                <p className="mb-1 px-2.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[var(--text-dim)]">
-                  {t(group.labelKey)}
-                </p>
-                {group.items.map((n) => (
-                  <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-                    <span className="w-4 text-center" aria-hidden><Icon name={n.icon} size={16} /></span>
-                    {t(n.labelKey)}
-                  </NavLink>
-                ))}
-              </div>
-            ))}
+          <div className="autonomy-rail-status"><span className="autonomy-status-dot" /><span>LOCAL SESSION</span></div>
+          <nav className="autonomy-rail-nav">
+            {RAIL_ITEMS.map((item) => {
+              const Icon = item.icon
+              return (
+                <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `autonomy-rail-link ${isActive ? 'active' : ''}`}>
+                  <Icon size={17} />
+                  <span>{t(item.labelKey)}</span>
+                </NavLink>
+              )
+            })}
           </nav>
-
-          <div className="mt-2 border-t border-[var(--border)] pt-2">
-            <NavLink to="/compte" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-              <span className="w-4 text-center" aria-hidden><Icon name="user" size={16} /></span>
-              <span className="truncate">{account ? account.name : t('app.compte')}</span>
-            </NavLink>
-            <NavLink to="/parametres" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-              <span className="w-4 text-center" aria-hidden><Icon name="gear" size={16} /></span>
-              {t('app.parametres')}
-            </NavLink>
-            <div className="flex items-center justify-between px-1 pt-1.5">
-              <button
-                className="icon-btn"
-                data-tip={settings.sounds ? t('app.sons.coupe') : t('app.sons.active')}
-                aria-pressed={settings.sounds}
-                aria-label={settings.sounds ? t('app.sons.coupe') : t('app.sons.active')}
-                onClick={() => setSetting('sounds', !settings.sounds)}
-              >
-                <Icon name={settings.sounds ? 'volume' : 'mute'} size={16} />
-              </button>
-              <span className="mono text-[9.5px] text-[var(--text-dim)]">v{APP_VERSION} · {APP_CODENAME}</span>
-            </div>
+          <div className="autonomy-rail-footer">
+            <NavLink to="/compte" className={({ isActive }) => `autonomy-rail-icon ${isActive ? 'active' : ''}`} aria-label={account ? account.name : t('app.compte')}><User size={17} /></NavLink>
+            <NavLink to="/parametres" className={({ isActive }) => `autonomy-rail-icon ${isActive ? 'active' : ''}`} aria-label={t('app.parametres')}><Settings size={17} /></NavLink>
+            <button type="button" className="autonomy-rail-icon" onClick={() => setCommandOpen(true)} aria-label="Palette de commandes"><Command size={17} /></button>
+            <button type="button" className="autonomy-rail-icon" onClick={() => setSetting('sounds', !settings.sounds)} aria-label={settings.sounds ? t('app.sons.coupe') : t('app.sons.active')}><span className="autonomy-sound-dot" /></button>
           </div>
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="app-mobile-header sticky top-0 z-30 flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg)]/90 px-4 py-2 backdrop-blur md:hidden">
-            <NavLink to="/" aria-label={t('app.aria.accueilCourt')} onClick={closeMenu}>
-              <Brand compact />
-            </NavLink>
-            <span className="chip mono text-[var(--accent)]">{rating}</span>
+        <div className="autonomy-workspace">
+          <header className="autonomy-topbar app-mobile-header">
+            <div className="autonomy-topbar-brand"><span className="autonomy-logo small"><BrainCircuit size={17} /></span><strong>AUTONOMY//OS</strong></div>
+            <div className="autonomy-topbar-context"><span className="autonomy-status-dot" /><span>{currentItem ? t(currentItem.labelKey) : 'AUTONOMY//OS'}</span></div>
+            <div className="autonomy-topbar-actions">
+              <button type="button" className="autonomy-command-trigger" onClick={() => setCommandOpen(true)}>
+                <Search size={15} /><span>Rechercher une commande</span><kbd>⌘ K</kbd>
+              </button>
+              <span className="autonomy-rating"><strong>{rating}</strong> ELO</span>
+              <button type="button" className="autonomy-icon-button autonomy-menu-button" onClick={() => setMenuOpen((open) => !open)} aria-label={t('app.nav.plus')} aria-expanded={menuOpen}>
+                {menuOpen ? <X size={18} /> : <Menu size={18} />}
+              </button>
+            </div>
           </header>
 
-          {/* Feuille de menu mobile : ouverte depuis l'onglet « Plus » de la barre. */}
+          {menuOpen && <div className="autonomy-mobile-backdrop" onClick={() => setMenuOpen(false)} aria-hidden />}
           {menuOpen && (
-            <div className="fixed inset-0 z-30 bg-black/45 backdrop-blur-[2px] md:hidden" onClick={closeMenu} aria-hidden />
-          )}
-          {menuOpen && (
-            <nav id="mobile-nav" className="mobile-sheet fixed inset-x-0 z-40 max-h-[68vh] overflow-y-auto rounded-t-2xl border-t border-[var(--border)] bg-[var(--bg-deep)] px-4 pb-5 pt-3 shadow-2xl md:hidden" aria-label={t('app.aria.menu')}>
-              <div className="mx-auto mb-2 h-1 w-10 rounded-full" style={{ background: 'var(--border)' }} aria-hidden />
-              <NavLink to="/jouer" className="side-cta mt-1" onClick={closeMenu}>
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px]" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }} aria-hidden>
-                  <Icon name="swords" size={16} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-semibold leading-tight">{t('app.cta.titre')}</span>
-                  <span className="block text-[10.5px] leading-tight text-[var(--text-dim)]">{t('app.cta.sous')}</span>
-                </span>
-                <Icon name="right" size={14} />
-              </NavLink>
-              {NAV.map((group) => (
-                <div key={group.labelKey} className="mt-3">
-                  <p className="mb-1 px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-dim)]">{t(group.labelKey)}</p>
-                  {group.items.map((n) => (
-                    <NavLink key={n.to} to={n.to} end={n.to === '/'} onClick={closeMenu} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-                      <span className="w-4 text-center" aria-hidden><Icon name={n.icon} size={16} /></span>
-                      {t(n.labelKey)}
-                    </NavLink>
-                  ))}
-                </div>
-              ))}
-              <div className="mt-3">
-                <p className="mb-1 px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-dim)]">Réglages</p>
-                <div className="flex items-center gap-2">
-                  <NavLink to="/compte" className="nav-link flex-1" onClick={closeMenu}>
-                    <span className="w-4 text-center" aria-hidden><Icon name="user" size={16} /></span>
-                    {account ? account.name : t('app.compte')}
-                  </NavLink>
-                  <NavLink to="/parametres" className="nav-link flex-1" onClick={closeMenu}>
-                    <span className="w-4 text-center" aria-hidden><Icon name="gear" size={16} /></span>
-                    {t('app.parametres')}
-                  </NavLink>
-                </div>
-              </div>
-              <div className="mt-4 flex items-center justify-between border-t border-[var(--border)] pt-3 text-[11px] text-[var(--text-dim)]">
-                <NavLink to="/legal" onClick={closeMenu} className="hover:text-[var(--text-soft)]">{t('app.legal')}</NavLink>
-                <NavLink to="/changelog" onClick={closeMenu} className="hover:text-[var(--text-soft)]">{t('app.changelog')}</NavLink>
-                <span className="mono">v{APP_VERSION}</span>
-              </div>
+            <nav id="mobile-nav" className="autonomy-mobile-menu mobile-sheet" aria-label={t('app.aria.menu')}>
+              <div className="autonomy-mobile-menu-head"><span className="autonomy-badge"><Sparkles size={11} />{t('app.experimental')}</span><button type="button" onClick={() => setMenuOpen(false)} aria-label="Fermer"><X size={17} /></button></div>
+              {RAIL_ITEMS.map((item) => {
+                const Icon = item.icon
+                return <NavLink key={item.to} to={item.to} end={item.to === '/'} onClick={() => setMenuOpen(false)} className="autonomy-mobile-link"><Icon size={17} /><span>{t(item.labelKey)}</span></NavLink>
+              })}
+              <div className="autonomy-mobile-menu-footer"><NavLink to="/compte" onClick={() => setMenuOpen(false)}><User size={16} />{account ? account.name : t('app.compte')}</NavLink><NavLink to="/parametres" onClick={() => setMenuOpen(false)}><Settings size={16} />{t('app.parametres')}</NavLink></div>
             </nav>
           )}
 
-          {/* Barre d'onglets mobile : les destinations essentielles, toujours à portée de pouce. */}
-          <nav className="mobile-tabbar fixed inset-x-0 bottom-0 z-40 flex border-t border-[var(--border)] bg-[var(--bg)]/95 backdrop-blur md:hidden" aria-label={t('app.aria.tabbar')}>
-            {MOBILE_TABS.map((item) => (
-              <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `tabbar-item ${isActive ? 'active' : ''}`}>
-                <Icon name={item.icon} size={19} />
-                <span className="tabbar-label">{t(item.labelKey)}</span>
-              </NavLink>
-            ))}
-            <button
-              type="button"
-              className={`tabbar-item ${menuOpen ? 'active' : ''}`}
-              aria-expanded={menuOpen}
-              aria-controls="mobile-nav"
-              onClick={() => setMenuOpen((o) => !o)}
-            >
-              <Icon name={menuOpen ? 'x' : 'menu'} size={19} />
-              <span className="tabbar-label">{t('app.nav.plus')}</span>
-            </button>
-          </nav>
-
-          <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-4 pb-28 pt-4 md:px-8 md:pb-16 md:pt-8">
-            <div className="autonomy-banner" role="status">
-              <span className="autonomy-badge">{t('app.experimental')}</span>
+          <main className="autonomy-main">
+            <div className="autonomy-experimental-strip">
+              <span className="autonomy-badge"><Sparkles size={11} />{t('app.experimental')}</span>
               <span>{t('app.autonomy')} {APP_AUTHOR}</span>
+              <span className="autonomy-version">v{APP_VERSION} · {APP_CODENAME}</span>
             </div>
             <Suspense fallback={<PageFallback />}>
-              <div key={location.pathname} className="fade-up">
-                <Outlet />
-              </div>
+              <div key={location.pathname} className="autonomy-route-transition"><Outlet /></div>
             </Suspense>
-            <footer className="mt-auto flex flex-wrap items-center pt-10 gap-x-3 gap-y-1 border-t border-[var(--border)] pt-4 text-[11px] text-[var(--text-dim)]">
-              <span>{t('app.footer', { version: APP_VERSION })}</span>
-              <span className="autonomy-footer">· {t('app.experimental')} · {APP_AUTHOR}</span>
-              <span aria-hidden>·</span>
-              <NavLink to="/legal" className="hover:text-[var(--text-soft)]">{t('app.legal')}</NavLink>
-              <NavLink to="/changelog" className="hover:text-[var(--text-soft)]">{t('app.changelog')}</NavLink>
+            <footer className="autonomy-footer">
+              <span>AUTONOMY//OS · 100% local</span><span aria-hidden>·</span>
+              <NavLink to="/legal">{t('app.legal')}</NavLink><NavLink to="/changelog">{t('app.changelog')}</NavLink>
+              <span>· {APP_AUTHOR}</span>
             </footer>
           </main>
         </div>
+
+        <nav className="autonomy-mobile-tabs mobile-tabbar" aria-label={t('app.aria.tabbar')}>
+          {MOBILE_ITEMS.map((item) => {
+            const Icon = item.icon
+            return <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `tabbar-item ${isActive ? 'active' : ''}`}><Icon size={18} /><span className="tabbar-label">{t(item.labelKey)}</span></NavLink>
+          })}
+          <button type="button" className={`tabbar-item ${menuOpen ? 'active' : ''}`} onClick={() => setMenuOpen((open) => !open)} aria-expanded={menuOpen} aria-controls="mobile-nav"><Menu size={18} /><span className="tabbar-label">{t('app.nav.plus')}</span></button>
+        </nav>
+        <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />
       </div>
     </ToastProvider>
   )

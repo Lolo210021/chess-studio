@@ -5,10 +5,6 @@ import { MemoryRouter } from 'react-router-dom'
 import HomePage from '../../pages/Home'
 import { DEFAULT_SETTINGS, useStore } from '../../store/useStore'
 
-// Contrat de l'accueil : la bannière promotionnelle « La plus grosse mise à
-// jour de Chess Studio depuis sa sortie » a été retirée, comme la carte CX ;
-// l'accueil reste l'atelier produit (héros, nouveautés).
-
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -29,42 +25,31 @@ afterEach(() => {
   host.remove()
 })
 
-describe('Home — bannière de sortie retirée', () => {
-  it('n’affiche plus la bannière « La plus grosse mise à jour » ni la carte CX, mais garde le héros', async () => {
+describe('Home — dashboard AUTONOMY//OS', () => {
+  it('affiche le nouveau cockpit, les actions et la signature autonome', async () => {
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(HomePage)))
-      await sleep(30)
+      await sleep(40)
     })
 
     const text = host.textContent ?? ''
-    expect(text).not.toMatch(/la plus grosse mise à jour/i)
-    expect(text).not.toMatch(/depuis sa sortie/i)
-    expect(text).not.toContain('La plus grosse mise à jour de Chess Studio')
-    // Aucune bannière promotionnelle d’IA avancée/WebLLM n’est réintroduite
-    // dans l’accueil : ces fonctions restent dans Paramètres → Expérimentale.
-    expect(text).not.toMatch(/IA avancée/i)
-    expect(text).not.toMatch(/WebLLM/i)
-    expect(text).not.toMatch(/Résumé de partie local/i)
-    expect(text).not.toMatch(/Expliquer le dernier coup/i)
-
-    // L'accueil produit reste intact.
-    expect(text).toContain('Le lab d’échecs')
+    expect(text).toContain('AUTONOMY//OS')
+    expect(text).toContain('JOUE.')
+    expect(text).toContain('TRANSFORME.')
     expect(text).toContain('Jouer une partie')
-    expect(text).toContain('Nouveautés')
-    // La carte du coach puis la carte CX ont été retirées de l'accueil.
-    expect(host.querySelector('section[aria-label="Le Coach"]')).toBeNull()
-    expect(host.querySelector('section[aria-label="CX"]')).toBeNull()
-    expect(text).not.toContain('bot humain')
-    expect(host.querySelector('section[aria-label="Nouveautés"]')).not.toBeNull()
-    // Le puzzle du jour reste expérimental : absent tant que le réglage est faux.
+    expect(text).toContain('Entraînement adaptatif')
+    expect(text).toContain('Laboratoire d’analyse')
+    expect(text).toContain('Mistral Vibe')
+    expect(text).toContain('EXPERIMENTAL LAB')
+    expect(text).not.toContain('L’atelier d’échecs')
     expect(host.querySelector('section[aria-label="Puzzle du jour"]')).toBeNull()
   })
 
-  it('affiche le puzzle du jour sur l’accueil seulement quand dailyPuzzle est activé', async () => {
+  it('conserve le puzzle du jour quand le réglage experimental est activé', async () => {
     useStore.setState({ settings: { ...DEFAULT_SETTINGS, dailyPuzzle: true } })
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(HomePage)))
-      await sleep(50)
+      await sleep(60)
     })
 
     const section = host.querySelector('section[aria-label="Puzzle du jour"]')

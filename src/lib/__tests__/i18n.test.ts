@@ -12,12 +12,12 @@ import { en } from '../i18n/en'
 
 describe('translate — interpolation et repli', () => {
   it('interpole les variables', () => {
-    expect(translate('fr', 'app.footer', { version: '1.0' })).toBe('Autonomy Chess v1.0 · 100 % local')
-    expect(translate('en', 'app.footer', { version: '1.0' })).toBe('Autonomy Chess v1.0 · 100% local')
+    expect(translate('fr', 'app.footer', { version: '1.0' })).toBe('AUTONOMY//OS v1.0 · 100 % local')
+    expect(translate('en', 'app.footer', { version: '1.0' })).toBe('AUTONOMY//OS v1.0 · 100% local')
   })
 
   it('laisse les variables inconnues telles quelles', () => {
-    expect(translate('fr', 'app.footer', {})).toBe('Autonomy Chess v{version} · 100 % local')
+    expect(translate('fr', 'app.footer', {})).toBe('AUTONOMY//OS v{version} · 100 % local')
   })
 
   it('replie sur le français si la clé manque en anglais', () => {

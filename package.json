@@ -1,8 +1,8 @@
 {
-  "name": "chess-studio",
+  "name": "autonomy-os",
   "private": true,
-  "version": "0.12.0",
-  "description": "Autonomy Chess — laboratoire d’échecs expérimental créé en autonomie par Mistral Vibe.",
+  "version": "0.13.0",
+  "description": "AUTONOMY//OS — cockpit d’échecs expérimental créé en autonomie par Mistral Vibe.",
   "author": "Lolo210021 <332605967+Lolo210021@users.noreply.github.com>",
   "type": "module",
   "main": "desktop/main.cjs",
@@ -25,9 +25,13 @@
     "@capacitor/cli": "^9.2.0",
     "@capacitor/core": "^9.2.0",
     "@capacitor/ios": "9.2.0",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "@fontsource-variable/space-grotesk": "^6.0.1",
     "@huggingface/transformers": "^4.3.2",
     "@mlc-ai/web-llm": "^0.2.89",
     "chess.js": "^1.0.0-beta.8",
+    "framer-motion": "^15.0.3",
+    "lucide-react": "^1.96.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.18.8",
@@ -48,8 +52,8 @@
     "vitest": "^5.1.2"
   },
   "build": {
-    "appId": "chess.studio",
-    "productName": "Autonomy Chess",
+    "appId": "chess.autonomy",
+    "productName": "AUTONOMY//OS",
     "directories": {
       "output": "release"
     },
@@ -74,8 +78,8 @@
       "target": [
         "dmg"
       ],
-      "bundleShortVersion": "0.12.0",
-      "bundleVersion": "97"
+      "bundleShortVersion": "0.13.0",
+      "bundleVersion": "98"
     }
   }
 }

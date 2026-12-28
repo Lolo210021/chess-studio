@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'chess.studio',
-  appName: 'Chess Studio',
+  appId: 'chess.autonomy',
+  appName: 'AUTONOMY//OS',
   webDir: 'dist'
 };
 
