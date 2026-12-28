@@ -113,13 +113,6 @@ export default function App() {
 
   const Brand = ({ compact = false }: { compact?: boolean }) => (
     <div className="flex items-center gap-2.5">
-      <span
-        className="brand-mark grid h-10 w-10 place-items-center overflow-hidden rounded-[12px]"
-        style={{ background: 'var(--accent-soft)', color: 'var(--accent)', boxShadow: 'inset 0 0 0 1px var(--accent-line)' }}
-        aria-hidden
-      >
-        <img src="./chess-studio.svg" alt="" className="h-full w-full object-cover" />
-      </span>
       <span className="min-w-0">
         <span className="block font-display text-[15px] font-semibold leading-tight tracking-tight text-[var(--text)]">
           Chess Studio

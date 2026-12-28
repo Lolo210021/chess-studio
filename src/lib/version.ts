@@ -11,7 +11,7 @@
  *
  * Studio Engine et Maestro suivent leurs propres politiques, indépendantes.
  */
-export const APP_VERSION = '0.9.3C'
+export const APP_VERSION = '0.9.4'
 export const APP_VERSION_SUFFIX = 'alpha'
 export const APP_CODENAME = 'Salle de Bal'
 export { STUDIO_ENGINE_VERSION } from '../engine/studio/types'
@@ -27,6 +27,14 @@ export interface VersionEntry {
 
 /** Historique complet de l'application, du plus récent au plus ancien. */
 export const CHANGELOG: VersionEntry[] = [
+  {
+    version: '0.9.4',
+    date: '28 décembre 2026',
+    highlights: [
+      'En-tête Chess Studio épuré : icône couleur retirée du desktop et du mobile, nom de l’application conservé',
+      'Release 0.9.4 unifiée : une seule release GitHub avec les artefacts macOS, Linux, Android et Windows',
+    ],
+  },
   {
     version: '0.9.3C',
     date: '28 décembre 2026',

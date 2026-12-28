@@ -1,6 +1,6 @@
 # Chess Studio
 
-> **Work in progress.** Chess Studio évolue en continu (version alpha **0.9.3C**) : rien n'est figé, les
+> **Work in progress.** Chess Studio évolue en continu (version alpha **0.9.4**) : rien n'est figé, les
 > fonctionnalités peuvent changer d'une version à l'autre. Le chantier en cours est la **fusion Studio Engine
 > ↔ Stockfish** (Studio Engine 5.1) — le contrat commun est posé, les correctifs d'audit et la greffe progressive
 > se font mesure après mesure ; voir [`docs/engine-fusion.md`](docs/engine-fusion.md).
@@ -81,7 +81,7 @@ Aucune clé API n'est durecodée dans le code. Le projet n'utilise pas de variab
 
 ## Releases (une release unifiée par version)
 
-À partir de **0.9.3C**, chaque version utilise **un seul tag GitHub `v<version>`** et **une seule release** contenant toutes les plateformes disponibles : macOS, Linux, Android et, lorsque le build local aboutit, Windows. Les anciennes releases par plateforme restent inchangées.
+À partir de **0.9.4**, chaque version utilise **un seul tag GitHub `v<version>`** et **une seule release** contenant toutes les plateformes disponibles : macOS, Linux, Android et, lorsque le build local aboutit, Windows. Les anciennes releases par plateforme restent inchangées.
 
 Les artefacts sont construits localement, sans CI :
 
@@ -111,7 +111,7 @@ Une version Android de Chess Studio est disponible sous forme d'APK généré vi
 - **Fichier** : `android/app/build/outputs/apk/debug/app-debug.apk` (~19 Mo)
 - **Construction automatisée** : `./scripts/android-build.sh` (build web → `www/` → `npx cap sync` → correctif Java 17 → `assembleDebug`)
 - **Prérequis** : JDK 17 (`brew install openjdk@17`), Android SDK (`~/Library/Android/sdk`), et `android/local.properties` pointant vers lui
-- **Version** : `versionName` suit la version de l'app (`0.9.3C`, `versionCode 89`) — voir `android/app/build.gradle`
+- **Version** : `versionName` suit la version de l'app (`0.9.4`, `versionCode 90`) — voir `android/app/build.gradle`
 - **Installation** : `adb install android/app/build/outputs/apk/debug/app-debug.apk`
 
 > Note : Ce build est debug. Pour un release APK, une configuration de signature (keystore) est nécessaire.
